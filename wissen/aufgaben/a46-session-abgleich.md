@@ -2,13 +2,14 @@
 type: Task
 title: "A46: Lebendigkeitsprüfung und Start-Abgleich"
 description: Tote Sessions zuverlässig erkennen (PID + Startzeit + Boot-ID, Heartbeat nur weich) und ihre Sperren beim Start, vor jedem Claim und periodisch freigeben.
-task_status: geplant
+task_status: in Umsetzung
 phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
+aktuell: "coder: Umsetzung A46-P1 (reine Lebendigkeitsfunktion)"
 freigabe: true
 ---
 
@@ -57,3 +58,4 @@ Testdateien: `definitions/tools/tests/test_session_abgleich.py` (neu).
 # Ergebnisse
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A46 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
+- 2026-12-12 (coder, `opencode/deepseek-v4.1-flash-free`): **A46-P1 (reine Lebendigkeitsfunktion) umgesetzt** (`Probe`, `ist_lebendig`, `_pid`, `_stimmt_ueberein`) in `definitions/tools/session_abgleich.py` + 6 Tests in `test_session_abgleich.py`. TDD, **6/6 grün**, Spiegel `tools/session_abgleich.py`/`tools/tests/test_session_abgleich.py` identisch. P2–P4 (Aufräumen, `aufraeumen.lock`, Automatik) hängen an A45-P2 und A47-P1 und folgen.
