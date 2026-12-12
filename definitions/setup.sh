@@ -108,10 +108,17 @@ GITIGNORE_SESSION_MUSTER=(
   'wissen/sessions/postfach/'
 )
 
+zeilenende_sichern() {  # $1 = Datei: ergänzt einen fehlenden Zeilenumbruch am Ende
+  # Sonst klebt der nächste Anhang an der letzten Zeile (z. B. "dist/# Session-…").
+  if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then
+    printf '\n' >> "$1"
+  fi
+}
+
 gitignore_session_pflegen() {  # $1 = .gitignore des Zielprojekts
   local datei="$1" tmp zeile
   local fehlend=()
-  touch "$datei"
+  [ -e "$datei" ] || : > "$datei"
 
   if grep -qxF "$GITIGNORE_SESSION_BEGIN" "$datei" &&
      grep -qxF "$GITIGNORE_SESSION_END" "$datei"; then
@@ -137,6 +144,11 @@ gitignore_session_pflegen() {  # $1 = .gitignore des Zielprojekts
     return
   fi
 
+  zeilenende_sichern "$datei"
+  # Trennende Leerzeile vor dem Block, außer die Datei ist leer oder endet schon leer.
+  if [ -s "$datei" ] && [ -n "$(tail -n 1 "$datei")" ]; then
+    printf '\n' >> "$datei"
+  fi
   {
     printf '%s\n' "$GITIGNORE_SESSION_BEGIN"
     printf '%s\n' "${fehlend[@]}"
@@ -178,6 +190,8 @@ if [ -d "$SRC/tools" ]; then
     fi
   done
   if ! grep -q '^config\.json$' "$TARGET/.gitignore" 2>/dev/null; then
+    [ -e "$TARGET/.gitignore" ] || : > "$TARGET/.gitignore"
+    zeilenende_sichern "$TARGET/.gitignore"
     echo "config.json" >> "$TARGET/.gitignore"
     echo "  config.json zu .gitignore hinzugefügt"
   fi

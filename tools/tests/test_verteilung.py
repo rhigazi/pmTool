@@ -454,3 +454,70 @@ def test_a52_t5_bestandsschutz_und_force(ziel):
 def test_a52_t6_config_json_weiterhin_ignoriert(installation):
     """T6: Regression → die bestehende ``config.json``-Zeile bleibt erhalten."""
     assert "config.json" in _gitignore(installation)
+
+
+def test_a52_h1_ohne_finalen_newline_kein_ankleben(tmp_path):
+    """H1: Ohne finalen Newline wird nichts an die letzte Fremdzeile geklebt."""
+    ziel = tmp_path / "ziel"
+    ziel.mkdir()
+    (ziel / ".gitignore").write_text("dist/", encoding="utf-8")  # kein Zeilenumbruch
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    text = (ziel / ".gitignore").read_text(encoding="utf-8")
+    zeilen = text.splitlines()
+    assert "dist/" in zeilen
+    assert not any(zeile.startswith("dist/#") for zeile in zeilen)
+    for muster in SESSION_MUSTER:
+        assert muster in zeilen
+    # Der zweite Lauf findet den Block und ändert nichts mehr (Idempotenz).
+    vorher = (ziel / ".gitignore").read_bytes()
+    zweiter = _setup(ziel, "--no-qmd", "--no-graphify")
+    assert zweiter.returncode == 0, zweiter.stdout + zweiter.stderr
+    assert (ziel / ".gitignore").read_bytes() == vorher
+
+
+def test_a52_h6_force_laesst_fremdinhalt_unberuehrt(ziel):
+    """H6: ``--force`` schreibt nur den Block neu, alles außerhalb bleibt gleich."""
+    gitignore = ziel / ".gitignore"
+    aussen = "# KOPF\nnode_modules/\nconfig.json\n\n\n# FUSS\ncoverage/\n\n"
+    gitignore.write_text(
+        "# KOPF\nnode_modules/\nconfig.json\n\n"
+        f"{GITIGNORE_SESSION_BEGIN}\n"
+        "wissen/sessions/*.json\n"
+        "wissen/sessions/**/*.lock-alt\n"
+        "wissen/sessions/postfach/\n"
+        f"{GITIGNORE_SESSION_END}\n"
+        "\n# FUSS\ncoverage/\n\n",
+        encoding="utf-8",
+    )
+
+    ergebnis = _setup(ziel, "--force", "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    text = gitignore.read_text(encoding="utf-8")
+    assert text.split(GITIGNORE_SESSION_BEGIN, 1)[0] == aussen
+    zeilen = text.splitlines()
+    for muster in SESSION_MUSTER:
+        assert zeilen.count(muster) == 1
+    assert "wissen/sessions/**/*.lock-alt" not in zeilen
+
+
+def test_a52_h6_zwei_force_laeufe_sind_stabil(ziel):
+    """H6: Zwei ``--force``-Läufe hintereinander erzeugen kein Duplikat."""
+    gitignore = ziel / ".gitignore"
+
+    erster = _setup(ziel, "--force", "--no-qmd", "--no-graphify")
+    assert erster.returncode == 0, erster.stdout + erster.stderr
+    einmal = gitignore.read_bytes()
+
+    zweiter = _setup(ziel, "--force", "--no-qmd", "--no-graphify")
+    assert zweiter.returncode == 0, zweiter.stdout + zweiter.stderr
+
+    assert gitignore.read_bytes() == einmal
+    zeilen = einmal.decode("utf-8").splitlines()
+    assert zeilen.count(GITIGNORE_SESSION_BEGIN) == 1
+    assert zeilen.count(GITIGNORE_SESSION_END) == 1
+    for muster in SESSION_MUSTER:
+        assert zeilen.count(muster) == 1
