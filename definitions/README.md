@@ -8,10 +8,10 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 |---|---|
 | `AGENTS.md` | Projektregeln & PM-Workflow (wird von OpenCode automatisch geladen) |
 | `agents/` | Subagenten: `planner`, `coder`, `reviewer`, `tester`, `documenter` |
-| `opencode.jsonc` | Projekt-Konfiguration: Projektmanager-Modell `opencode-go/mimo-v2.6-pro` |
+| `opencode.jsonc` | Projekt-Konfiguration: Hauptagenten-Modell `opencode/subq-savant-1.4-free` |
 | `wissen-vorlage/` | Gerüst der OKF-Wissensdatenbank (Index, Log, Features, Aufgaben, Phasen, …) |
-| `skills/` | Skill-Snapshots: `okf-knowledge-base`, `duckdb-docs` |
-| `tools/` | Werkzeuge der Vorlage: `telegram_send.py`, `neues_projekt.py` + Tests — wird nach `<projekt>/tools/` verteilt (Quelle; `<projekt>/tools/` ist nur die Kopie) |
+| `skills/` | Skill-Snapshots: `okf-knowledge-base`, `duckdb-docs`, `qmd-wissenssuche`, `graphify` — werden projektlokal nach `.opencode/skills/` und mit `--global` nach `~/.agents/skills/` verteilt |
+| `tools/` | Werkzeuge der Vorlage: `telegram_send.py`, `neues_projekt.py`, `qmd_wissen.py` (QMD-Suche), `qmd_setup.sh` (QMD-Installation/Index), `graphify_setup.sh` (Code-Graph) + Tests — wird nach `<projekt>/tools/` verteilt (Quelle; `<projekt>/tools/` ist nur die Kopie) |
 | `app/` | SPA-App: Flask-Server (`server.py`), Desktop-Start (`desktop.py`, optional mit pywebview), Fachmodule, `static/` und Tests — wird nach `<projekt>/app/` verteilt |
 | `setup.sh` | Installiert alles in ein Projekt / einen Container (inkl. `tools/`, `app/`, `definitions/verify.sh`, `definitions/wissen-vorlage/` und pytest) |
 | `verify.sh` | Setup-Test: prüft Vollständigkeit und Funktion (nach Container-Neustart ausführen) |
@@ -20,8 +20,8 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 
 | Rolle | Modell | Wo definiert |
 |---|---|---|
-| Projektmanager (Hauptagent) | `opencode-go/mimo-v2.6-pro` | `opencode.jsonc` (`model`) |
-| Subagenten (planner, coder, reviewer, tester, documenter) | `opencode-go/deepseek-v4.1-flash` | `agents/*.md` (Frontmatter `model`) |
+| Projektmanager (Hauptagent) | `opencode/subq-savant-1.4-free` | `opencode.jsonc` (`model`) |
+| Subagenten (planner, coder, reviewer, tester, documenter) | `opencode/subq-savant-1.4-free` | `agents/*.md` (Frontmatter `model`) |
 
 Die Subagenten erben das Modell der Session nicht mehr — die Zuordnung ist explizit. Varianten (z. B. `#high`) können bei Bedarf im jeweiligen Agent-Frontmatter ergänzt werden.
 
@@ -80,6 +80,33 @@ Wurde z. B. `wissen/projekt/phasen.md` im Projekt weiterentwickelt, die Vorlage 
 ```sh
 cp /app/wissen/projekt/phasen.md /app/definitions/wissen-vorlage/projekt/phasen.md
 ```
+
+## Wissenssuche (QMD)
+
+`setup.sh` richtet am Ende QMD (https://github.com/tobi/qmd) für `<projekt>/wissen` ein: Installation per npm/bun (global) oder projektlokal unter `.qmd/`, danach `qmd update` und — sofern möglich — `qmd embed`. Der Index liegt in `<projekt>/.qmd/` und ist gitignored. Die Sammlung heißt `wissen`; Kontextbeschreibungen für `/aufgaben`, `/features`, `/entscheidungen`, `/projekt` und `/wellen` helfen beim Reranking.
+
+```sh
+bash /app/definitions/setup.sh /pfad/zum/projekt --wissen   # inkl. QMD
+bash /app/definitions/setup.sh /pfad/zum/projekt --no-qmd   # ohne QMD
+python3 /pfad/zum/projekt/tools/qmd_wissen.py info
+python3 /pfad/zum/projekt/tools/qmd_wissen.py suche "Wellen Freigabe" -n 8
+python3 /pfad/zum/projekt/tools/qmd_wissen.py frage $'intent: ...\nlex: ...\nvec: ...'
+python3 /pfad/zum/projekt/tools/qmd_wissen.py aktualisieren
+```
+
+Die Installation ist **best effort**: Fehlt Node >= 22, npm/bun oder Netz, bleibt das Setup erfolgreich; die Suche fällt auf `rg -n` zurück. `QMD_SKIP=1` entspricht `--no-qmd`, `QMD_SKIP_EMBED=1` überspringt nur die Embeddings. Der Skill `qmd-wissenssuche` wird projektlokal unter `.opencode/skills/` und mit `--global` unter `~/.agents/skills/` installiert. Das erste `embed` lädt lokale Modelle (ca. 2 GB).
+
+## Code-Graph (Graphify)
+
+`setup.sh` installiert am Ende die Graphify-CLI (best effort: `uv tool install graphifyy`, Fallback `pipx install graphifyy`, sonst Hinweis) und baut den Code-Graphen `<projekt>/graphify-out/graph.json`, sofern er fehlt — `extract . --code-only` mit `GRAPHIFY_BACKEND=none`, Timeout und best effort. Der Graph ist **gitignored** und wird in `start.sh` (Schritt 6b) mit `graphify update .` inkrementell aktualisiert.
+
+```sh
+bash /app/definitions/setup.sh /pfad/zum/projekt                  # inkl. Code-Graph
+bash /app/definitions/setup.sh /pfad/zum/projekt --no-graphify    # ohne Code-Graph
+bash /pfad/zum/projekt/tools/graphify_setup.sh /pfad/zum/projekt --update
+```
+
+Fehlt die CLI oder der Graph, bleibt alles nutzbar — die Code-Navigation fällt auf `rg` zurück. Der Skill `graphify` (Snapshot `skills/graphify/`) wird projektlokal unter `.opencode/skills/` und mit `--global` unter `~/.agents/skills/` installiert; die verbindliche Regel steht in `AGENTS.md` („Code-Navigation (Graphify)"). Abgrenzung: Graphify = Programmiercode, QMD = `wissen/`.
 
 ## App starten (Colab)
 

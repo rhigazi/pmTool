@@ -2,6 +2,22 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: Agenten-Modelle auf SubQ Savant 1.4 Free umgestellt
+
+**Entscheidung:** Auf Anweisung der Projektleitung laufen **alle Agenten** auf `opencode/subq-savant-1.4-free`: der Hauptagent/Projektmanager und die Subagenten planner, coder, reviewer, tester, documenter. Umgesetzt in `opencode.jsonc` (`model`) und je Agent-Datei im Frontmatter (`definitions/agents/*.md` als Quelle, `.opencode/agents/*.md` als installierte Kopie).
+
+**Begründung:** Ausdrückliche Weisung der Projektleitung; ein einheitliches Modell für alle Rollen vereinfacht die Zuordnung. Das Modell ist über den OpenCode-Provider verfügbar (Status beta, Preis 0).
+
+**Auswirkung:** Neue Sessions und neue Subagenten-Aufträge nutzen SubQ Savant 1.4 Free. Die bisherige Zuordnung (PM `mimo-v2.6-pro`, Subagenten `deepseek-v4.1-flash`) ist damit abgelöst. Revidierbar bei abweichender Weisung.
+
+## 2026-12-12: QMD-Wissenssuche integriert (Skill + Setup + Arbeitsweise)
+
+**Entscheidung:** Das PM-Tool nutzt für die Wissensdatenbank künftig **QMD** (`tobi/qmd`) als lokale Suchschicht. `definitions/setup.sh` installiert QMD best effort (npm/bun global oder projektlokal unter `.qmd/`), legt die Sammlung `wissen` mit Kontexten für Aufgaben, Features, Entscheidungen, Projekt und Wellen an und baut den Index. Der Wrapper `tools/qmd_wissen.py` kapselt Suche, Trefferabruf und Indexpflege; der Skill `qmd-wissenssuche` beschreibt den Ablauf. In `AGENTS.md` ist verankert: erst suchen, dann nur die Treffer lesen; nach Änderungen an `wissen/` den Index auffrischen. Ohne QMD bleibt `rg -n` der Fallback.
+
+**Begründung:** Spezifische Fragen sollen nicht mehr das Lesen aller Markdown-Dateien erfordern. QMD kombiniert BM25, Vektorsuche und Reranking lokal; der Skill macht die Nutzung für Projektmanager und Subagenten verbindlich. Die Installation bleibt optional, damit Setup in Umgebungen ohne Node >= 22 oder Netz nicht bricht.
+
+**Auswirkung:** Neue Dateien: `definitions/tools/qmd_wissen.py`, `definitions/tools/qmd_setup.sh`, `definitions/tools/tests/test_qmd_wissen.py`, `definitions/skills/qmd-wissenssuche/SKILL.md`. `setup.sh` verteilt Werkzeug und Skill projektlokal (`.opencode/skills/`) und richtet QMD in Abschnitt 11 ein; `verify.sh` meldet den QMD-Status als Hinweis (kein Pflicht-Gate). `.qmd/` ist gitignored; der Index ist eine Ableitung, Datenquelle bleibt `wissen/`.
+
 ## 2026-11-16: Gesamt-Freigabe der Rest-Strecke („alles frei") + Wellen-Plan
 
 **Entscheidung:** Die Projektleitung hat die gesamte Rest-Liste freigegeben („hiermit gebe ich alles frei", Menschen-Kanal 2026-11-16): **A35** (Status-Mapping server-seitig), **A36** (`schreibgeschuetzt`-Signal), **A37** (DOM-Harness-Konsolidierung), **A38** (Log-Anker), **A22** (E2E-Regression), **A21** (Desktop-Modus/Lokal-Betrieb, inkl. neuer optionaler Abhängigkeit `pywebview` — damit ist die Abhängigkeits-Frage von 2026-11-14 entschieden), sowie die aus der A39-Lückenliste abgeleiteten neuen Aufgaben **A40** (Verify-Hinweis bei fehlendem Wissens-Gerüst, aus V1), **A41** (A6-1 H-Definitionen klären) und **A42** (Härtungs-Klammern B1-K2/T15/O_EXCL). Die Aufgaben A40–A42 wurden im Moment der Annahme angelegt (ID + Titel + Sofort-Push); `freigabe: true` wurde für alle neun Aufgaben über den Menschen-Kanal `freigabe.setzen(..., herkunft=MENSCH)` gesetzt (K6-Präzedenz, dokumentierter Menschen-Befehl — der KI-Weg blieb 403). **Wellen-Plan (Parallelität, Datei-Konflikte beachtend):** Welle A = A35 ∥ A37 ∥ A22 ∥ A40 ∥ A41 (disjunkte Dateien); Welle B = A36 (nach A35, `detail.js`) ∥ A42 (nach A37 wg. `test_arbeitsstand_ui.py`); Welle C = A38 (nach A36, `detail.js`/`projekt.js`); Welle D = A21 (zuletzt, größtes Stück, Planung durch `planner` vorab). Reviews je Takt (Mutantenproben + Urteil), kombinierter Testlauf + Sicherungs-Push am Ende. Subagenten laufen ab sofort mit `deepseek-v4.1-flash`.

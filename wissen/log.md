@@ -4,6 +4,7 @@
 
 ## 2026-12-12
 
+* **Update** (PM) — **Agenten-Modelle umgestellt:** Hauptagent und alle Subagenten (planner, coder, reviewer, tester, documenter) laufen jetzt auf `opencode/subq-savant-1.4-free` (Weisung der Projektleitung). Geändert: `opencode.jsonc`, `definitions/agents/*.md` + `.opencode/agents/*.md`, Modell-Doku. Siehe [Entscheidungslog](/entscheidungen/log.md).
 * **Update** (PM) — **User Stories US-1–US-7 geschlossen:** Die Stories waren umgesetzt, zeigten in der App aber „Offen", weil sie nur `story_status` trugen (die App wertet `status`/`task_status` aus). Je Datei `story_status: umgesetzt` + `status: Geschlossen` gesetzt; A39 (offen, wartet auf Testrunde der Projektleitung) und A44 (in Umsetzung) bleiben unverändert.
 * **Update** (PM) — **QMD-Wissenssuche integriert:** `setup.sh` installiert QMD best effort und legt die Sammlung `wissen` samt Kontexten an; der Wrapper `tools/qmd_wissen.py` kapselt `suche`/`frage`/`hole`/`mehr`/`aktualisieren`, der Skill `qmd-wissenssuche` beschreibt den Ablauf. `AGENTS.md` verankert „erst suchen, dann nur die Treffer lesen"; ohne QMD bleibt `rg` der Fallback. Details und Begründung im [Entscheidungslog](/entscheidungen/log.md).
 

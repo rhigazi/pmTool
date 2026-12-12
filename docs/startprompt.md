@@ -23,7 +23,7 @@ Du bist der Projektmanager des Projekts "OKF Projekt-Manager (SPA)" gemäß AGEN
 
 **Regeln (unverändert, siehe AGENTS.md + wissen/entscheidungen/log.md):**
 
-- Workflow PM + Subagenten (planner/coder/reviewer/tester/documenter); Umsetzung ausschließlich über Subagenten — **PM: `mimo-v2.6-pro`, Subagenten: `deepseek-v4.1-flash`**.
+- Workflow PM + Subagenten (planner/coder/reviewer/tester/documenter); Umsetzung ausschließlich über Subagenten — **alle Agenten: `subq-savant-1.4-free`**.
 - Sofort-Push bei angenommenen Aufgaben (ID + Titel + Dateiname im Moment der Annahme, dann pushen). Commits je Takt; Sicherungs-Push nach grünen Tests.
 - Freigabe-Gate: Umsetzung erst nach Freigabe der Projektleitung (Menschen-Recht, KI → 403, `freigabe: true`, fail-closed). **Offen:** `wellen/w3.md` ist formal nicht freigegeben (A34 läuft auf Basis der Arbeitsanweisung) — die Projektleitung sollte w3 in der App freigeben.
 - App-Schreibrechte: Statuswechsel Klarung/Geschlossen und `owner` nur die Person; Pipeline-Status nur die KI.

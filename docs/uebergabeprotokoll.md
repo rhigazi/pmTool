@@ -22,7 +22,7 @@ status: aktuell
 - **Komplett abgeschlossen: A1–A38, A40–A42.** Am 2026-11-16 wurden erledigt: Vormittag A26 (Bestätigungs-Review) + A34 (Sammellauf+Delta, Spiegel-Drift gefixt); Abend-Welle „alles frei" (Freigabe der Projektleitung): **A21** (Desktop-Modus, 70 Tests), **A22** (E2E-Regression, 127 Assertions), **A35** (Status-Mapping server-seitig, 37 Tests, JS-Spiegel weg), **A36** (`schreibgeschuetzt`, inkl. A28-K3-Rest `createTextNode`), **A37** (DOM-Harness konsolidiert, 5 Altkopien weg), **A38** (Log-Anker, 32 Tests), **A40** (Verify-Hinweis, ehrliche Teilgerüst-Remediation), **A41** (H-Definitionen geklärt: nicht rekonstruierbar), **A42** (Härtungs-Klammern, O_EXCL schließt Rest-TOCTOU). Jedes Paket mit Review + Mutantenproben + Rücklauf wo nötig; alle Urteile in den Ergebnisprotokollen.
 - **Finaler Sammellauf BESTANDEN (Snapshot `bbb36c6`):** App-Suite **1690/1690 grün**, Root-Suite **1789/1789 grün** (0 failed, 0 skipped), `verify.sh` Exit 0, Verteilungs-Probe sauber (A40-Hinweis live bestätigt), UI S1–S5 + Kurzchecks ohne Konsolenfehler. README (Endzahlen) + Lückenliste (`docs/lueckenliste-a39.md`) final.
 - **Offen:** **A39** (Test-Befunde der Projektleitung fehlen weiterhin — Klon `/content/pmTool-test` nicht vorhanden), Abnahme-Restvermerk **Fenster-Smoke A21** (braucht Display-Maschine), K-Klammern (Lückenliste Abschnitt 3), A11y-Vermerk (Unter-Aufgaben-Zeilen nur per Mausklick).
-- **Subagent-Modell:** `deepseek-v4.1-flash` (Weisung 2026-11-16); PM `mimo-v2.6-pro`.
+- **Agenten-Modell:** alle Agenten `opencode/subq-savant-1.4-free` (Weisung 2026-12-12); vorher Subagenten `deepseek-v4.1-flash`, PM `mimo-v2.6-pro`.
 
 # Takte der Parallelwelle 2026-11-15 (alle gepusht, Arbeitsbaum = HEAD)
 
@@ -53,7 +53,7 @@ a28-Ergebniszeile „Fixtures setzen `neu: false`" (durch K1 veraltet); skipif-R
 
 - **Gate-Interpretation (PM, 2026-11-15):** Die Arbeitsanweisung „Offene Pakete abschließen" gilt als Menschen-Kanal-Freigabe **genau dieser Pakete** (revidierbar). **Welle 2** ist per Menschen-Kanal freigegeben (`wellen/w2.md` trägt `freigabe: true`, gesetzt via `freigabe.setzen(..., herkunft=MENSCH)`). **Welle 3** (`wellen/w3.md`) ist formal **nicht** freigegeben — A34-P3/P4 laufen auf Basis der Arbeitsanweisung; **die Projektleitung sollte w3 in der App freigeben** (Telegram-Erinnerung gesendet), dann ist der Gate-Zustand formal sauber.
 - **Weitere PM-Entscheidungen:** A27-K1 — kodierte Wellen-Pfade werden strikt mit `EingabeFehler` (400) abgewiesen. A32-H2 — `--neu` bei belegtem Port fail-loud (Meldung + Exit ≠ 0). B7 — `neu_aufgabe`-Slug-Variante ist bei Exoten maßgeblich (`Smørrebrød` → `sm-rrebr-d`). A29-Sperrgrund — geklammerte Formel `welle === false || (welle == null && hatWelle)` (Coder-Abweichung vom Review-Vorschlag `welle !== true` wurde vom Bestätigungs-Review als besser bestätigt).
-- **Rollen/Modelle:** Subagenten `deepseek-v4.1-flash`, PM `mimo-v2.6-pro`. Sofort-Push bei angenommenen Aufgaben (ID + Titel + Dateiname im Moment der Annahme); Commits je Takt; Sicherungs-Push nach grünen Tests; Freigabe-Gate fail-closed (Menschen-Recht, KI-Weg 403); Testisolation nur tmp-Bundles.
+- **Rollen/Modelle:** alle Agenten `opencode/subq-savant-1.4-free`. Sofort-Push bei angenommenen Aufgaben (ID + Titel + Dateiname im Moment der Annahme); Commits je Takt; Sicherungs-Push nach grünen Tests; Freigabe-Gate fail-closed (Menschen-Recht, KI-Weg 403); Testisolation nur tmp-Bundles.
 
 # Weiterführung — nächste Schritte (in dieser Reihenfolge)
 
