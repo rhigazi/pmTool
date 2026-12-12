@@ -243,6 +243,8 @@ def _ignoriert(repo, pfad):
         capture_output=True,
         text=True,
     )
+    if ergebnis.returncode == 128:
+        pytest.skip("kein Git-Repository")
     return ergebnis.returncode == 0
 
 
