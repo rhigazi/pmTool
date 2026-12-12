@@ -3,13 +3,13 @@ type: Task
 title: "A46: Lebendigkeitsprüfung und Start-Abgleich"
 description: Tote Sessions zuverlässig erkennen (PID + Startzeit + Boot-ID, Heartbeat nur weich) und ihre Sperren beim Start, vor jedem Claim und periodisch freigeben.
 task_status: in Umsetzung
-phase: 4 Umsetzung
+phase: 6 Test
 priority: hoch
-assigned_to: coder
+assigned_to: tester
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: Nachbesserung A46-K1–K4 (Review-Rücklauf)"
+aktuell: "coder: A46-S9-Fix (Halter-PID aus Prozesskette, Selbstschutz)"
 freigabe: true
 ---
 
@@ -62,3 +62,4 @@ Testdateien: `definitions/tools/tests/test_session_abgleich.py` (neu).
 - 2026-12-12 (coder): **A46-P2/P3 umgesetzt** – `aufraeumen(probe, jetzt)` markiert tote Sessions als `verwaist`, gibt ihre Sperren frei (Log je Freigabe, Registry-Datei danach entfernt, idempotent/absturzsicher) und `aufraeumen.lock` mit Lease (300 s), Lebendigkeitsprüfung vor Übernahme, „läuft bereits" für den zweiten Abgleich. Sperrformat bis A47-P1 in `_sperrdateien_der_session` gekapselt (`wissen/sessions/sperren/*.lock` + Registry-Liste). TDD, 10 neue Tests, **176 passed**, Spiegel byte-identisch. A46-P4 (Verdrahtung `start`/Server) und P5 (Abgleich vor Claim) folgen.
 - 2026-12-12 (coder): **A46-P4/P5 umgesetzt** – `start` ruft vor der Registrierung `aufraeumen(jetzt=zeit)` auf; `start --dry-run` räumt nicht auf und schreibt nichts. Der Server startet den periodischen Abgleich als Daemon-Thread: Default 60 s, `SESSION_ABGLEICH_INTERVALL` überschreibt, best effort (Fehler → Warnung, kein Abbruch), unter `PYTEST_CURRENT_TEST` gar nicht. `claim` prüft zuerst die Session-ID, ruft dann den Abgleich und erst danach die Sperrprüfung/`O_EXCL`. Nebenbefund behoben: `_raeume_tote_sessions_auf` schreibt beim Markieren unter dem Dateistamm (kein zweiter Registry-Dateiname bei abweichendem `id`-Feld). TDD, 9 neue Tests, **96 Tests** in den vier relevanten Dateien grün, Root-Suite **1978 passed** (1 umgebungsbedingter Fehlschlag `test_t8` durch einen fremden verschachtelten `pmTool/`-Checkout, mit `--ignore=pmTool` kollektiert alles sauber). Commit 65376ce, gepusht.
 - 2026-12-12 (coder): **Review-Rücklauf K1–K4 behoben** – K1: `start` räumt jetzt vor dem Lesen der Registry auf (kein Fortschreiben eines toten Eintrags mit alter pid/startzeit/boot_id; Regressionstest in `test_session.py`, der A45-Merge-Test nutzt dafür eine lebendige Identität). K2: Desktop-Modus ruft `server._starte_abgleich()` auf (+ Test in `test_desktop.py`). K3: ungültige/nicht positive `SESSION_ABGLEICH_INTERVALL`-Werte warnen auf stderr und fallen auf 60 s zurück (parametrisierter Test „abc"/„0"/„-5"). K4: Regressionstest für die ID-Stamm-Markierung in `test_session_abgleich.py`. TDD, 4 neue Tests (K4 als Wächter für den bereits behobenen Nebenbefund), **122 Tests** in den fünf relevanten Dateien grün, Spiegel byte-identisch, Root-Suite **1984 passed** (weiterhin nur der umgebungsbedingte `test_t8`-Fehlschlag durch den fremden `pmTool/`-Checkout). Commit d0d235e, gepusht.
+- 2026-12-12 (coder): **W-Befund S9 behoben (AK-2, AK-4: lebendige Session gilt nicht mehr fälschlich als tot)** – `halter_pid(parent_map=None)` in `session.py` bestimmt den langlebigen Halter: Ahnenkette hoch, solange der direkte Ahne eine Shell ist (bash, sh, dash, zsh, ksh, fish, …), erster Nicht-Shell-Ahne (real hier: `opencode-pty`), sonst letzter Nicht-init-Ahne; `SESSION_HALTER_PID` (positive, existierende PID) überschreibt, ungültig → Exit 2. `start` schreibt `pid`/`prozess_start`/`boot_id` des Halters (auch bei bestehendem Eintrag und im `heartbeat`), nie mehr die kurzlebige CLI-PID. `aufraeumen(eigene_id=…)` entfernt nie den eigenen Eintrag; `start`, `claim`, `release` und `heartbeat` frischen den eigenen Heartbeat auf. TDD, 10 neue Tests (Halter-PID mit Parent-Map, Selbstschutz, S9-Regression start→claim in zwei Prozessen, Heartbeat nach Claim/Release); `test_t2` altert den Heartbeat für die Belegt-Meldung bewusst, da Claim ihn jetzt auffrischt. **132 Tests** in den fünf relevanten Dateien grün, Spiegel byte-identisch (`cmp`), Root-Suite **1994 passed** (weiterhin nur der umgebungsbedingte `test_t8`-Fehlschlag durch den fremden `pmTool/`-Checkout). Commit 8e46439, gepusht.

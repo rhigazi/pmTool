@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: Halter-PID statt CLI-PID für Sessions; Selbstschutz beim Aufräumen
+
+**Entscheidung:** Die Session-Registry speichert als `pid`/`prozess_start`/`boot_id` die Identität des **Halter-Prozesses**, nicht die des kurzlebigen `session.py`-CLI-Prozesses. `halter_pid()` läuft die Ahnenkette hoch, solange der direkte Ahne eine Shell ist (bash, sh, dash, zsh, ksh, fish, …), und nimmt den ersten Nicht-Shell-Ahnen (typisch `opencode-pty`, pro Session langlebig); endet die Kette vorher, gilt der letzte Nicht-init-Ahne. `SESSION_HALTER_PID` (positive PID eines existierenden Prozesses) überschreibt. `aufraeumen(eigene_id=…)` entfernt nie den eigenen Eintrag – die aufrufende Session lebt per Definition. `start`, `claim`, `release` und `heartbeat` frischen außerdem den eigenen Heartbeat auf.
+
+**Begründung:** Der S9-Test der Testphase zeigte: `start` speicherte die PID des CLI-Prozesses, der sofort danach endet. Der nächste `claim` hielt die eigene Session für tot, entfernte ihren Registry-Eintrag und endete mit Exit 2 („Eintrag ohne id"), während die Aufgaben-Sperre liegen blieb. Der Halter-Ahne lebt so lange wie die Session; Selbstschutz und Heartbeat decken die Restfälle ab.
+
+**Auswirkung:** `definitions/tools/session.py` (`halter_pid`, `_halter_identitaet`, Selbstschutz-Verdrahtung) und `definitions/tools/session_abgleich.py` (`eigene_id`); Tests in `test_session.py`, `test_claim.py` (S9-Regression) und `test_session_abgleich.py`. Bestehende Tests, die die CLI-PID-Semantik festschrieben, wurden angepasst (Halter im Fixture injiziert; die Belegt-Meldung altert den Heartbeat bewusst). Details: [A46](/aufgaben/a46-session-abgleich.md).
+
 ## 2026-12-12: A47 in Worktree-Isolation gestartet; Reaper-Lücke als Folgeauftrag
 
 **Entscheidung:** A47 (Aufgaben-Claim) wird in einem eigenen Git-Worktree (`a47-claim`) auf Basis eines Snapshots von A45-P3/A46-P2/P3 umgesetzt, während eine parallele OpenCode-Session im Hauptbaum an A45/A46/A52 arbeitet. Der Merge in den Hauptbaum erfolgt, sobald die parallele Session ihren Stand committed hat. Aus dem A47-Review: Die A46-Aufräumfunktion `_sperrdateien_der_session` wird auf das A47-Sperrformat (`wissen/aufgaben/.sperren/<aufgabe>.lock`) umgestellt – verankert in [A50](/aufgaben/a50-sperr-durchsetzung.md).
