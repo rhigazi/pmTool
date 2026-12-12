@@ -310,6 +310,22 @@ def test_fremde_sperren_bleiben(bundle):
     assert fremde.exists()
 
 
+def test_abweichende_id_erzeugt_keine_zweite_registry_datei(bundle):
+    """K4: Der Dateistamm ist die Identität – Markieren schreibt nie unter fremder id."""
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    pfad = sessions / "sabc.json"
+    pfad.write_text(
+        json.dumps({"id": "fremd", "pid": 9999, "prozess_start": "0.0", "boot_id": "x"}),
+        encoding="utf-8",
+    )
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert not pfad.exists()
+    assert not (sessions / "sfremd.json").exists()
+
+
 # --- A46-P3: Nebenläufiger Abgleich (aufraeumen.lock) ----------------------
 
 

@@ -337,6 +337,11 @@ def cmd_start(args) -> int:
     verzeichnis = args.verzeichnis or os.getcwd()
     zeit = jetzt()
 
+    if not args.dry_run:
+        # A46-P4/K1: erst aufräumen, dann lesen – sonst würde ein vom Abgleich
+        # entfernter toter Eintrag mit alter pid/startzeit/boot_id fortgeschrieben.
+        _raeume_vorher_auf(zeit)
+
     bestand = lade_registry(session_id)
     standard = _standard_eintrag(session_id, rolle, verzeichnis, zeit)
     if bestand:
@@ -361,7 +366,6 @@ def cmd_start(args) -> int:
         )
         return EXIT_OK
 
-    _raeume_vorher_auf(zeit)
     schreibe_registry(eintrag)
     if neu:
         log_zeile(f"Start: s{session_id} ({eintrag['rolle']})", zeit=zeit)

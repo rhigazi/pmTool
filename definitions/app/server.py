@@ -330,15 +330,26 @@ def _port_belegt(host: str, port: int) -> bool:
 
 
 def _abgleich_intervall() -> int:
-    """Intervall des periodischen Abgleichs in Sekunden (Default 60, per Env)."""
+    """Intervall des periodischen Abgleichs in Sekunden (Default 60, per Env).
+
+    Ungültige oder nicht positive Werte werden gewarnt und durch den
+    Standardwert ersetzt (fail-safe statt stiller Fehlkonfiguration).
+    """
     roh = os.environ.get(ABGLEICH_INTERVALL_ENV, "").strip()
     if not roh:
         return ABGLEICH_INTERVALL_STANDARD
     try:
         sekunden = int(roh)
     except ValueError:
+        sekunden = 0
+    if sekunden <= 0:
+        print(
+            f"Warnung: {ABGLEICH_INTERVALL_ENV}={roh!r} ist unzulässig, "
+            f"nutze {ABGLEICH_INTERVALL_STANDARD} s.",
+            file=sys.stderr,
+        )
         return ABGLEICH_INTERVALL_STANDARD
-    return sekunden if sekunden > 0 else ABGLEICH_INTERVALL_STANDARD
+    return sekunden
 
 
 def _abgleich_erlaubt() -> bool:

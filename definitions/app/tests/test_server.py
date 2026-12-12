@@ -294,6 +294,14 @@ def test_a46_intervall_ist_konfigurierbar(monkeypatch):
     assert server._abgleich_intervall() == 5
 
 
+@pytest.mark.parametrize("wert", ["abc", "0", "-5"])
+def test_a46_unbrauchbares_intervall_warnt_und_nutzt_60(wert, monkeypatch, capsys):
+    monkeypatch.setenv("SESSION_ABGLEICH_INTERVALL", wert)
+
+    assert server._abgleich_intervall() == 60
+    assert "Warnung" in capsys.readouterr().err
+
+
 def test_a46_abgleich_ist_best_effort(monkeypatch, capsys):
     """Ein Fehler im Abgleich bricht den Server nicht ab, sondern warnt nur."""
 

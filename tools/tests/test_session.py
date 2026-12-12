@@ -460,6 +460,10 @@ def test_idempotenter_start_ergaenzt_fehlende_felder(bundle, tmp_path):
         "id": "abc",
         "gestartet": "2026-12-12T10:00:00+00:00",
         "rolle": "tester",
+        # Lebendige Identität: ein toter Eintrag würde vorher aufgeräumt (A46-P4).
+        "pid": os.getpid(),
+        "prozess_start": STARTZEIT,
+        "boot_id": BOOT,
     }
     (sessions / "sabc.json").write_text(json.dumps(bestand), encoding="utf-8")
 
@@ -471,6 +475,39 @@ def test_idempotenter_start_ergaenzt_fehlende_felder(bundle, tmp_path):
     # Bestehende Werte bleiben; --rolle wird bei Wiederholung ignoriert.
     assert daten["rolle"] == "tester"
     assert daten["status"] == "aktiv"
+
+
+def test_start_erneuert_toten_eigenen_eintrag(bundle, tmp_path):
+    """K1: Ein toter eigener Eintrag wird aufgeräumt und frisch registriert.
+
+    Würde ``start`` den vor dem Abgleich gelesenen Eintrag fortschreiben,
+    blieben alte ``pid``/``prozess_start``/``boot_id`` stehen und die Session
+    gälte weiter als tot (beim nächsten ``claim`` Exit 2).
+    """
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    (sessions / "sabc.json").write_text(
+        json.dumps(
+            {
+                "id": "abc",
+                "pid": 9999,
+                "prozess_start": "0.0",
+                "boot_id": "boot-alt",
+                "gestartet": "2026-12-01T10:00:00+00:00",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert _start(tmp_path) == session.EXIT_OK
+
+    dateien = list(sessions.glob("s*.json"))
+    assert len(dateien) == 1
+    daten = json.loads(dateien[0].read_text(encoding="utf-8"))
+    assert daten["id"] == "abc"
+    assert daten["pid"] == os.getpid()
+    assert daten["prozess_start"] == STARTZEIT
+    assert daten["boot_id"] == BOOT
 
 
 # --- A45-P3: unter trägt Unter-Agenten als Kinder der Arbeitssession ein ---
