@@ -78,14 +78,19 @@ class EingabeFehler(SessionFehler):
 
 
 def bundle_root() -> Path:
-    """OKF-Bundle-Wurzel: ``BUNDLE_ROOT`` oder Erkennung ab dem CWD."""
+    """OKF-Bundle-Wurzel: ``BUNDLE_ROOT`` oder Aufwärtssuche nach ``wissen/``.
+
+    Ohne ``wissen/`` endet der Aufruf mit ``EingabeFehler`` statt still in ein
+    fremdes Verzeichnis zu schreiben.
+    """
     wert = os.environ.get("BUNDLE_ROOT")
     if wert:
         return Path(wert)
     hier = Path.cwd()
-    if (hier / "wissen").is_dir():
-        return hier / "wissen"
-    return hier
+    for kandidat in (hier, *hier.parents):
+        if (kandidat / "wissen").is_dir():
+            return kandidat / "wissen"
+    raise EingabeFehler("OKF-Bundle nicht gefunden (kein wissen/ im CWD oder darüber).")
 
 
 def sessions_verzeichnis() -> Path:
@@ -158,6 +163,8 @@ def _lese_registry_datei(pfad: Path) -> tuple[dict | None, str | None]:
         roh = pfad.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None, None
+    except UnicodeDecodeError:
+        return None, "nicht UTF-8"
     except OSError:
         return None, "Datei nicht lesbar"
     try:
@@ -231,35 +238,51 @@ def _pruefe_session_id(session_id: str | None) -> str:
 # --- Befehle ---------------------------------------------------------------
 
 
+def _standard_eintrag(
+    session_id: str, rolle: str, verzeichnis: str, zeit: datetime
+) -> dict:
+    """Vollständiger Registry-Eintrag mit allen zwölf Feldern."""
+    return {
+        "id": session_id,
+        "rolle": rolle,
+        "verzeichnis": normalisiere_pfad(verzeichnis),
+        "pid": os.getpid(),
+        "prozess_start": prozess_start(os.getpid()),
+        "boot_id": boot_id(),
+        "gestartet": _zeitstempel(zeit),
+        "heartbeat": _zeitstempel(zeit),
+        "unter_agenten": [],
+        "sperren": [],
+        "status": STATUS_AKTIV,
+        "markiert_loeschen": False,
+    }
+
+
 def cmd_start(args) -> int:
+    """Registriert die Session bzw. frischt sie idempotent auf.
+
+    Bei einer Wiederholung bleiben ``gestartet`` und alle bestehenden Werte
+    erhalten; fehlende der zwölf Felder werden aus dem Standard-Eintrag
+    ergänzt. ``--rolle`` und ``--verzeichnis`` werden dann absichtlich
+    ignoriert, damit ein erneuter ``start`` die laufende Session nicht
+    umschreibt. Die ``id`` stammt immer aus der Session-ID, nie aus der Datei.
+    """
     session_id = _pruefe_session_id(ermittle_session_id(args.session))
     rolle = (args.rolle or STANDARD_ROLLE).strip() or STANDARD_ROLLE
     verzeichnis = args.verzeichnis or os.getcwd()
     zeit = jetzt()
 
     bestand = lade_registry(session_id)
+    standard = _standard_eintrag(session_id, rolle, verzeichnis, zeit)
     if bestand:
-        # Idempotent: gestartet und bestehende Felder bleiben, nur Heartbeat/Status.
-        eintrag = dict(bestand)
-        eintrag["heartbeat"] = _zeitstempel(zeit)
-        eintrag["status"] = STATUS_AKTIV
+        eintrag = {**standard, **bestand, "id": session_id}
         neu = False
     else:
-        eintrag = {
-            "id": session_id,
-            "rolle": rolle,
-            "verzeichnis": normalisiere_pfad(verzeichnis),
-            "pid": os.getpid(),
-            "prozess_start": prozess_start(os.getpid()),
-            "boot_id": boot_id(),
-            "gestartet": _zeitstempel(zeit),
-            "heartbeat": _zeitstempel(zeit),
-            "unter_agenten": [],
-            "sperren": [],
-            "status": STATUS_AKTIV,
-            "markiert_loeschen": False,
-        }
+        eintrag = standard
         neu = True
+    # Idempotent: nur Heartbeat/Status auffrischen, alles andere bleibt.
+    eintrag["heartbeat"] = _zeitstempel(zeit)
+    eintrag["status"] = STATUS_AKTIV
 
     schreibe_registry(eintrag)
     if neu:
@@ -313,7 +336,8 @@ def cmd_ende(args) -> int:
 def cmd_status(args) -> int:
     verzeichnis = sessions_verzeichnis()
     if args.session:
-        dateien = [registry_pfad(args.session)]
+        session_id = _pruefe_session_id(args.session)
+        dateien = [registry_pfad(session_id)]
     elif verzeichnis.is_dir():
         dateien = sorted(verzeichnis.glob(f"*{REGISTRY_ENDUNG}"))
     else:
@@ -324,7 +348,11 @@ def cmd_status(args) -> int:
         return EXIT_OK
 
     for pfad in dateien:
-        eintrag, fehler = _lese_registry_datei(pfad)
+        try:
+            eintrag, fehler = _lese_registry_datei(pfad)
+        except Exception:  # letzte Verteidigung: eine Datei darf die Liste nie kippen
+            print(f"{pfad.name}: fehlerhaft (nicht lesbar)")
+            continue
         if fehler is not None:
             print(f"{pfad.name}: fehlerhaft ({fehler})")
             continue

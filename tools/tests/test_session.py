@@ -366,3 +366,87 @@ def test_ende_idempotent(bundle, tmp_path, monkeypatch):
     assert _lies(bundle)["status"] == "beendet"
     assert _logzeilen(bundle) == zeilen
 
+
+# --- A45-P3: Review-Nachbesserungen (W1, W2, K1, K2, K3) -------------------
+
+
+def test_status_ueberlebt_nicht_utf8_datei(bundle, tmp_path, capsys):
+    """W1: Eine nicht-UTF-8-Datei kippt nicht die ganze Statusliste."""
+    assert _start(tmp_path) == session.EXIT_OK
+
+    kaputt = bundle / "sessions" / "sdef.json"
+    kaputt.write_bytes(b"\xff\xfe")
+
+    assert session.main(["status"]) == session.EXIT_OK
+
+    ausgabe = capsys.readouterr().out
+    assert "sabc:" in ausgabe
+    assert "sdef.json: fehlerhaft" in ausgabe
+    assert "UTF-8" in ausgabe
+
+
+def test_bundle_root_findet_projektwurzel_von_unterverzeichnis(tmp_path, monkeypatch):
+    """W2: Ohne BUNDLE_ROOT wird aufwärts nach ``wissen/`` gesucht."""
+    wurzel = tmp_path / "projekt" / "wissen"
+    wurzel.mkdir(parents=True)
+    unter = tmp_path / "projekt" / "tools" / "tests"
+    unter.mkdir(parents=True)
+    monkeypatch.delenv(BUNDLE_UMGEBUNG, raising=False)
+    monkeypatch.chdir(unter)
+
+    assert session.bundle_root() == wurzel
+
+
+def test_bundle_root_ohne_wissen_ist_eingabefehler(tmp_path, monkeypatch, capsys):
+    """W2: Findet sich kein ``wissen/``, endet der Befehl mit Exit 2."""
+    leer = tmp_path / "leer"
+    leer.mkdir()
+    monkeypatch.delenv(BUNDLE_UMGEBUNG, raising=False)
+    monkeypatch.chdir(leer)
+
+    assert session.main(["status"]) == session.EXIT_EINGABE
+
+    assert "wissen" in capsys.readouterr().err
+    assert not (leer / "sessions").exists()
+
+
+def test_status_session_validiert_id(bundle, capsys):
+    """K1: ``status --session`` wehrt Pfad-Ausbrüche mit Exit 2 ab."""
+    assert session.main(["status", "--session", "../../x"]) == session.EXIT_EINGABE
+    assert "unzulässig" in capsys.readouterr().err
+
+
+def test_start_erzwingt_eigene_id(bundle, tmp_path):
+    """K2: Eine fremde ``id`` in der Datei erzeugt keinen zweiten Dateinamen."""
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    (sessions / "sabc.json").write_text(
+        json.dumps({"id": "fremd", "rolle": "coder"}), encoding="utf-8"
+    )
+
+    assert _start(tmp_path) == session.EXIT_OK
+
+    assert len(list(sessions.glob("s*.json"))) == 1
+    assert _lies(bundle)["id"] == "abc"
+
+
+def test_idempotenter_start_ergaenzt_fehlende_felder(bundle, tmp_path):
+    """K3: Fehlende der zwölf Felder werden aus dem Standard-Eintrag ergänzt."""
+    sessions = bundle / "sessions"
+    sessions.mkdir()
+    bestand = {
+        "id": "abc",
+        "gestartet": "2026-12-12T10:00:00+00:00",
+        "rolle": "tester",
+    }
+    (sessions / "sabc.json").write_text(json.dumps(bestand), encoding="utf-8")
+
+    assert _start(tmp_path, rolle="coder") == session.EXIT_OK
+
+    daten = _lies(bundle)
+    assert set(daten) == set(session.REGISTRY_FELDER)
+    assert daten["gestartet"] == bestand["gestartet"]
+    # Bestehende Werte bleiben; --rolle wird bei Wiederholung ignoriert.
+    assert daten["rolle"] == "tester"
+    assert daten["status"] == "aktiv"
+
