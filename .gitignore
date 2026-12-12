@@ -28,3 +28,6 @@ graphify-out/
 wissen/sessions/*.json
 wissen/sessions/**/*.lock
 wissen/sessions/postfach/
+
+# Aufgaben-Sperren (A47) — Laufzeitdateien, kein OKF-Scan
+wissen/aufgaben/.sperren/
