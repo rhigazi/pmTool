@@ -2,9 +2,9 @@
 type: Task
 title: "A47: Aufgaben-Claim und Release"
 description: Aufgaben vorübergehend für eine Arbeitssession sperren (O_EXCL), Datei-Überschneidungen erkennen und Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen.
-task_status: in Umsetzung
+task_status: abgeschlossen
 phase: 4 Umsetzung
-aktuell: "PM: Worktree-Umsetzung fertig (Review bestanden, 58 Tests); Merge in Hauptbaum wartet auf parallele Session A45/A46/A52"
+aktuell: ""
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
@@ -61,3 +61,4 @@ Testdateien: `definitions/tools/tests/test_claim.py` (neu).
 - 2026-12-12 (PM): Freigabe liegt vor (Aufgabe und Welle W3 je `freigabe: true`). Start erfolgt isoliert in Git-Worktree `a47-claim` (Basis-Snapshot A45-P3/A46-P2/P3, 41 Session-Tests grün), weil eine parallele Session gleichzeitig an A45/A46/A52 in denselben Dateien arbeitet (Entscheidung der Projektleitung: Worktree). A45-Nachprüfung durch `reviewer` inzwischen BESTANDEN.
 - 2026-12-12 (coder, Worktree): `claim`/`release` umgesetzt – O_EXCL-Sperre, Lease/Heartbeat, TTL-Übernahme nur nach Lebendigkeitsprüfung, Dateikonflikt (Exit 4), Verleih `--unter`, Release mit Registry/Log (Exit 5 bei fremder Session), `.gitignore`. TDD `test_claim.py` T1–T11 + 6 Zusatztests.
 - 2026-12-12 (reviewer): Erstes Review NACHBESSERUNG (W1: Übernahme abgelaufener Sperren nicht atomar – zwei Claimer konnten beide gewinnen; W2: A46-Reaper sammelt A47-Sperren nicht ein). Nachbesserung durch `coder` (atomare Übernahme per Rename + Re-Check, Temp-Datei + `os.link`, Registry-Bereinigung, Log-Reihenfolge, H1/H3/H4) – **Gegenprüfung: BESTANDEN**; 58 Tests grün (17 Claim + 41 Session/Abgleich), Root-Suite 194 passed (2 deselektierte `verify.sh`-Rekursionstests, umgebungsbedingt). Rest-Hinweise H-1/H-2 (Restfenster im Übernahmemuster, gemeinsame Härtung mit A46/A51), H-5–H-7, W2 (in A50 verankert).
+- 2026-12-12 (PM): **Abschluss.** Branch `a47-claim` nach Rebase auf `main` (A45-P3/A46-P2/P3) mit 58 grünen Tests, per Fast-Forward gemergt und gepusht (`a18538d`). Integrationsprobe vorab: 3-Wege-Merge gegen den Hauptbaum-WIP ohne Konflikte, 58 passed. Kein `tester` nötig (reine CLI-Logik, keine App-Oberfläche).
