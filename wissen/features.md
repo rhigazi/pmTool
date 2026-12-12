@@ -18,7 +18,7 @@ tags: [features, steuerung]
 
 # Offene Features
 
-* [Wissenssuche (QMD)](features/wissenssuche-qmd.md) — gezielte Suche in `wissen/` statt Volltext-Lesen: Wrapper `tools/qmd_wissen.py`, Setup `tools/qmd_setup.sh`, Skill `qmd-wissenssuche`, `rg`-Fallback · **in Umsetzung (End-to-End-Validierung läuft)** · Priorität **hoch**
+* [Wissenssuche (QMD)](features/wissenssuche-qmd.md) — gezielte Suche in `wissen/` statt Volltext-Lesen: Wrapper `tools/qmd_wissen.py`, Setup `tools/qmd_setup.sh`, Skill `qmd-wissenssuche`, `rg`-Fallback · **umgesetzt, zur Abnahme (BM25-Suche belegt; semantische Suche in dieser CPU-Umgebung offen)** · Priorität **hoch**
   * Aufgabe: [A43](aufgaben/a43-qmd-wissenssuche-integration.md) (Integration abschließen: QMD einrichten, Index/Embeddings, Validierung, Doku, Push)
 
 * [Session-Kommunikation & Koordination](features/session-kommunikation.md) — bis zu 10 parallele Sessions im selben Container: gemeinsame Registry, Lebendigkeits-Abgleich, Aufgaben-/Datei-Sperren, Postfach, Übergabe, App-Reiter mit Lösch-Markierung · **offen (Welle 3, wartet auf Freigabe)** · Priorität **hoch**
