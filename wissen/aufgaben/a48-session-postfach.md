@@ -2,7 +2,7 @@
 type: Task
 title: "A48: Session-Postfach und Übergabe"
 description: Nachrichten zwischen Sessions (Append-only-Postfach, gelesen bei Rundenwechsel) und ein strukturierter Übergabe-Abschnitt für die Arbeit an der nächsten Session.
-task_status: geplant
+task_status: abgeschlossen
 phase: 4 Umsetzung
 priority: mittel
 assigned_to: coder
@@ -54,3 +54,4 @@ Testdateien: `definitions/tools/tests/test_postfach.py` (neu).
 # Ergebnisse
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A48 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
+- 2026-12-12 (PM): Umgesetzt in Worktree-Isolation `a48-session-postfach` (TDD): `test_postfach.py` (20 Tests für T1–T7 + Nachbesserungsfälle), `session.py` erweitert (`nachricht senden`, `postfach lesen/quittieren`, `uebergabe schreiben`, `raeume_postfach_auf`), `.gitignore`. Review: **freigegeben** nach einer Nachbesserungsrunde (W1 Quittier-Kollision, W2 Dateirechte, W4 Pfadgrenze auf `wissen/aufgaben/*.md`, S1 `--session`). **Belege:** fokussiert 45 grün, Root-Suite **1889 passed, 0 rot** (51:22 min), Spiegel `tools/` identisch. Code: Branch `a48-session-postfach` (`fb1e0bd`), gepusht; Merge nach `main` folgt, sobald der laufende A45/A46-Stand committed ist. Offen: `raeume_postfach_auf` beim Aufräumen einer Session einhängen (A46/A50).
