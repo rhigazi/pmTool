@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import socket
 import sys
+import threading
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_from_directory
@@ -28,6 +29,11 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 HOST = "0.0.0.0"
 PORT_STANDARD = 5000
+
+# A46-P4: periodischer Session-Abgleich im Server (best effort).
+ABGLEICH_INTERVALL_ENV = "SESSION_ABGLEICH_INTERVALL"
+ABGLEICH_INTERVALL_STANDARD = 60
+ABGLEICH_WARNUNG = "Warnung: Session-Abgleich fehlgeschlagen."
 
 # Deutsche Standardtexte; eigene Beschreibungen (z. B. per ``abort``) haben Vorrang.
 DEUTSCHE_MELDUNGEN = {
@@ -211,6 +217,7 @@ def main() -> int:
         print(f"Start abgebrochen: Port {port} ist bereits belegt.", file=sys.stderr)
         return 1
 
+    _starte_abgleich()
     print(f"OKF Projekt-Manager startet auf http://{HOST}:{port}", flush=True)
     try:
         app.run(host=HOST, port=port, debug=False, use_reloader=False)
@@ -317,6 +324,59 @@ def _port_belegt(host: str, port: int) -> bool:
         except OSError:
             return True
     return False
+
+
+# --- A46-P4: Periodischer Session-Abgleich ---------------------------------
+
+
+def _abgleich_intervall() -> int:
+    """Intervall des periodischen Abgleichs in Sekunden (Default 60, per Env)."""
+    roh = os.environ.get(ABGLEICH_INTERVALL_ENV, "").strip()
+    if not roh:
+        return ABGLEICH_INTERVALL_STANDARD
+    try:
+        sekunden = int(roh)
+    except ValueError:
+        return ABGLEICH_INTERVALL_STANDARD
+    return sekunden if sekunden > 0 else ABGLEICH_INTERVALL_STANDARD
+
+
+def _abgleich_erlaubt() -> bool:
+    """Unter pytest keinen Hintergrundabgleich starten (Testschutz)."""
+    return not os.environ.get("PYTEST_CURRENT_TEST")
+
+
+def _abgleich_einmal() -> bool:
+    """Ein Abgleich, best effort: Fehler werden gewarnt, nie weitergereicht."""
+    try:
+        import session_abgleich
+
+        session_abgleich.aufraeumen()
+        return True
+    except Exception:
+        print(ABGLEICH_WARNUNG, file=sys.stderr)
+        return False
+
+
+def _abgleich_schleife(intervall: int, ende: threading.Event) -> None:
+    """Ruft den Abgleich periodisch auf, bis ``ende`` gesetzt ist."""
+    while not ende.wait(intervall):
+        _abgleich_einmal()
+
+
+def _starte_abgleich() -> threading.Thread | None:
+    """Startet den periodischen Abgleich als Daemon-Thread (best effort)."""
+    if not _abgleich_erlaubt():
+        return None
+    ende = threading.Event()
+    thread = threading.Thread(
+        target=_abgleich_schleife,
+        args=(_abgleich_intervall(), ende),
+        name="session-abgleich",
+        daemon=True,
+    )
+    thread.start()
+    return thread
 
 
 if __name__ == "__main__":

@@ -375,3 +375,41 @@ def test_abgelaufene_lease_mit_totem_halter_wird_uebernommen(bundle):
     assert len(uebernahme) == 1
     assert "Lease abgelaufen" in uebernahme[0]
     assert not (bundle / "sessions" / "aufraeumen.lock").exists()
+
+
+# --- A46-P4: Automatik bei ``start`` ----------------------------------------
+
+
+def test_start_raeumt_vor_der_registrierung_auf(bundle, monkeypatch):
+    """Reihenfolge: erst Abgleich, dann Registry-Schreiben."""
+    aufrufe = []
+    monkeypatch.setattr(
+        session_abgleich,
+        "aufraeumen",
+        lambda *args, **kwargs: aufrufe.append("aufraeumen"),
+    )
+    echt_schreibe = session.schreibe_registry
+    monkeypatch.setattr(
+        session,
+        "schreibe_registry",
+        lambda eintrag: aufrufe.append("registrieren") or echt_schreibe(eintrag),
+    )
+
+    assert session.main(["start", "--session", "abc"]) == session.EXIT_OK
+
+    assert aufrufe == ["aufraeumen", "registrieren"]
+
+
+def test_start_dry_run_raeumt_nicht_auf(bundle, monkeypatch):
+    """``start --dry-run`` zeigt nur: kein Abgleich, keine Registrierung."""
+    aufrufe = []
+    monkeypatch.setattr(
+        session_abgleich,
+        "aufraeumen",
+        lambda *args, **kwargs: aufrufe.append("aufraeumen"),
+    )
+
+    assert session.main(["start", "--session", "abc", "--dry-run"]) == session.EXIT_OK
+
+    assert aufrufe == []
+    assert not _registry_datei(bundle).exists()

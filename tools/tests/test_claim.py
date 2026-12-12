@@ -19,6 +19,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import session  # noqa: E402
+import session_abgleich  # noqa: E402
 
 JETZT = datetime(2026, 12, 12, 12, 0, 0, tzinfo=timezone.utc)
 TTL = 900
@@ -253,8 +254,8 @@ def test_t5_abgelaufene_ttl_toter_halter_wird_uebernommen(bundle):
     assert _lies_sperre(bundle, "a")["halter"] == "abc"
     assert any("übernommen" in zeile for zeile in _logzeilen(bundle))
     assert "aufgabe:a" in session.lade_registry("abc")["sperren"]
-    # H3: keine Geister-Sperre beim toten alten Halter.
-    assert session.lade_registry("xyz")["sperren"] == []
+    # H3: keine Geister-Sperre beim toten alten Halter (Registry ist aufgeräumt).
+    assert session.lade_registry("xyz") == {}
 
 
 # --- T6: Datei-Überschneidung ----------------------------------------------
@@ -404,17 +405,28 @@ def test_t10_scan_und_gitignore(bundle, monkeypatch):
 
 # --- T11: zwei parallele Claims --------------------------------------------
 
+CLAIM_SKRIPT = """
+import sys
+sys.path.insert(0, sys.argv[1])
+import session
+# Dieselbe injizierte Identität wie im Testprozess: Die Registry-Einträge
+# gehören dem Testprozess und müssen für den Abgleich lebendig wirken.
+session.prozess_start = lambda pid: sys.argv[2]
+session.boot_id = lambda: sys.argv[3]
+raise SystemExit(session.main(["claim", "a"]))
+"""
+
 
 def test_t11_parallele_claims(bundle):
     _registriere(bundle, "s1")
     _registriere(bundle, "s2")
     _aufgabe(bundle, "a", ["definitions/a.py"])
 
-    skript = Path(__file__).resolve().parents[1] / "session.py"
+    werkzeuge = Path(__file__).resolve().parents[1]
     umgebung = {**os.environ, "BUNDLE_ROOT": str(bundle)}
     prozesse = [
         subprocess.Popen(
-            [sys.executable, str(skript), "claim", "a"],
+            [sys.executable, "-c", CLAIM_SKRIPT, str(werkzeuge), STARTZEIT, BOOT],
             env={**umgebung, "OPENCODE_SESSION_ID": session_id},
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -500,8 +512,14 @@ def test_h1_absturz_beim_anlegen_hinterlaesst_keine_sperre(bundle, monkeypatch):
     _registriere(bundle)
     _aufgabe(bundle, "a", ["definitions/x.py"])
 
-    def kein_platz(*args, **kwargs):
-        raise OSError(28, "Kein Platz auf dem Gerät")
+    echt_link = os.link
+
+    def kein_platz(quelle, ziel, *args, **kwargs):
+        # Nur die Aufgaben-Sperre scheitert: der Abgleich-Lock (A46) davor ist ein
+        # anderer Pfad und darf normal entstehen und wieder verschwinden.
+        if Path(ziel).name == "a.lock":
+            raise OSError(28, "Kein Platz auf dem Gerät")
+        return echt_link(quelle, ziel, *args, **kwargs)
 
     monkeypatch.setattr(os, "link", kein_platz)
 
@@ -568,3 +586,52 @@ def test_h4_uebernahme_loggt_erst_nach_erfolgreicher_anlage(bundle, monkeypatch)
 
     assert not any("übernommen" in zeile for zeile in _logzeilen(bundle))
     assert _lies_sperre(bundle, "a")["halter"] == "zzz"
+
+
+# --- A46-P5: Abgleich vor jedem Claim ---------------------------------------
+
+
+def test_claim_raeumt_vor_der_sperrpruefung_auf(bundle, monkeypatch):
+    """Reihenfolge: Session-ID → Abgleich → Sperrprüfung/``O_EXCL``."""
+    _registriere(bundle)
+    _aufgabe(bundle, "a", ["definitions/x.py"])
+    aufrufe = []
+    monkeypatch.setattr(
+        session_abgleich,
+        "aufraeumen",
+        lambda *args, **kwargs: aufrufe.append("aufraeumen"),
+    )
+    echt_lese = session._lese_sperre
+    monkeypatch.setattr(
+        session,
+        "_lese_sperre",
+        lambda pfad: aufrufe.append("sperrpruefung") or echt_lese(pfad),
+    )
+    echt_anlegen = session._exklusiv_anlegen
+    monkeypatch.setattr(
+        session,
+        "_exklusiv_anlegen",
+        lambda pfad, inhalt: aufrufe.append("sperre") or echt_anlegen(pfad, inhalt),
+    )
+
+    assert _claim("a") == session.EXIT_OK
+
+    assert aufrufe == ["aufraeumen", "sperrpruefung", "sperre"]
+
+
+def test_claim_ohne_session_id_raeumt_nicht_auf(bundle, monkeypatch, capsys):
+    """Ohne Session-ID (kein ``--session``, kein Env): Exit 2, kein Abgleich, keine Sperre."""
+    monkeypatch.delenv("OPENCODE_SESSION_ID", raising=False)
+    _aufgabe(bundle, "a", [])
+    aufrufe = []
+    monkeypatch.setattr(
+        session_abgleich,
+        "aufraeumen",
+        lambda *args, **kwargs: aufrufe.append("aufraeumen"),
+    )
+
+    assert session.main(["claim", "a"]) == session.EXIT_EINGABE
+
+    assert aufrufe == []
+    assert "Session-ID" in capsys.readouterr().err
+    assert not _sperrpfad(bundle, "a").exists()

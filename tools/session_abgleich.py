@@ -197,6 +197,9 @@ def _raeume_tote_sessions_auf(probe, jetzt: datetime) -> tuple[int, int]:
             continue
 
         eintrag = dict(eintrag)
+        # Der Dateistamm ist die Identität (wie in A45/A49): Ein abweichendes
+        # ``id``-Feld darf beim Markieren keine zweite Registry-Datei anlegen.
+        eintrag["id"] = session_id
         eintrag["status"] = STATUS_VERWAIST
         session.schreibe_registry(eintrag)
         for sperre in _sperrdateien_der_session(eintrag):

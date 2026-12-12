@@ -9,7 +9,7 @@ assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: Umsetzung A46-P2/P3 (Aufräumen, Reaper-Lock)"
+aktuell: "coder: Umsetzung A46-P4/P5 (Automatik start/Server, Abgleich vor Claim)"
 freigabe: true
 ---
 

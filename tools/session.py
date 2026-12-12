@@ -7,7 +7,7 @@ bekommen keine eigene Datei. Laufzeitdateien sind JSON (kein OKF-Scan); die
 Historie steht im getrackten ``wissen/sessions/log.md``.
 
 Aufruf:
-    python3 session.py start [--session ID] [--rolle PM] [--verzeichnis DIR]
+    python3 session.py start [--session ID] [--rolle PM] [--verzeichnis DIR] [--dry-run]
     python3 session.py heartbeat [--session ID]
     python3 session.py ende [--session ID]
     python3 session.py status [--session ID]
@@ -314,6 +314,13 @@ def _standard_eintrag(
     }
 
 
+def _raeume_vorher_auf(zeit: datetime) -> None:
+    """A46-P4/P5: Abgleich vor Registrierung/Claim (gibt Sperren toter Sessions frei)."""
+    import session_abgleich  # lazy: session_abgleich importiert session
+
+    session_abgleich.aufraeumen(jetzt=zeit)
+
+
 def cmd_start(args) -> int:
     """Registriert die Session bzw. frischt sie idempotent auf.
 
@@ -322,6 +329,8 @@ def cmd_start(args) -> int:
     ergänzt. ``--rolle`` und ``--verzeichnis`` werden dann absichtlich
     ignoriert, damit ein erneuter ``start`` die laufende Session nicht
     umschreibt. Die ``id`` stammt immer aus der Session-ID, nie aus der Datei.
+    Vor der Registrierung läuft der Abgleich (A46-P4); ``--dry-run`` zeigt nur
+    den geplanten Eintrag und ändert nichts.
     """
     session_id = _pruefe_session_id(ermittle_session_id(args.session))
     rolle = (args.rolle or STANDARD_ROLLE).strip() or STANDARD_ROLLE
@@ -345,6 +354,14 @@ def cmd_start(args) -> int:
     eintrag.pop("markiert_loeschen_zeit", None)
     eintrag.pop("markiert_loeschen_herkunft", None)
 
+    if args.dry_run:
+        print(
+            f"Session s{session_id} würde registriert "
+            f"({eintrag['rolle']}, {eintrag['status']}) – nichts geändert."
+        )
+        return EXIT_OK
+
+    _raeume_vorher_auf(zeit)
     schreibe_registry(eintrag)
     if neu:
         log_zeile(f"Start: s{session_id} ({eintrag['rolle']})", zeit=zeit)
@@ -814,6 +831,9 @@ def belege_aufgabe(
         raise EingabeFehler("TTL muss positiv sein.")
     zeit = zeit or jetzt()
     aufgabe = _pruefe_aufgabe(aufgabe)
+    # A46-P5: Erst die Session-ID (oben), dann der Abgleich, erst danach die
+    # Sperrprüfung – so wird nie eine Sperre geprüft, die gleich freigegeben wird.
+    _raeume_vorher_auf(zeit)
     dateien = _lies_betroffene_dateien(_finde_aufgaben_datei(aufgabe))
     lock = sperr_pfad(aufgabe)
     rolle = str(eintrag.get("rolle") or STANDARD_ROLLE)
@@ -967,6 +987,11 @@ def erstelle_parser() -> argparse.ArgumentParser:
     p_start.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
     p_start.add_argument("--rolle", default=STANDARD_ROLLE, help="Rolle (Default: PM)")
     p_start.add_argument("--verzeichnis", help="Arbeitsverzeichnis (Default: CWD)")
+    p_start.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Nur zeigen, was passieren würde (kein Abgleich, keine Registrierung)",
+    )
     p_start.set_defaults(func=cmd_start)
 
     p_heartbeat = befehle.add_parser("heartbeat", help="Heartbeat und Status auffrischen")
