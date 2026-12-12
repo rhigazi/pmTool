@@ -46,6 +46,7 @@ Testdateien: `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definiti
 - Design-Konzept siehe [Entscheidungslog](/entscheidungen/log.md) 2026-12-12 und [Feature Session-Kommunikation](/features/session-kommunikation.md).
 - Abhängigkeiten: [A47](/aufgaben/a47-aufgaben-claim.md) (Sperren), [A48](/aufgaben/a48-session-postfach.md) (Postfach), [A49](/aufgaben/a49-sessions-reiter.md) (Sichtbarkeit).
 - Bewusste Grenze: Direkte Datei-Edits von Subagenten können nicht hart abgefangen werden – die Regel ist verbindlich, die API-Prüfung ist die zweite Barriere. Harte Durchsetzung ist [A51](/aufgaben/a51-datei-locks.md).
+- Folgeauftrag aus dem A47-Review (W2/H10): `session_abgleich._sperrdateien_der_session` auf das A47-Sperrformat (`wissen/aufgaben/.sperren/<aufgabe>.lock`) umstellen, damit der Start-Abgleich tote A47-Sperren einsammelt (Feature-Regel „keine stehenbleibende Sperre"). Außerdem soll `setup.sh` das Ignore-Muster `wissen/aufgaben/.sperren/` in Zielprojekte verteilen, falls [A52](/aufgaben/a52-session-ignore-verteilung.md) das nicht bereits übernimmt.
 
 # Ergebnisse
 

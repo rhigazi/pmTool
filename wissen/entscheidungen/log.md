@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: A47 in Worktree-Isolation gestartet; Reaper-Lücke als Folgeauftrag
+
+**Entscheidung:** A47 (Aufgaben-Claim) wird in einem eigenen Git-Worktree (`a47-claim`) auf Basis eines Snapshots von A45-P3/A46-P2/P3 umgesetzt, während eine parallele OpenCode-Session im Hauptbaum an A45/A46/A52 arbeitet. Der Merge in den Hauptbaum erfolgt, sobald die parallele Session ihren Stand committed hat. Aus dem A47-Review: Die A46-Aufräumfunktion `_sperrdateien_der_session` wird auf das A47-Sperrformat (`wissen/aufgaben/.sperren/<aufgabe>.lock`) umgestellt – verankert in [A50](/aufgaben/a50-sperr-durchsetzung.md).
+
+**Begründung:** Beide Sessions würden sonst dieselben Dateien (`session.py`, Tests, `.gitignore`) gleichzeitig bearbeiten – genau der Schaden, den A47 verhindern soll, obwohl die Sperrmechanik noch nicht existiert. Die Entscheidung zur Worktree-Isolation traf die Projektleitung.
+
+**Auswirkung:** A47 hängt nicht mehr am Fortschritt der parallelen Session; der Hauptbaum bleibt unverändert. Bis zur Reaper-Umstellung (A50) blockiert eine tote A47-Sperre höchstens bis zum TTL-Ablauf, dann übernimmt der nächste Claim sie nach Lebendigkeitsprüfung.
+
 ## 2026-12-12: Agenten-Modelle temporär auf SubQ Savant 1.4 Free zurückgestellt
 
 **Entscheidung:** Auf Anweisung der Projektleitung laufen **alle Agenten** vorübergehend wieder auf `opencode/subq-savant-1.4-free` (Hauptagent und Subagenten). Umgesetzt in `opencode.jsonc`/`definitions/opencode.jsonc` (`model`), in `definitions/agents/*.md` (Quelle) und `.opencode/agents/*.md` (installiert); Modell-Doku (`definitions/README.md`, `docs/startprompt.md`, `docs/uebergabeprotokoll.md`) nachgezogen.
