@@ -2,14 +2,14 @@
 type: Task
 title: "A52: Session-Laufzeitdateien in Zielprojekten ignorieren"
 description: setup.sh verteilt die Session-Ignore-Muster nicht in Zielprojekte; dort können Registry-, Sperr- und Postfachdateien versehentlich committed werden. Muster idempotent in die Ziel-.gitignore übernehmen und testen.
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: mittel
 assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: Umsetzung A52 (Session-Ignore-Muster in setup.sh)"
+aktuell: ""
 freigabe: true
 ---
 
@@ -52,3 +52,4 @@ Testdateien: die zuständigen Setup-Tests unter `definitions/` (z. B. `definitio
 
 - 2026-12-12 (PM): Aus Review-Befund W3 zu A45-P1 angelegt; `freigabe` steht aus (Menschen-Recht), Planung/Beauftragung folgt.
 - 2026-12-12 (PM): Projektleitung hat A52 per Chat freigegeben („A52 ist auch freigegeben kannst loslegen") — als Menschen-Kanal-Freigabe dokumentiert; `freigabe: true` steht in der Datei. Umsetzung an `coder` vergeben. Der Datei-Konflikt mit A44 (Graphify) ist aufgelöst, da deren `setup.sh`/`verify.sh`/`test_verteilung.py`-Änderungen in `59c761b` committed sind.
+- 2026-12-12 (PM): Umsetzung geprüft und abgeschlossen — A52-Tests `test_a52_t1`–`t6` **6/6 grün** (17,7 s); AK-1–AK-5 erfüllt (Muster-Verteilung, Idempotenz, Fremdinhalt-Schutz, `log.md`-Ausnahme, `--force`-Bestandsschutz, `config.json`-Regression). Änderungen an `definitions/setup.sh`, `definitions/tools/tests/test_verteilung.py` und `tools/tests/test_verteilung.py` gesichert in Commit `3b913ed` und nach GitHub gepusht.
