@@ -2,8 +2,8 @@
 type: Task
 title: "A43: QMD-Wissenssuche-Integration abschließen"
 description: QMD als schnelle Wissenssuche über wissen/ fertig einrichten und end-to-end validieren, damit die KI gezielt sucht statt das ganze Bundle zu lesen.
-task_status: zur Abnahme
-phase: 9 Abnahme
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
@@ -53,6 +53,7 @@ Freigabe: Die direkte Arbeitsanweisung der Projektleitung (2026-12-12, „die In
 - 2026-12-12 (coder, `opencode/subq-savant-1.4-free` nach Modellwechsel): `finde_projekt` fällt bei explizitem `--projekt` nicht mehr auf `cwd` zurück; `qmd_setup.sh` warnt und legt nichts an, wenn `wissen/index.md` fehlt. 2 neue Tests → **15/15 QMD-Tests grün**, Spiegel byte-identisch. Vorheriger coder-Lauf auf Wunsch der Projektleitung unterbrochen und neu gestartet.
 - 2026-12-12 (coder, 2. Runde): Fortschrittszeile `→ qmd …` geht auf stderr statt stdout; `--json` ist damit pipebar (TDD: neuer Test `test_suche_json_haelt_stdout_frei_von_fortschritt`). **16/16 QMD-Tests grün**, Spiegel byte-identisch.
 - 2026-12-12 (PM): **End-to-End-Validierung:** `suche` (BM25) liefert Treffer mit Score/Zeilenfenster; `hole "#c13783" --zeilen 6` liest das Trefferfenster; `mehr "aufgaben/a4[12]*.md"` liefert mehrere Dokumente; `suche … --json` liefert reines JSON. `setup.sh`-Verteilung in ein frisches Ziel geprüft (Ziel ohne `wissen/` → Warnung, kein Index am falschen Ort). Doku aktualisiert (README „Wissenssuche (QMD, optional)", `docs/colab-start.md`, Skill, AGENTS-Regel). Gesicherter Stand: Commit `f690c85`.
+- 2026-12-12 (PM) — **ABNAHME durch die Projektleitung**: „Ist damit abgenommen." → A43 abgeschlossen. Offen bleibt nur die semantische Suche (`vsearch`/`frage`) als Umgebungsgrenze (CPU ohne GPU) — nachzuholen auf geeigneter Hardware; BM25-Suche, Wrapper, Skill, Verteilung und Doku sind abgenommen.
 - 2026-12-12 (PM) — **Grenze der Umgebung (ehrlich):** Embeddings laufen auf **CPU mit 1 Rechenkern**; jede Session endet nach einer Weile mit „Session expired", ein erneuter Lauf macht weiter (Stand: ~180+/231 Chunks eingebettet, 48 Dokumente offen). `vsearch`/`frage` (Query-Embedding + Reranker) laufen hier in Timeouts (120 s/180 s) und sind deshalb **nicht end-to-end bestätigt**; auf GPU-Hardware bzw. nach vollständigen Embeddings nachzuholen. BM25 (`suche`) ist davon unabhängig und belegt. Der Index ist eine Ableitung; `rg` bleibt Fallback.
 - 2026-12-12 (PM): QMD-CLI in der Umgebung gefunden (`/tools/node/bin/qmd`, Node v22.23.5), projektlokale Konfiguration und Index gebaut (`qmd update`: 74 Dateien). End-to-End geprüft: `suche "Wellen Freigabe"` liefert u. a. `wissen/aufgaben/a29-wellen-abarbeiten.md`; `hole "#565366" --von 15 --zeilen 15` zeigt die Freigabe-Regeln. `frage` parst `intent:/lex:/vec:` und beginnt mit dem Reranking, ist auf dieser CPU ohne GPU aber nicht in vertretbarer Zeit fertig geworden; Embeddings laufen im Hintergrund weiter.
 - 2026-12-12 (PM): Tests grün: `test_qmd_wissen.py` 16/16; gemeinsamer Lauf mit `test_verteilung.py` 26 passed (inkl. Drift-Prüfung Quelle/Spiegel und `verify.sh` auf dem Dev-Repo). Der Verteilungs-/Verify-Sammellauf lief bis zum externen SIGKILL nach 24 Tests ohne Fehlschlag; `test_verify_fallback.py` danach isoliert 5/5 grün.

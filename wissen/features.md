@@ -18,9 +18,6 @@ tags: [features, steuerung]
 
 # Offene Features
 
-* [Wissenssuche (QMD)](features/wissenssuche-qmd.md) — gezielte Suche in `wissen/` statt Volltext-Lesen: Wrapper `tools/qmd_wissen.py`, Setup `tools/qmd_setup.sh`, Skill `qmd-wissenssuche`, `rg`-Fallback · **umgesetzt, zur Abnahme (BM25-Suche belegt; semantische Suche in dieser CPU-Umgebung offen)** · Priorität **hoch**
-  * Aufgabe: [A43](aufgaben/a43-qmd-wissenssuche-integration.md) (Integration abschließen: QMD einrichten, Index/Embeddings, Validierung, Doku, Push)
-
 * [Session-Kommunikation & Koordination](features/session-kommunikation.md) — bis zu 10 parallele Sessions im selben Container: gemeinsame Registry, Lebendigkeits-Abgleich, Aufgaben-/Datei-Sperren, Postfach, Übergabe, App-Reiter mit Lösch-Markierung · **offen (Welle 3, wartet auf Freigabe)** · Priorität **hoch**
   * Aufgaben: [A45](aufgaben/a45-session-registry.md) (Registry/Heartbeat), [A46](aufgaben/a46-session-abgleich.md) (Lebendigkeit/Start-Abgleich), [A47](aufgaben/a47-aufgaben-claim.md) (Claim/Release), [A48](aufgaben/a48-session-postfach.md) (Postfach/Übergabe), [A49](aufgaben/a49-sessions-reiter.md) (App-Reiter), [A50](aufgaben/a50-sperr-durchsetzung.md) (Durchsetzung/Regeln), [A51](aufgaben/a51-datei-locks.md) (Datei-Locks, Ausbaustufe)
 
@@ -86,6 +83,8 @@ tags: [features, steuerung]
 * Moli-Browser-Szenarien beim `tester` offen: T1–T10 (A12) und T1–T8 (A13).
 * A19-Nachlauf: nach A19-Ablage einmalig `test_setup_verteilung.py` + `test_verify_fallback.py` serialisiert nachlaufen — die Gesamtzahl steigt dann planmäßig über die Ausgangsbasis (neue Tests), das ist kein Befund.
 * Flaky-Zone Parallelbetrieb: App-Test-Suite/verify-Läufe bei paralleler Tester-/Coder-Arbeit gelegentlich rot, serialisiert grün — Empfehlung: Testläufe serialisieren.
+
+* [Wissenssuche (QMD)](features/wissenssuche-qmd.md) — gezielte Suche in `wissen/` statt Volltext-Lesen: Wrapper `tools/qmd_wissen.py`, Setup `tools/qmd_setup.sh`, Skill `qmd-wissenssuche`, `rg`-Fallback · **abgenommen 2026-12-12** (BM25-Suche belegt; semantische Suche `vsearch`/`frage` als Umgebungsgrenze CPU offen) · Priorität **hoch**
 
 # Umgesetzte Features
 
