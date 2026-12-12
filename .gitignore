@@ -16,3 +16,8 @@ config.json
 # Nicht in das Repository gehörige Arbeitsbereiche
 sample_data/
 .config/
+
+# Session-Laufzeitdateien (A45) — wissen/sessions/log.md bleibt getrackt
+wissen/sessions/*.json
+wissen/sessions/**/*.lock
+wissen/sessions/postfach/
