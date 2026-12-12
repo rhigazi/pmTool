@@ -28,3 +28,7 @@ graphify-out/
 wissen/sessions/*.json
 wissen/sessions/**/*.lock
 wissen/sessions/postfach/
+# Postfach (A48): Nachrichten je Session, Archiv beim Aufräumen
+wissen/sessions/*/inbox/
+wissen/sessions/*/gelesen/
+wissen/sessions/archiv/
