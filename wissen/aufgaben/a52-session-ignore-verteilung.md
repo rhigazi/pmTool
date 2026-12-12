@@ -1,0 +1,51 @@
+---
+type: Task
+title: "A52: Session-Laufzeitdateien in Zielprojekten ignorieren"
+description: setup.sh verteilt die Session-Ignore-Muster nicht in Zielprojekte; dort können Registry-, Sperr- und Postfachdateien versehentlich committed werden. Muster idempotent in die Ziel-.gitignore übernehmen und testen.
+task_status: offen
+phase: 2 Planung
+priority: mittel
+assigned_to: coder
+feature: /features/session-kommunikation.md
+welle: wellen/w3.md
+owner: ai
+---
+
+# Ziel
+
+`definitions/setup.sh` verteilt `session.py` (und künftig `session_abgleich.py`, `session_sperren.py`, `session_postfach.py`) über die generische `tools/*`-Schleife, ergänzt in Zielprojekten aber nur `config.json` in der `.gitignore`. Dadurch fehlt dort der Schutz gegen committete Laufzeitdateien (`wissen/sessions/*.json`, `wissen/sessions/**/*.lock`, `wissen/sessions/postfach/`), und `test_session.py` (T8) überspringt die Prüfung im installierten Layout.
+
+A52 schließt diese Lücke: `setup.sh` hängt die Muster idempotent an die Ziel-`.gitignore` an, ohne bestehende Zeilen zu verändern; `wissen/sessions/log.md` bleibt getrackt.
+
+# Akzeptanzkriterien
+
+- **AK-1 (Verteilung):** Nach `setup.sh <ziel>` enthält `<ziel>/.gitignore` die drei Session-Muster (`wissen/sessions/*.json`, `wissen/sessions/**/*.lock`, `wissen/sessions/postfach/`).
+- **AK-2 (Idempotenz):** Ein zweiter Lauf erzeugt keine Duplikate; bestehende Zeilen und fremde `.gitignore`-Inhalte bleiben byte-identisch.
+- **AK-3 (log.md):** `wissen/sessions/log.md` wird von keinem Muster ignoriert (`git check-ignore` Exit 1 in einem Zielprojekt).
+- **AK-4 (Bestandsschutz):** Ohne `--force` werden vorhandene `.gitignore`-Einträge nicht umgeschrieben; `--force` überschreibt nur die von setup.sh verwalteten Zeilen.
+- **AK-5 (Tests):** Die zuständigen Setup-/Verteilungs-Tests decken Erstinstallation, Idempotenz und `log.md`-Ausnahme ab; Root-Suite und Spiegel (`tools/`) grün.
+
+# Testfälle (TDD)
+
+Testdateien: die zuständigen Setup-Tests unter `definitions/` (z. B. `definitions/tools/tests/test_verteilung.py` bzw. `definitions/app/tests/test_start_skript.py` — beim Planen den tatsächlich zuständigen Ort bestimmen).
+
+- **T1 (Erstinstallation):** `setup.sh` in ein leeres Ziel → `.gitignore` enthält alle drei Muster.
+- **T2 (Idempotenz):** zweiter Lauf → Datei byte-identisch, keine Duplikate.
+- **T3 (Fremdinhalt):** bestehende `.gitignore` mit eigenen Zeilen → eigene Zeilen unverändert, Muster ergänzt.
+- **T4 (log.md):** `git check-ignore` im Ziel → `s<id>.json` ignoriert (Exit 0), `log.md` nicht (Exit 1).
+- **T5 (Bestandsschutz/--force):** vorhandene verwaltete Zeilen werden nur mit `--force` angepasst.
+- **T6 (Regression):** bestehende setup.sh-Abschnitte funktional unverändert.
+
+# Betroffene Dateien
+
+`definitions/setup.sh`, die zuständigen Setup-Tests unter `definitions/` (beim Planen bestimmen), Spiegel in `tools/`/`app/` je nach Testort, `definitions/verify.sh` nur falls dort Setup-Checks ergänzt werden müssen.
+
+# Kontext
+
+- Befund **W3** aus dem Review von [A45](/aufgaben/a45-session-registry.md) (Commit `3c75b67`): `setup.sh:131-133` ergänzt nur `config.json`; `session.py` wird über `tools/*` verteilt, die Ignore-Muster nicht.
+- A45-P1 deckt bewusst nur die Repo-`.gitignore` ab; T8 überspringt im installierten Layout mit Begründung. Diese Aufgabe holt den Schutz für Zielprojekte nach.
+- **Achtung Datei-Konflikt:** `definitions/setup.sh`, `definitions/verify.sh` und `definitions/tools/tests/test_verteilung.py` sind aktuell durch die parallele A44-Session (Graphify) geändert. Umsetzung erst nach deren Abschluss/Commit einplanen.
+
+# Ergebnisse
+
+- 2026-12-12 (PM): Aus Review-Befund W3 zu A45-P1 angelegt; `freigabe` steht aus (Menschen-Recht), Planung/Beauftragung folgt.

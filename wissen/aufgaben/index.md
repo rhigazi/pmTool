@@ -18,6 +18,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A49: App-Reiter Sessions mit Lösch-Markierung](a49-sessions-reiter.md) - Sessions im PM-System sehen und falsche Einträge über den Menschen-Kanal zum Löschen markieren — **geplant** (Welle 3; freigegeben)
 * [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **geplant** (Welle 3; freigegeben)
 * [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](a51-datei-locks.md) - Feingranulare Datei-Sperren und Commit-Barriere für heiße Dateien — **geplant** (Welle 3; freigegeben)
+* [A52: Session-Laufzeitdateien in Zielprojekten ignorieren](a52-session-ignore-verteilung.md) - setup.sh übernimmt die Session-Ignore-Muster idempotent in Zielprojekte; `wissen/sessions/log.md` bleibt getrackt — **offen** (Welle 3; `freigabe` ausstehend)
 
 # Abgeschlossene Aufgaben
 
