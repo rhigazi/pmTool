@@ -9,7 +9,7 @@ assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: Nachbesserung Review-Befunde W1/W2 (+K1/K2)"
+aktuell: "reviewer: Nachprüfung W1/W2/K1–K3 (Commit 0add61d)"
 freigabe: true
 ---
 
@@ -57,3 +57,5 @@ Testdateien: `definitions/tools/tests/test_session.py` (neu).
 # Ergebnisse
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A45 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
+- 2026-12-12 (PM): **Review A45-P1 ergab NACHBESSERUNG** (W1: `status` stürzte bei Nicht-UTF-8-Registry ab; W2: `bundle_root()` fiel auf CWD zurück und schrieb Registry/Log in fremde Verzeichnisse) plus K1–K3. Rücklauf an `coder`.
+- 2026-12-12 (coder): W1 (UnicodeDecodeError → „nicht UTF-8", `cmd_status` je Datei mit letzter Verteidigung), W2 (aufwärts nach `wissen/`, sonst Exit 2), K1 (`status --session` validiert), K2 (`id = session_id` erzwungen), K3 (12 Felder beim idempotenten `start` ergänzt) umgesetzt. TDD: 6 neue Tests rot → **25/25 Session-Tests grün**, Quelle/Spiegel identisch. Commit `0add61d`, Nachprüfung durch `reviewer` läuft.
