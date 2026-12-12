@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: W3-Planung abgeschlossen (A45–A51), Umsetzung startet mit A45; A51 zuletzt
+
+**Entscheidung:** Der `planner` hat A45–A51 in **33 TDD-Pakete** zergliedert (Abschnitt „Welle 3: Session-Kommunikation & Koordination" in [Planung](/projekt/planung.md)), inklusive Modulaufteilung `session.py` / `session_abgleich.py` / `session_sperren.py` / `session_postfach.py` / `pruefe_sperren.py` als Voraussetzung echter Parallelität. Die Umsetzung startet mit **A45-P1** (Fundament, blockiert alle anderen Pakete). **A51** (Datei-Locks/Commit-Hook, Ausbaustufe, `priority: niedrig`) wird **zuletzt eingeplant**; die endgültige Entscheidung fällt nach der Abnahme von A45–A50.
+
+**Begründung:** Empfehlung des `planner`: A51 setzt A45–A50 voraus, und ein hängender Commit-Hook könnte alle Sessions blockieren. Aufgaben- und Wellen-Gate sind für alle sieben Aufgaben offen (`freigabe: true`), die Planung ist damit abgeschlossen. Revidierbar: Die Projektleitung kann A51 jederzeit vorziehen.
+
+**Auswirkung:** A45–A50 sind `geplant` und können beauftragt werden; A51 bleibt `geplant`, aber ohne Beauftragung in dieser Runde. Alle sieben Aufgaben stehen auf `phase: 4 Umsetzung`; Plan und Status sind committed und gepusht.
+
 ## 2026-12-12: Session-Kommunikation & Koordination mehrerer Sessions (Konzept) + Aufgaben A45–A51 in Welle 3
 
 **Entscheidung:** Für bis zu **zehn parallele Arbeitssessions im selben Colab-Container/Rechner-Verzeichnis** baut das PM-Tool eine dateibasierte Koordination (Konzept mit der Projektleitung abgestimmt): (1) gemeinsame Registry `wissen/sessions/` mit Identität, Heartbeat und Unter-Agenten als Kinder der Arbeitssession, Historie im getrackten `log.md`; (2) Lebendigkeit über **PID + Prozess-Startzeit + Container-Boot-ID**, Heartbeat nur als weiches Signal – Start-Abgleich, Abgleich vor jedem Claim und periodisch, damit keine Sperre einer nicht mehr existierenden Session stehen bleibt; (3) Aufgaben-Sperren per `O_EXCL` mit Lease, Datei-Überschneidungsprüfung und **Halter = Arbeitssession** (Unter-Agenten werden verliehen, nie Halter); (4) Postfach und strukturierte Übergabe zwischen Sessions; (5) App-Reiter „Sessions" mit **Lösch-Markierung als Menschen-Kanal** (bei noch lebender Session Warnung + Bestätigung); (6) gestufte Durchsetzung: verbindliche Regeln + API-Prüfung, harte Barriere erst in der Ausbaustufe. Die sieben Aufgaben **A45–A51** sind in **Welle 3** angelegt (`freigabe` ausstehend, Menschen-Recht); Planung durch den `planner` folgt.

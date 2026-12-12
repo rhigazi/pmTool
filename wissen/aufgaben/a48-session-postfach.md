@@ -2,8 +2,8 @@
 type: Task
 title: "A48: Session-Postfach und Übergabe"
 description: Nachrichten zwischen Sessions (Append-only-Postfach, gelesen bei Rundenwechsel) und ein strukturierter Übergabe-Abschnitt für die Arbeit an der nächsten Session.
-task_status: offen
-phase: 2 Planung
+task_status: geplant
+phase: 4 Umsetzung
 priority: mittel
 assigned_to: coder
 feature: /features/session-kommunikation.md

@@ -2,8 +2,8 @@
 type: Task
 title: "A46: Lebendigkeitsprüfung und Start-Abgleich"
 description: Tote Sessions zuverlässig erkennen (PID + Startzeit + Boot-ID, Heartbeat nur weich) und ihre Sperren beim Start, vor jedem Claim und periodisch freigeben.
-task_status: offen
-phase: 2 Planung
+task_status: geplant
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md

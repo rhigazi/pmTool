@@ -432,3 +432,507 @@ A7 ─► A16        A1+A7+A10 ─► A15        alle ─► A17
 | R12 | `verify.sh`-Erweiterung | Neuer Abschnitt, bestehende Blöcke unverändert. |
 | R13 | Datum im Marker | Serverzeit UTC, Format `YYYY-MM-DD`, als Parameter injizierbar. |
 | R14 | Pakete in Startzelle | `start_colab.py` installiert `flask`/`pyyaml` bei Bedarf (keine neuen Abhängigkeiten zur Spec). |
+
+# Welle 3: Session-Kommunikation & Koordination (A45–A51)
+
+> Planung des `planner` (2026-12-12) aus A45–A51, [Feature Session-Kommunikation](/features/session-kommunikation.md), [Entscheidungslog](/entscheidungen/log.md) 2026-12-12 und [Welle W3](/wellen/w3.md). Ändert **keine** Aufgaben-Metadaten (`task_status`, `phase`, `freigabe`, `owner`) und keine Wellen-Freigabe.
+
+## Grundlagen
+
+- **Ausgangslage:** Bis zu zehn Arbeitssessions im selben Container/Verzeichnis. Koordination ausschließlich dateibasiert; Laufzeitdateien sind JSON/Lock (kein OKF-Scan), Historie im getrackten `wissen/sessions/log.md`.
+- **Oberste Regel:** Keine Sperre bleibt stehen, wenn ihre Session nicht mehr existiert. Lebendigkeit = PID + Prozess-Startzeit + Boot-ID; Heartbeat nur weiches Signal.
+- **Fundament:** A45 (Registry/Schema/CLI-Helfer) blockiert alles andere. Danach laufen Abgleich, Sperren, Postfach und App weitgehend auf getrennten Modulen.
+
+**Verbindliche Testregeln für alle W3-Pakete**
+
+- Testbefehl Quelle: `python3 -m pytest definitions/tools/tests definitions/app/tests -q`; installiert: `python3 -m pytest tools/tests app/tests -q`.
+- Tests arbeiten **ausschließlich** auf `tmp_path`-Bundles; `wissen/sessions/` und `wissen/aufgaben/.sperren/` des echten Bundles werden von pytest **nie** beschrieben.
+- Zeit, PID-Probe, Startzeit und Boot-ID werden **injiziert** (Parameter oder Probe-Objekt) — Tests brauchen keine echten Prozesse und keine echte Uhr.
+- Nebenläufigkeit wird mit echten Subprozessen (`subprocess`/`multiprocessing`, je `tmp_path`) getestet, nicht mit Threads.
+- Importstil wie im Bestand: `sys.path.insert(0, str(Path(__file__).resolve().parents[1]))`.
+- Jedes Paket beginnt mit rotem Test (Red), dann Minimum-Implementierung (Green), dann Refactor; danach Spiegel `tools/` bzw. `app/` erzeugen und die Suite laufen lassen.
+
+## Architektur-Vorgaben (Modulaufteilung & Schnittstellen)
+
+Damit die Pakete echt parallel laufen können, wird `session.py` nicht zur Monolith-Datei. **Vorgabe:**
+
+| Modul | Inhalt | Aufgaben |
+|---|---|---|
+| `definitions/tools/session.py` | CLI (argparse-Subcommands), Registry-I/O, gemeinsame Helfer | A45, Verdrahtung aller Subcommands |
+| `definitions/tools/session_abgleich.py` | `ist_lebendig`, `aufraeumen`, Reaper-Lock | A46 |
+| `definitions/tools/session_sperren.py` | Aufgaben- und Datei-Sperren (Claim/Release/Lease) | A47, A51 |
+| `definitions/tools/session_postfach.py` | Postfach (senden/lesen/quittieren) und Übergabe | A48 |
+| `definitions/tools/pruefe_sperren.py` | Commit-Barriere | A51 |
+
+Gemeinsame Helfer aus A45, die alle Module nutzen (stabil halten):
+
+- `bundle_root() -> Path` (Env `BUNDLE_ROOT`, sonst Projekt-/CWD-Erkennung), `jetzt() -> datetime` (UTC, injizierbar),
+- `lade_registry(session_id) -> dict` (tolerant), `schreibe_registry(eintrag)` (atomar: tmp + `os.replace`),
+- `log_zeile(text)` (append-only auf `wissen/sessions/log.md`),
+- `sperren_verzeichnis()` / `normalisiere_pfad(pfad) -> str` (bundle-relativ, `./` und absolute Pfade unter Bundle-Root vereinheitlichen),
+- `EXIT_OK=0`, `EXIT_EINGABE=2`, `EXIT_BELEGT=3`, `EXIT_KONFLIKT=4`, `EXIT_FREMDE_SPERRE=5`.
+
+**Befehls-/Exit-Vertrag:** `start`, `heartbeat`, `ende`, `status`, `unter`, `aufraeumen`, `claim`, `release`, `datei claim`, `nachricht senden`, `postfach lesen`, `postfach quittieren`, `uebergabe schreiben`. Exit 0 = ok, 2 = Eingabe/ID/Zustellbarkeit, 3 = Aufgabe belegt, 4 = Dateikonflikt, 5 = fremde Sperre, 1 = unerwarteter Fehler (Meldung auf stderr, nie Traceback mit Pfaden/Token).
+
+**Hinweis:** Bleibt es bei einer einzigen `session.py`, kollabiert die Parallelität: Dann gelten alle Pakete der Konfliktgruppe G-S1 strikt seriell, und nur die App-/Regel-Spuren laufen parallel.
+
+## Aufgabenliste (TDD-Pakete)
+
+### A45: Session-Registry und Heartbeat (Priorität hoch)
+
+Konfliktgruppen: **G-S1** (`session.py`), **G-IGN** (`.gitignore`), **G-LOG** (`wissen/sessions/log.md`), **G-T1** (`tests/test_session.py`).
+
+#### A45-P1: Registry-Kern, Identität, atomare I/O, OKF-Isolation
+
+- **Priorität:** hoch · **Abhängigkeiten:** keine (Fundament aller W3-Pakete)
+- **Dateien:** `definitions/tools/session.py` (neu), `definitions/tools/tests/test_session.py` (neu), `.gitignore`, `wissen/sessions/log.md` (neu, getrackt), Spiegel `tools/session.py` + `tools/tests/test_session.py`
+- **Ziel:** CLI-Gerüst mit `start`/`status`, Identitätsermittlung (`OPENCODE_SESSION_ID`, `--session`, `--rolle` Default `PM`, `--verzeichnis` Default CWD), Registry-Datei `wissen/sessions/s<id>.json` mit allen zwölf Feldern, atomares Schreiben, tolerantes Lesen, `status` robust gegen kaputte Dateien. Gemeinsame Helfer (siehe Architektur) entstehen hier.
+- **AK-Bezug:** AK-1, AK-2, AK-3 (start-Teil), AK-6, AK-7
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | start legt Registry an | `start --session abc --rolle PM --verzeichnis <tmp>` | `wissen/sessions/sabc.json` existiert mit `id, rolle, verzeichnis, pid, prozess_start, boot_id, gestartet, heartbeat, unter_agenten, sperren, status, markiert_loeschen`; Dateiname endet **nicht** auf `.md` |
+| 2 | Prozess-Identität gesetzt | derselbe Lauf | `pid == os.getpid()`, `prozess_start` und `boot_id` nicht leer, `status == "aktiv"` |
+| 3 | Fehlende Session-ID | ohne `OPENCODE_SESSION_ID` und ohne `--session` | Exit 2, stderr nennt „Session-ID", **keine** Datei |
+| 4 | Atomarität | `os.replace` per monkeypatch → `OSError` | keine halbe Datei, vorherige Registry byte-identisch, definierter Exit (1) statt Traceback |
+| 5 | Idempotenter start | zweiter `start` mit injizierter Zeit | `gestartet` unverändert, `heartbeat` neuer, übrige Felder erhalten, genau eine Datei |
+| 6 | Kaputte Registry | ungültiges JSON in `sabc.json`, dann `status` | Exit 0, Ausgabe markiert den Eintrag als fehlerhaft, keine Exception, keine Sperrwirkung |
+| 7 | Scan-Isolation | `okf_bundle.scan()` vor/nach `start` | identische Liste |
+| 8 | gitignore | `git check-ignore wissen/sessions/sabc.json` bzw. `log.md` | `sabc.json` ignoriert (Exit 0), `log.md` **nicht** ignoriert (Exit 1) |
+
+#### A45-P2: Heartbeat, Ende und Session-Log
+
+- **Priorität:** hoch · **Abhängigkeiten:** A45-P1 · **Konfliktgruppe:** G-S1/G-LOG/G-T1
+- **Dateien:** `definitions/tools/session.py`, `definitions/tools/tests/test_session.py`, `wissen/sessions/log.md`
+- **Ziel:** `heartbeat` ändert ausschließlich `heartbeat` und `status: aktiv`; `ende` setzt `status: beendet` und schreibt eine Log-Zeile; Log ist append-only, Heartbeats werden nicht geloggt.
+- **AK-Bezug:** AK-3, AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Heartbeat minimalistisch | Registry mit `sperren` + `unter_agenten`, dann `heartbeat` | nur `heartbeat`/`status` geändert; `sperren` und `unter_agenten` gleich |
+| 2 | ende | `ende --session abc` | `status: beendet`, genau eine neue Log-Zeile |
+| 3 | Heartbeat loggt nicht | Log vor/nach `heartbeat` | byte-identisch |
+| 4 | Log append-only | zwei Aktionen, bestehende Zeilen | Präfix-SHA256 identisch, neue Zeilen nur angehängt |
+| 5 | ende idempotent | zweites `ende` | Exit 0, keine doppelte Log-Zeile |
+
+#### A45-P3: Unter-Agenten als Kinder der Arbeitssession
+
+- **Priorität:** mittel · **Abhängigkeiten:** A45-P1 · **Konfliktgruppe:** G-S1/G-T1
+- **Dateien:** `definitions/tools/session.py`, `definitions/tools/tests/test_session.py`
+- **Ziel:** `unter <root-id> --session <kind-id> --rolle coder` trägt den Unter-Agenten in die **Eltern**-Datei ein und legt keine eigene Registry-Datei an; idempotent.
+- **AK-Bezug:** AK-4
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | unter trägt ein | `unter abc --session kind1 --rolle coder` | Eltern-Datei enthält `{id: kind1, rolle: coder, seit: …}`; `skind1.json` existiert nicht |
+| 2 | unter idempotent | zweiter Aufruf | genau ein Eintrag, `seit` unverändert |
+| 3 | unter ohne Eltern | `unter fehlt --session kind1` | Exit 2, keine Datei |
+
+### A46: Lebendigkeitsprüfung und Start-Abgleich (Priorität hoch)
+
+Konfliktgruppen: **G-A** (`session_abgleich.py` + `test_session_abgleich.py`), **G-SRV** (`app/server.py`), **G-S1** (CLI-Verdrahtung).
+
+#### A46-P1: Reine Lebendigkeitsfunktion mit injizierter Probe
+
+- **Priorität:** hoch · **Abhängigkeiten:** A45-P1 (Registry-Felder) · **Dateien:** `definitions/tools/session_abgleich.py` (neu), `definitions/tools/tests/test_session_abgleich.py` (neu)
+- **Ziel:** `ist_lebendig(eintrag, probe, jetzt) -> bool` ist rein: `probe` liefert `pid_existiert`, `prozess_start`, `boot_id`. Keine echten Prozesse/Dateien in der Funktion.
+- **AK-Bezug:** AK-1, AK-2, AK-5, AK-6
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | alter Heartbeat, lebt | Probe (PID da, Startzeit gleich, Boot-ID gleich), Heartbeat 2 h alt | `True` |
+| 2 | PID fehlt | `pid_existiert=False` | `False` |
+| 3 | Startzeit weicht ab | `prozess_start` anders (PID-Reuse) | `False` |
+| 4 | Boot-ID weicht ab | `boot_id` anders (Container-Neustart) | `False` |
+| 5 | frischer Heartbeat täuscht nicht | Heartbeat jetzt, `pid_existiert=False` | `False` |
+| 6 | Reinheit | `os.kill`/Dateizugriff per monkeypatch verboten | kein Zugriff; `jetzt` wird injiziert |
+
+#### A46-P2: Aufräumen mit Sperr-Freigabe und Log
+
+- **Priorität:** hoch · **Abhängigkeiten:** A45-P1/P2, A46-P1, A47-P1 (Sperrformat; bis dahin generischer Sperrpfad) · **Dateien:** `session_abgleich.py`, `test_session_abgleich.py`
+- **Ziel:** `aufraeumen` markiert tote Sessions als `verwaist`, gibt alle Aufgaben- und Datei-Sperren ihres Halters frei, loggt je Freigabe und entfernt danach die Registry-Datei; idempotent und absturzsicher.
+- **AK-Bezug:** AK-3, AK-8
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | tote Session räumt auf | tote Session mit Aufgaben- und Datei-Sperre | beide Sperrdateien weg, Registry-Datei weg, zwei Log-Zeilen |
+| 2 | lebende bleibt | lebende Session mit Sperre | Sperre + Registry unverändert, keine Log-Zeile |
+| 3 | idempotent | zweiter Lauf | keine Änderung, keine doppelten Log-Zeilen |
+| 4 | Abbruch mittendrin | Freigabe einer Sperre wirft, nächster Lauf | nächster Lauf räumt Rest, keine Doppel-Logs |
+
+#### A46-P3: Nebenläufiger Abgleich (`aufraeumen.lock`)
+
+- **Priorität:** hoch · **Abhängigkeiten:** A46-P2 · **Dateien:** `session_abgleich.py`, `test_session_abgleich.py`
+- **Ziel:** `aufraeumen.lock` per `O_EXCL` + Lease; genau ein Abgleich arbeitet, der andere endet sauber (Exit 0, „läuft bereits"); verwaistes Reaper-Lock wird erst nach Lebendigkeitsprüfung übernommen und geloggt.
+- **AK-Bezug:** AK-7, AK-9
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | zwei parallele Läufe | zwei Subprozesse | beide Exit 0, genau einer arbeitet, einer meldet „läuft bereits", genau ein Log-Satz, keine Doppel-Freigabe |
+| 2 | verwaistes Reaper-Lock (tot) | Lock mit toter PID/Startzeit | wird übernommen, Log-Zeile |
+| 3 | Reaper-Lock lebt | lebende PID | wird nicht übernommen, Exit 0 |
+| 4 | Lease abgelaufen, Halter tot | Lock älter als Lease | Übernahme mit Log |
+
+#### A46-P4: Automatik bei `start` und periodisch im Server
+
+- **Priorität:** hoch · **Abhängigkeiten:** A46-P2/P3 · **Konfliktgruppe:** G-SRV · **Dateien:** `definitions/tools/session.py`, `session_abgleich.py`, `definitions/app/server.py`, zugehörige App-Tests
+- **Ziel:** `start` ruft vor der Registrierung den Abgleich auf; der Server ruft ihn periodisch (Default 60 s, `SESSION_ABGLEICH_INTERVALL` überschreibbar, best effort, unter `PYTEST_CURRENT_TEST`/`--dry-run` nicht).
+- **AK-Bezug:** AK-4
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | start-Reihenfolge | Mock auf `aufraeumen` und Registrierung | `aufraeumen` vor Registry-Schreiben |
+| 2 | Intervall konfigurierbar | `SESSION_ABGLEICH_INTERVALL=5` | 5 s; Default 60 s |
+| 3 | best effort | `aufraeumen` wirft | Server startet, Warnung, kein Abbruch |
+| 4 | Testschutz | `PYTEST_CURRENT_TEST` gesetzt | kein Hintergrundaufruf |
+| 5 | dry-run | `start --dry-run` | kein Aufräumen |
+
+#### A46-P5: Abgleich vor jedem Claim
+
+- **Priorität:** hoch · **Abhängigkeiten:** A47-P1, A46-P2 · **Konfliktgruppe:** G-S1 · **Dateien:** `session.py` (Verdrahtung), `session_sperren.py`, `test_claim.py`
+- **Ziel:** `claim` prüft zuerst die Session-ID, ruft dann `aufraeumen` und erst danach die Sperrprüfung auf.
+- **AK-Bezug:** AK-4
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | claim-Reihenfolge | Mock dokumentiert Aufrufe | `aufraeumen` vor Sperrprüfung/`O_EXCL` |
+| 2 | claim ohne Session-ID | kein `--session`, kein Env | Exit 2, kein Aufräumen, keine Sperre |
+
+### A47: Aufgaben-Claim und Release (Priorität hoch)
+
+Konfliktgruppen: **G-C** (`session_sperren.py` + `test_claim.py`), **G-S1** (Verdrahtung), **G-IGN**.
+
+#### A47-P1: Atomarer Claim, Felder, Belegt-Meldung, Lease-Erneuerung
+
+- **Priorität:** hoch · **Abhängigkeiten:** A45-P1 · **Dateien:** `definitions/tools/session_sperren.py` (neu), `definitions/tools/tests/test_claim.py` (neu)
+- **Ziel:** `claim <aufgabe>` legt `wissen/aufgaben/.sperren/<aufgabe>.lock` per `O_EXCL` an (JSON mit `aufgabe, halter, rolle, unter_agenten, seit, erneuert, ttl_sekunden, dateien`), aktualisiert die Registry-Sperrliste, meldet Belegung mit Exit 3 und erneuert per `--erneuern` nur `erneuert`.
+- **AK-Bezug:** AK-1, AK-2, AK-3 (Lease-Teil)
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | freier Claim | | Exit 0, Lock-Datei mit allen Feldern, Registry-`sperren` enthält die Aufgabe |
+| 2 | belegt | zweiter Claim | Exit 3, Meldung mit Halter, Heartbeat-Alter, Dateien; Lock byte-identisch |
+| 3 | kein Prüf-/Anlege-Fenster | `os.open` per monkeypatch beobachtet | Flags enthalten `O_CREAT|O_EXCL`, kein separates `exists()`-Gate |
+| 4 | erneuern | `claim x --erneuern` | nur `erneuert` geändert, `seit`/`halter` gleich |
+| 5 | ohne Session-ID | | Exit 2, keine Lock-Datei |
+
+#### A47-P2: TTL, Lebendigkeit und nie stilles Brechen
+
+- **Priorität:** hoch · **Abhängigkeiten:** A46-P2, A47-P1 · **Dateien:** `session_sperren.py`, `test_claim.py`
+- **Ziel:** Eine abgelaufene TTL gibt die Sperre **nicht** automatisch frei; erst der Abgleich entscheidet anhand der Lebendigkeit des Halters.
+- **AK-Bezug:** AK-3
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | TTL abgelaufen, Halter lebt | injizierte Probe lebendig | Claim Exit 3, Lock bleibt |
+| 2 | TTL abgelaufen, Halter tot | Probe tot, Abgleich läuft | Abgleich gibt frei, neuer Claim Exit 0 |
+| 3 | ohne Abgleich | TTL abgelaufen, kein Abgleich | Lock bleibt (kein stilles Brechen) |
+
+#### A47-P3: Datei-Überschneidung erkennen
+
+- **Priorität:** hoch · **Abhängigkeiten:** A47-P1 · **Dateien:** `session_sperren.py`, `test_claim.py`
+- **Ziel:** Betroffene Dateien aus `# Betroffene Dateien` (Fallback `dateien:` im Frontmatter) lesen, normalisieren und gegen gehaltene Sperren prüfen; bei Konflikt Exit 4 mit Konfliktliste.
+- **AK-Bezug:** AK-4
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Konflikt normalisiert | A hält `definitions/app/static/js/liste.js`, B nennt `./definitions/app/static/js/liste.js` | Exit 4, Konfliktliste enthält den normalisierten Pfad |
+| 2 | absoluter Pfad unter Bundle-Root | `/content/pmTool/definitions/...` | gleicher Konflikt |
+| 3 | disjunkt | zwei Aufgaben mit verschiedenen Dateien | beide Claims Exit 0 |
+| 4 | Frontmatter-Fallback | kein Abschnitt, `dateien: [...]` | Dateien werden erkannt |
+| 5 | leere Dateiliste | Aufgabe ohne Dateien | kein Konflikt, Claim erlaubt |
+
+#### A47-P4: Verleih an Unter-Agenten und Release
+
+- **Priorität:** hoch · **Abhängigkeiten:** A47-P1 · **Dateien:** `session_sperren.py`, `test_claim.py`
+- **Ziel:** `--unter coder` ergänzt `unter_agenten`, Halter bleibt die Arbeitssession; nur der Halter (oder Abgleich/Menschen-Kanal) darf `release`; Release löscht Lock, leert Registry-Sperrliste und loggt Dauer/Ergebnis/Unter-Agenten.
+- **AK-Bezug:** AK-5, AK-6
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Verleih | `claim x --unter coder` | `halter` unverändert, `unter_agenten` enthält `coder` |
+| 2 | Release fremd | andere Session ruft `release` | Exit 5, Lock bleibt |
+| 3 | Release Halter | | Lock weg, Registry-Sperrliste leer, genau eine Log-Zeile mit Dauer/Ergebnis/Unter-Agenten |
+
+#### A47-P5: Nebenläufigkeit und Isolation
+
+- **Priorität:** hoch · **Abhängigkeiten:** A47-P1–P4 · **Dateien:** `session_sperren.py`, `test_claim.py`, `.gitignore`
+- **Ziel:** Zwei echte Prozesse claimen dieselbe Aufgabe: genau einer gewinnt. Scan bleibt unverändert, Lock wird ignoriert.
+- **AK-Bezug:** AK-7, AK-8
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Scan/gitignore | `okf_bundle.scan()` vor/nach Claim; `git check-ignore` | Scan identisch, Lock ignoriert |
+| 2 | parallel | zwei Subprozesse auf dieselbe Aufgabe | genau ein Exit 0, ein Exit 3, Lock konsistent (kein halber Zustand) |
+
+### A48: Session-Postfach und Übergabe (Priorität mittel)
+
+Konfliktgruppen: **G-P** (`session_postfach.py` + `test_postfach.py`), **G-S1**, **G-IGN**.
+
+#### A48-P1: Nachricht senden (atomar, eindeutig)
+
+- **Priorität:** mittel · **Abhängigkeiten:** A45-P1 · **Dateien:** `definitions/tools/session_postfach.py` (neu), `definitions/tools/tests/test_postfach.py` (neu)
+- **Ziel:** `nachricht senden --an <id> --text …` legt atomar `<zeitstempel>-<von>.json` in `wissen/sessions/<id>/inbox/` an (Felder `von, an, zeit, text, betreff`), nie überschreibend.
+- **AK-Bezug:** AK-1
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Senden | | genau eine JSON-Datei beim Empfänger, alle Felder |
+| 2 | gleiche Sekunde | zwei Sendungen mit injizierter gleicher Zeit | zwei Dateien, keine überschrieben (Suffix/Zähler, `O_EXCL`) |
+| 3 | unbekannter Empfänger | `--an fehlt` | Exit 2, nichts geschrieben **oder** `unzustellbar`-Log (nie still verschluckt) |
+
+#### A48-P2: Lesen und Quittieren
+
+- **Priorität:** mittel · **Abhängigkeiten:** A48-P1 · **Dateien:** `session_postfach.py`, `test_postfach.py`
+- **Ziel:** `postfach lesen` listet ungelesene Nachrichten chronologisch; `postfach quittieren <datei>` verschiebt nach `gelesen/` (idempotent).
+- **AK-Bezug:** AK-2, AK-3
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | chronologisch | drei Nachrichten mit gemischten Namen | nach `zeit` sortiert |
+| 2 | quittieren | | Datei in `gelesen/`, nicht mehr ungelesen |
+| 3 | doppelt quittieren | | Exit 0, keine Änderung |
+| 4 | ohne Quittung | lesen | bleibt ungelesen |
+
+#### A48-P3: Übergabe-Abschnitt schreiben
+
+- **Priorität:** mittel · **Abhängigkeiten:** A45-P1 · **Dateien:** `session_postfach.py`, `test_postfach.py`, `wissen/aufgaben/*.md` (nur im Betrieb)
+- **Ziel:** `uebergabe schreiben <aufgabe>` erzeugt/aktualisiert `# Übergabe` mit **Stand**, **Nächster Schritt**, **Offene Fragen**, **Belege**; fehlt ein Pflichtfeld → Exit 2 ohne Änderung.
+- **AK-Bezug:** AK-4
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | vollständig | alle vier Felder | Abschnitt korrekt, übrige Abschnitte byte-identisch |
+| 2 | fehlendes Feld | z. B. ohne Belege | Exit 2, Datei unverändert |
+| 3 | aktualisieren | bestehender Abschnitt | ersetzt, nicht doppelt |
+| 4 | zweimal schreiben | | genau ein `# Übergabe` |
+
+#### A48-P4: Postfach-Aufräumen und Isolation
+
+- **Priorität:** mittel · **Abhängigkeiten:** A46-P2, A48-P1 · **Dateien:** `session_postfach.py`, `session_abgleich.py`, `test_postfach.py`, `.gitignore`
+- **Ziel:** Beim Entfernen einer Session wird ihr Postfach archiviert/gelöscht; Postfach-Dateien sind gitignored und ändern den Scan nicht.
+- **AK-Bezug:** AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Scan/gitignore | | Scan unverändert, Postfach ignoriert, `log.md` nicht |
+| 2 | entfernte Session | Aufräumen mit vorhandenem Postfach | Postfach archiviert/entfernt, keine verwaisten Ordner |
+
+### A49: App-Reiter Sessions mit Lösch-Markierung (Priorität mittel)
+
+Konfliktgruppen: **G-SRV** (`server.py`), **G-UI1** (`app.js`), **G-UI2** (`sessions.js`), **G-UI3** (`detail.js` nur A50).
+
+#### A49-P1: Lese-API `GET /api/sessions`
+
+- **Priorität:** mittel · **Abhängigkeiten:** A45-P1, A46-P1, A47-P1 · **Dateien:** `definitions/app/sessions_api.py` (neu, falls getrennt), `definitions/app/server.py`, `definitions/app/tests/test_sessions_api.py` (neu)
+- **Ziel:** Liefert je Arbeitssession `id, rolle, verzeichnis, heartbeat, heartbeat_alter, status, unter_agenten, gehaltene_sperren, markiert_loeschen`; kaputte Dateien erzeugen keinen 500er.
+- **AK-Bezug:** AK-1
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | zwei Einträge | GET | 200, sortierte Liste, alle Felder, `heartbeat_alter` plausibel (injizierte Zeit) |
+| 2 | kaputte JSON-Datei | | 200, Eintrag mit Hinweis statt 500er |
+| 3 | leere Registry | | 200, `[]` |
+
+#### A49-P2: Menschen-Kanal `POST /api/session/loeschen-markieren`
+
+- **Priorität:** mittel · **Abhängigkeiten:** A49-P1, A46-P1 · **Dateien:** `server.py`, `sessions_api.py`, `test_sessions_api.py`
+- **Ziel:** Setzt/entfernt `markiert_loeschen` (mit Zeit und Herkunft `mensch`), fragt bei lebender Session nach (`lebt: true`, erst `bestaetigen: true` markiert). Kein KI-Endpunkt.
+- **AK-Bezug:** AK-2, AK-3
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | tote Session markieren | POST | `markiert_loeschen: true`, Zeit + Herkunft `mensch`, Log-Zeile |
+| 2 | lebende ohne Bestätigung | | `lebt: true`, Datei unverändert |
+| 3 | lebende mit `bestaetigen: true` | | markiert |
+| 4 | `entfernen: true` | | Markierung weg |
+| 5 | KI-Weg | `POST /api/meta` o. ä. | 403 |
+
+#### A49-P3: UI-Reiter „Sessions"
+
+- **Priorität:** mittel · **Abhängigkeiten:** A49-P2 · **Dateien:** `definitions/app/static/js/sessions.js` (neu), `definitions/app/static/js/app.js`, ggf. `style.css`, `definitions/app/tests/test_sessions_ui.py` (neu)
+- **Ziel:** Neuer Navigationspunkt über den Hash-Router, Tabelle `Session | Rolle | Verzeichnis | Heartbeat | Status | Sperren | Aktion`, Leer-/Fehlerzustand, Bestätigungsdialog, sichtbare Markierung. **`index.html` bleibt unverändert** (A10-Vertrag).
+- **AK-Bezug:** AK-4, AK-5, AK-6
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | DOM-Tabelle | DOM-Harness | alle Spalten, Aktion nur bei nicht beendeten Sessions |
+| 2 | Bestätigungsdialog | lebende Session | Dialog erscheint, erst Bestätigung sendet POST |
+| 3 | XSS-sicher | Text `<script>alert(1)</script>` | als Text sichtbar, keine Ausführung |
+| 4 | Router | Klick „Sessions" | Ansicht wechselt, aktive Navigation, `index.html` unverändert |
+
+**Moli-Szenarien (tester):** S1 Liste mit zwei Sessions · S2 Markieren einer toten Session · S3 Warnung + Bestätigung bei lebender Session · S4 Markierung entfernen · S5 Fehlerzustand (API kaputt). Test-Bundle `/tmp/opencode/moli-bundle`, nie `/content/pmTool/wissen`.
+
+### A50: Sperr-Durchsetzung und Session-Regeln (Priorität hoch)
+
+Konfliktgruppen: **G-SRV**, **G-RULE** (`AGENTS.md` + `definitions/AGENTS.md`), **G-START** (`start.sh`), **G-DOC** (`README.md`), **G-UI3** (`detail.js`).
+
+#### A50-P1: API-Durchsetzung für Session-Aufrufer
+
+- **Priorität:** hoch · **Abhängigkeiten:** A47-P4, A49-P2 · **Dateien:** `definitions/app/server.py`, `definitions/app/tests/test_sperr_durchsetzung.py` (neu), ggf. `static/js/detail.js`
+- **Ziel:** Schreib-Endpunkte (`/api/task`, `/api/nachtrag`, `/api/meta`, `/api/welle`) prüfen Sperren **nur** bei `X-Session-Id`: frei/eigener Halter → erlaubt, fremder Halter → 409 mit Halter und Dateien. Ohne Kopf bleibt es erlaubt (menschliche App), UI zeigt bei gesperrten Aufgaben eine Warnung.
+- **AK-Bezug:** AK-1, AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | fremde Halterin | POST `/api/meta` mit `X-Session-Id` | 409, Meldung mit Halter, Datei unverändert |
+| 2 | Halterin selbst | | 200 |
+| 3 | ohne Kopf (Mensch) | | 200, kein 409 |
+| 4 | Aufgabe ohne Sperre | mit Session-Kopf | 200 |
+| 5 | alle vier Endpunkte | parametrisiert | gleiches Verhalten |
+| 6 | UI-Warnung | DOM-Test Detail, gesperrte Aufgabe | Warnhinweis mit Halter sichtbar |
+
+#### A50-P2: Verbindliche Regeln in beiden `AGENTS.md`
+
+- **Priorität:** hoch · **Abhängigkeiten:** A47-P1, A48-P1 · **Dateien:** `AGENTS.md`, `definitions/AGENTS.md`, `definitions/app/tests/test_agents_regel_session.py` (neu)
+- **Ziel:** Beide Dateien enthalten byte-identisch den Abschnitt „Session-Koordination": Start-Abgleich, Claim vor jeder Beauftragung, Halter = Arbeitssession (Unter-Agenten verliehen), Postfach bei jedem Rundenwechsel, Release nach Abschluss, fremde Sperren nie brechen (nur Abgleich/Menschen-Kanal), Reiter „Sessions".
+- **AK-Bezug:** AK-2, AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Abschnitt vorhanden | beide Dateien | enthalten „Session-Koordination" |
+| 2 | byte-identisch | sha256 beider Dateien | gleich |
+| 3 | Inhalt vollständig | Regex-Checkliste | Claim, Postfach, Release, nie brechen, Reiter treffen zu |
+
+#### A50-P3: Start-Abgleich und Doku
+
+- **Priorität:** mittel · **Abhängigkeiten:** A46-P2 · **Dateien:** `start.sh`, `definitions/app/tests/test_start_skript.py`, `README.md`, `definitions/README.md`
+- **Ziel:** `start.sh` ruft beim Start `session.py aufraeumen` auf (best effort, `--dry-run`/`PYTEST_CURRENT_TEST`-Schutz); README beschreibt Sperr-Semantik, Lease, Menschen-Kanal und Postfach.
+- **AK-Bezug:** AK-3, AK-4, AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | start.sh ruft auf | Stub-Lauf | `session.py aufraeumen` aufgerufen |
+| 2 | dry-run | `--dry-run` | nicht aufgerufen |
+| 3 | Testschutz | `PYTEST_CURRENT_TEST` | nicht aufgerufen |
+| 4 | best effort | Abgleich Exit 1 | Start läuft weiter, Warnung |
+| 5 | Doku | README-Inhalt | Sperr-Semantik, Lease, Menschen-Kanal, Postfach beschrieben |
+
+### A51: Datei-Locks und harte Durchsetzung (Priorität niedrig, Ausbaustufe)
+
+Konfliktgruppen: **G-C**, **G-HOOK** (`git-hooks/pre-commit`, `pruefe_sperren.py`), **G-IGN**.
+
+#### A51-P1: Datei-Claim
+
+- **Priorität:** niedrig · **Abhängigkeiten:** A47-P5 · **Dateien:** `session_sperren.py`, `definitions/tools/tests/test_datei_locks.py` (neu)
+- **AK-Bezug:** AK-1
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | erster Datei-Claim | `datei claim <pfad>` | Exit 0, Datei `.sperren/dateien/<sha256(normalisiert)>.json` mit Halter, Aufgabe, Lease |
+| 2 | zweiter durch andere Session | | Exit 4, Meldung mit Halter und Aufgabe |
+| 3 | Normalisierung | `./x` vs. `x` | dieselbe Sperre |
+
+#### A51-P2: Kopplung Aufgabe → Dateien (atomar) und Release
+
+- **Priorität:** niedrig · **Abhängigkeiten:** A51-P1 · **Dateien:** `session_sperren.py`, `test_datei_locks.py`
+- **AK-Bezug:** AK-2
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Kopplung | Aufgabe mit drei Dateien | alle drei gesperrt |
+| 2 | Teilkonflikt | eine Datei fremd gesperrt | Exit 4, **keine** der drei gesperrt (Rollback) |
+| 3 | Release | Aufgabe freigeben | alle drei Datei-Sperren frei |
+
+#### A51-P3: Reaper für tote Datei-Sperren
+
+- **Priorität:** niedrig · **Abhängigkeiten:** A46-P2, A51-P1 · **Dateien:** `session_abgleich.py`, `test_datei_locks.py`
+- **AK-Bezug:** AK-4
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | tote Halterin | Abgleich | Datei-Sperren frei, Log-Zeile |
+| 2 | lebende Halterin | | Sperre bleibt |
+
+#### A51-P4: Commit-Barriere
+
+- **Priorität:** niedrig · **Abhängigkeiten:** A51-P2, A50-P1 · **Dateien:** `definitions/tools/pruefe_sperren.py` (neu), `definitions/git-hooks/pre-commit` (neu), `test_datei_locks.py`
+- **AK-Bezug:** AK-3
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | fremd gesperrt | Commit mit fremd gesperrter Datei | Hook Exit ≠ 0, klare Meldung |
+| 2 | eigene/freie Datei | | Hook Exit 0 |
+| 3 | `--force` | mit Vermerk | Exit 0, Vermerk im Commit-Text/Log |
+
+## Reihenfolge & Abhängigkeiten
+
+```
+A45-P1 ─┬─► A45-P2 ─► A45-P3
+        ├─► A46-P1 ─► A46-P2 ─┬─► A46-P3 ─► A46-P4 (server.py)
+        │                     ├─► A47-P2
+        │                     └─► A48-P4 / A50-P3
+        ├─► A47-P1 ─┬─► A46-P5
+        │            ├─► A47-P2 ─► A47-P3 ─► A47-P4 ─► A47-P5 ─► A51-P1 ─► A51-P2 ─► A51-P3/P4
+        │            ├─► A49-P1 ─► A49-P2 ─► A49-P3 / A50-P1
+        │            └─► A50-P2
+        └─► A48-P1 ─► A48-P2 ─► A48-P3
+```
+
+| Takt | G-S1 Kern (`session.py`) | G-A Abgleich | G-C Sperren | G-P Postfach | G-APP App/Server | G-D Regeln/Doku |
+|---|---|---|---|---|---|---|
+| 1 | A45-P1 | — | — | — | — | — |
+| 2 | A45-P2 | A46-P1 | A47-P1 | A48-P1 | — | — |
+| 3 | A45-P3 | A46-P2 | A47-P3 | A48-P2 | — | A50-P2 (Text) |
+| 4 | — | A46-P3 | A47-P2 | A48-P3 | A46-P4 | — |
+| 5 | — | A46-P5 | A47-P4 | A48-P4 | A49-P1 | A50-P3 |
+| 6 | — | — | A47-P5 | — | A49-P2 | — |
+| 7 | — | — | A51-P1* | — | A49-P3 | — |
+| 8 | — | — | A51-P2* | — | A50-P1 | — |
+| 9 | — | — | A51-P3/P4* | — | — | — |
+
+\* nur falls A51 in dieser Welle mitgezogen wird (siehe Empfehlung).
+
+**Zwingend seriell**
+
+- A45-P1 vor **allem** anderen (Registry-Schema und gemeinsame Helfer).
+- Innerhalb `session.py` (G-S1): A45-P1 → A45-P2 → A45-P3 sowie jede CLI-Verdrahtung (A46-P5, A47-P1…P5, A48-P1…P4, A51-P1…P4) nacheinander.
+- `server.py` (G-SRV): A46-P4 → A49-P1 → A49-P2 → A50-P1.
+- A46-P2 vor A47-P2, A46-P4, A48-P4, A50-P3, A51-P3.
+- A47-P1 vor A46-P5, A47-P2…P5, A49-P1, A50-P1, A51-\*.
+- A49-P2 vor A50-P1; A47-P5 vor A51-\*; A50-P1 vor A51-P4.
+
+**Parallel möglich** (bei umgesetzter Modulaufteilung): Kern ‖ Abgleich ‖ Sperren ‖ Postfach ‖ App ‖ Regeln/Doku, solange die obigen Dateien nicht geteilt werden. Ohne Modulaufteilung kollabiert alles außer der App-/Regel-Spur zu einer Kette.
+
+## Konfliktmatrix
+
+| Gruppe | Dateien | Pakete (strikt nacheinander) |
+|---|---|---|
+| G-S1 | `definitions/tools/session.py`, `tools/session.py` | A45-P1…P3, A46-P5, A47-P1…P5, A48-P1…P4, A51-P1…P4 (Verdrahtung) |
+| G-T1 | `definitions/tools/tests/test_session.py` | A45-P1…P3 |
+| G-A | `session_abgleich.py`, `tests/test_session_abgleich.py` | A46-P1…P4, A51-P3 |
+| G-C | `session_sperren.py`, `tests/test_claim.py`, `tests/test_datei_locks.py` | A47-P1…P5, A51-P1…P4 |
+| G-P | `session_postfach.py`, `tests/test_postfach.py` | A48-P1…P4 |
+| G-SRV | `definitions/app/server.py` | A46-P4, A49-P1, A49-P2, A50-P1 |
+| G-UI1 | `definitions/app/static/js/app.js` | A49-P3 |
+| G-UI2 | `definitions/app/static/js/sessions.js` | A49-P3 |
+| G-UI3 | `definitions/app/static/js/detail.js` | A50-P1 |
+| G-RULE | `AGENTS.md`, `definitions/AGENTS.md` | A50-P2 (byte-identisch in einem Schritt) |
+| G-START | `start.sh` | A50-P3 |
+| G-DOC | `README.md`, `definitions/README.md` | A50-P3 |
+| G-IGN | `.gitignore` | A45-P1 zuerst, danach nur ergänzende Zeilen durch A47-P5/A48-P4/A51-P4 |
+| G-LOG | `wissen/sessions/log.md` | A45-P1 legt an; danach append-only (kein Parallelkonflikt, aber gemeinsame Datei) |
+| G-HOOK | `definitions/git-hooks/pre-commit`, `pruefe_sperren.py` | A51-P4 |
+
+## Risiken & Grenzen
+
+| # | Risiko | Wirkung | Gegenmaßnahme |
+|---|---|---|---|
+| R-W3-1 | Alles in einer `session.py` | Keine echte Parallelität, ständige Konflikte | Modulaufteilung (Architektur-Vorgaben); sonst bewusst seriell planen |
+| R-W3-2 | PID/Startzeit/Boot-ID nicht überall lesbar (Colab, Namespaces, Rechte) | Lebendigkeit falsch „tot" → fremde Sperre weg | Probe injizierbar; im Zweifel konservativ „lebt" (nie blind brechen), Eskalation über Menschen-Kanal A49 |
+| R-W3-3 | Uhr-/NTP-Sprünge, Heartbeat-Verzögerung | TTL falsch eingeschätzt | TTL nur weich; Lebendigkeit nie am Heartbeat allein; Tests mit injizierter Zeit |
+| R-W3-4 | Race Abgleich ↔ Claim (Freigabe während Claim) | Doppelvergabe oder verlorene Sperre | `aufraeumen.lock` + Claim unter Lock; Subprozess-Tests (A46-P3, A47-P5) |
+| R-W3-5 | `.gitignore` zu breit | `log.md` würde ignoriert und Historie ginge verloren | Enges Muster für Laufzeitdateien; T8 prüft `log.md` explizit |
+| R-W3-6 | OKF-Scan bricht durch neue Dateien | Bestehende Ansichten kaputt | Konsequent JSON/Lock, je Paket ein Scan-Vergleichstest |
+| R-W3-7 | App-Sicherheit (XSS, Path-Traversal über Session-IDs, Lösch-Markierung durch KI) | Fremde Manipulation | IDs validieren, `textContent`, Markierung nur Menschen-Kanal (403-Test) |
+| R-W3-8 | `server.py` von A46/A49/A50 geteilt | Merge-Konflikte, kaputte Routen | Strikt seriell G-SRV, je Paket Tests grün |
+| R-W3-9 | `start.sh`-Abgleich blockiert Start | Kein Serverstart nach Neustart | Best effort, Exit ignoriert, `--dry-run`/`PYTEST_CURRENT_TEST`-Schutz |
+| R-W3-10 | Globaler `pre-commit`-Hook blockiert alle Sessions | Arbeit steht still, wenn eine Sperre hängt | Erst nach bewährtem A46; `--force` nur über Menschen-Kanal; A51 zurückstellen |
+| R-W3-11 | Tests schreiben ins echte Bundle | Datenverlust | Ausschließlich `tmp_path`; A17-Muster (Hash vor/nach) übernehmen |
+| R-W3-12 | Zehn Sessions erzeugen viele Registry-Dateien | Unübersichtlichkeit, langsame Scans | JSON kleiner Dateien, `status`/A49 filtern; Aufräumen entfernt tote Einträge |
+
+## Empfehlung zu A51
+
+**A51 in dieser Welle zurückstellen.** Begründung: A51 ist laut Aufgabe ausdrücklich Ausbaustufe (`priority: niedrig`), setzt A45–A50 vollständig voraus und bringt als einziger Teil eine **globale** Commit-Barriere, die bei einer hängenden Sperre alle Sessions blockiert (R-W3-10). Der Nutzen (feingranulare Datei-Sperren) entsteht erst, wenn sich die groben Aufgaben-Sperren aus A47 im Mehr-Session-Betrieb bewährt haben.
+
+**Empfehlung:** Welle 3 mit A45–A50 abschließen und abnehmen; A51 danach als eigene Ausbaustufe entscheiden. Falls doch benötigt, zuerst nur A51-P1/P2 (Datei-Claims + Kopplung) umsetzen und den Commit-Hook A51-P4 erst nach einer Beobachtungsphase freigeben.

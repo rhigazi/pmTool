@@ -2,8 +2,8 @@
 type: Task
 title: "A47: Aufgaben-Claim und Release"
 description: Aufgaben vorübergehend für eine Arbeitssession sperren (O_EXCL), Datei-Überschneidungen erkennen und Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen.
-task_status: offen
-phase: 2 Planung
+task_status: geplant
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md

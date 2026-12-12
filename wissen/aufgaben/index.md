@@ -9,15 +9,15 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **offen** (Vorgabe der Projektleitung 2026-11-15; Start nach A28–A38 + A33-Batches; `owner: mensch`)
 
 
-# Geplante Aufgaben (Welle 3, warten auf Freigabe)
+# Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)
 
-* [A45: Session-Registry und Heartbeat](a45-session-registry.md) - Gemeinsame Registry aller Arbeitssessions (JSON im Bundle, Unter-Agenten als Kinder, Session-Log) als Grundlage für Sperren und Abgleich — **offen** (Welle 3; `freigabe` ausstehend)
-* [A46: Lebendigkeitsprüfung und Start-Abgleich](a46-session-abgleich.md) - Tote Sessions über PID + Startzeit + Boot-ID erkennen, ihre Sperren beim Start/vor jedem Claim/periodisch freigeben — **offen** (Welle 3; `freigabe` ausstehend)
-* [A47: Aufgaben-Claim und Release](a47-aufgaben-claim.md) - Aufgabe per `O_EXCL` sperren, Datei-Überschneidungen erkennen, Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen — **offen** (Welle 3; `freigabe` ausstehend)
-* [A48: Session-Postfach und Übergabe](a48-session-postfach.md) - Nachrichten zwischen Sessions (append-only, gelesen bei Rundenwechsel) und strukturierter Übergabe-Abschnitt — **offen** (Welle 3; `freigabe` ausstehend)
-* [A49: App-Reiter Sessions mit Lösch-Markierung](a49-sessions-reiter.md) - Sessions im PM-System sehen und falsche Einträge über den Menschen-Kanal zum Löschen markieren — **offen** (Welle 3; `freigabe` ausstehend)
-* [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **offen** (Welle 3; `freigabe` ausstehend)
-* [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](a51-datei-locks.md) - Feingranulare Datei-Sperren und Commit-Barriere für heiße Dateien — **offen** (Welle 3; `freigabe` ausstehend)
+* [A45: Session-Registry und Heartbeat](a45-session-registry.md) - Gemeinsame Registry aller Arbeitssessions (JSON im Bundle, Unter-Agenten als Kinder, Session-Log) als Grundlage für Sperren und Abgleich — **geplant** (Welle 3; freigegeben)
+* [A46: Lebendigkeitsprüfung und Start-Abgleich](a46-session-abgleich.md) - Tote Sessions über PID + Startzeit + Boot-ID erkennen, ihre Sperren beim Start/vor jedem Claim/periodisch freigeben — **geplant** (Welle 3; freigegeben)
+* [A47: Aufgaben-Claim und Release](a47-aufgaben-claim.md) - Aufgabe per `O_EXCL` sperren, Datei-Überschneidungen erkennen, Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen — **geplant** (Welle 3; freigegeben)
+* [A48: Session-Postfach und Übergabe](a48-session-postfach.md) - Nachrichten zwischen Sessions (append-only, gelesen bei Rundenwechsel) und strukturierter Übergabe-Abschnitt — **geplant** (Welle 3; freigegeben)
+* [A49: App-Reiter Sessions mit Lösch-Markierung](a49-sessions-reiter.md) - Sessions im PM-System sehen und falsche Einträge über den Menschen-Kanal zum Löschen markieren — **geplant** (Welle 3; freigegeben)
+* [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **geplant** (Welle 3; freigegeben)
+* [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](a51-datei-locks.md) - Feingranulare Datei-Sperren und Commit-Barriere für heiße Dateien — **geplant** (Welle 3; freigegeben)
 
 # Abgeschlossene Aufgaben
 

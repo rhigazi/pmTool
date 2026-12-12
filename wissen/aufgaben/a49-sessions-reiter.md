@@ -2,8 +2,8 @@
 type: Task
 title: "A49: App-Reiter Sessions mit Lösch-Markierung"
 description: Eigener Reiter im PM-System, der alle laufenden Sessions mit Status und Sperren zeigt; die Projektleitung kann falsche Sessions als zu löschen markieren (Menschen-Kanal).
-task_status: offen
-phase: 2 Planung
+task_status: geplant
+phase: 4 Umsetzung
 priority: mittel
 assigned_to: coder
 feature: /features/session-kommunikation.md
