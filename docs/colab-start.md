@@ -67,6 +67,10 @@ Das Bundle wird aus dem Skriptpfad abgeleitet (`<Repo>/wissen`), ein gesetztes
 `BUNDLE_ROOT` in der Umgebung hat Vorrang (wie bei `server.py`) — der Klon-Name
 ist damit egal.
 
+> **Wissenssuche (QMD):** `definitions/setup.sh` richtet QMD best effort ein
+> (Node >= 22 + npm/bun, Netz nötig). Fehlt das, gilt der `rg`-Fallback; Details
+> im [README](../README.md#wissenssuche-qmd-optional).
+
 **Warum nicht `!bash start.sh --colab` oder `!python3 …`?** Ein `!`-Befehl läuft
 als Unterprozess ohne Kernel-Kanal. Dort findet `google.colab` zwar statt, der
 Aufruf der Freigabe schlägt aber fehl — sichtbar wird nur

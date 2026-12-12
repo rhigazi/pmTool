@@ -25,6 +25,10 @@ Einstiegspunkt für den Projektmanager. Zu Session-Beginn diese Datei und die ve
 * [Entscheidungslog](entscheidungen/log.md) - Alle Projektentscheidungen mit Begründung
 * [Aufgaben](aufgaben/index.md) - Offene, laufende und abgeschlossene Aufgaben für die Subagenten
 
+# Suche
+
+* **QMD** — gezielte Suche im Bundle über `python3 tools/qmd_wissen.py` (Skill `qmd-wissenssuche`); erst suchen, dann nur die Treffer lesen. Ohne QMD: `rg -n "<begriff>" wissen/`.
+
 # Historie
 
 * [Projekt-Log](log.md) - Chronik der Änderungen an der Wissensdatenbank (neueste zuerst)

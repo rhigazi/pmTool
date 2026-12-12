@@ -207,6 +207,66 @@ Das Werkzeug liegt in der Quelle `definitions/tools/neues_projekt.py`; `setup.sh
 
 **Auffrischen im Dev-Repo:** Im Repo-Root liegt die Quelle bereits unter `definitions/`. Ein Lauf `bash definitions/setup.sh . --force` aktualisiert dort nur die vorhandenen Spiegel (`AGENTS.md`, `.opencode/agents/`, `opencode.jsonc`, `tools/`) und kopiert **nichts auf sich selbst**: `definitions/verify.sh`, `definitions/wissen-vorlage/` (Abschnitt 4b), `wissen/` (5, nur im `--wissen`-Lauf) und `app/` (10) werden übersprungen („übersprungen (Quelle = Ziel)"). So entsteht kein zweites `app/` neben `definitions/app/`, und `wissen/` bleibt unangetastet (der Plain-Lauf ohne `--wissen` führt Abschnitt 5 gar nicht aus). Einzige Ausnahme: Wer `setup.sh` direkt auf `definitions/` richtet, legt dort die Projektspiegel an — für die Auffrischung ist immer das Repo-Root das Ziel. Die Root-Suite (`pytest -q`) testet deshalb nur `definitions/tools/tests/` und ignoriert den Spiegel `tools/tests/` (`conftest.py`); eine Drift-Prüfung wacht darüber, dass beide Bäume inhaltsgleich bleiben.
 
+## Wissenssuche (QMD, optional)
+
+QMD ist eine lokale Suchmaschine über das Bundle `wissen/` ([tobi/qmd](https://github.com/tobi/qmd)): BM25-Volltext, semantische Vektorsuche und lokales Reranking — ohne Cloud. Die KI sucht damit gezielt und liest nur die Treffer, statt alle Markdown-Dateien durchzugehen — weniger Token, präzisere Treffer. Ohne QMD bleibt alles nutzbar; dann gilt der `rg`-Fallback. Die Arbeitsregel „erst suchen, dann gezielt lesen“ ist im Skill [.opencode/skills/qmd-wissenssuche/SKILL.md](.opencode/skills/qmd-wissenssuche/SKILL.md) und in [AGENTS.md](AGENTS.md) verankert.
+
+**Einrichtung:** `definitions/setup.sh` richtet QMD automatisch ein (best effort, braucht Node >= 22 und npm/bun; `--no-qmd` bzw. `QMD_SKIP=1` überspringt es, `QMD_SKIP_EMBED=1` nur die Embeddings). Es legt die Sammlung `wissen` samt Kontexten an und baut den Index. Manuell bzw. zum Nachholen:
+
+```bash
+bash tools/qmd_setup.sh .        # QMD installieren (falls nötig) + Projektindex aufbauen
+```
+
+**Nutzung** über den Wrapper (kapselt die QMD-CLI, findet das Projekt über `wissen/index.md`):
+
+```bash
+python3 tools/qmd_wissen.py suche "Wellen Freigabe" -n 8           # exakte Begriffe (BM25)
+python3 tools/qmd_wissen.py frage $'intent: ...\nlex: ...\nvec: ...'  # Konzepte, hybrid + Reranking
+python3 tools/qmd_wissen.py hole "#docid:zeile:anzahl"             # Treffer gezielt lesen
+python3 tools/qmd_wissen.py mehr "aufgaben/a3*.md"                 # mehrere Dokumente per Glob
+python3 tools/qmd_wissen.py status                                 # Index-Status
+python3 tools/qmd_wissen.py info                                   # Projekt-/QMD-Pfade
+```
+
+**Index pflegen** nach Änderungen an `wissen/`:
+
+```bash
+python3 tools/qmd_wissen.py update          # schnell: nur Volltextindex
+python3 tools/qmd_wissen.py aktualisieren   # inkl. Embeddings (Vektorsuche)
+```
+
+Vor jeder Suche wird der Index automatisch aufgefrischt, wenn sich `wissen/` geändert hat (`--kein-update` bzw. `QMD_AUTO_UPDATE=0` schaltet das ab; ein Update-Fehler blockiert die Suche nicht); `update`/`aktualisieren` bleiben für manuelle Läufe und Embeddings.
+
+- Der Index liegt **gitignored** unter `.qmd/`; er wird pro Projekt neu aufgebaut. `.qmd/index.yml` wird generiert und nicht manuell gepflegt. Das erste `embed` lädt lokale Modelle (ca. 2 GB); `suche` funktioniert auch ohne Embeddings, `frage` wird erst damit semantisch. Ohne GPU laufen Embedding und Reranking auf der CPU und können spürbar dauern — `suche` bleibt der schnelle Einstieg.
+- Fehlt QMD (kein Node >= 22, kein Netz), Suche per `rg -n "<begriff>" wissen/`; ein erneuter Lauf von `tools/qmd_setup.sh` holt QMD nach. Exit 2 des Wrappers heißt „QMD nicht installiert“.
+- Setup-Skript: [tools/qmd_setup.sh](tools/qmd_setup.sh); Details zur Nutzung im Skill [.opencode/skills/qmd-wissenssuche/SKILL.md](.opencode/skills/qmd-wissenssuche/SKILL.md).
+
+## Code-Navigation (Graphify, optional)
+
+Graphify ist eine lokale, deterministische Code-Navigation ([Graphify](https://github.com/Graphify-Labs/graphify), tree-sitter-AST, keine LLM-Credits für Code): Aus dem Programmiercode entsteht ein Knowledge-Graph, den die KI gezielt abfragt (`query`, `path`, `explain`, `def`, `callers`, `importers`, `outline`) statt Dateien breit zu durchsuchen. **Abgrenzung:** Graphify = Programmiercode · QMD = `wissen/` · `rg` = Fallback, wenn Graph oder CLI fehlen. Die verbindliche Regel steht in [AGENTS.md](AGENTS.md), der Skill liegt unter [.opencode/skills/graphify/SKILL.md](.opencode/skills/graphify/SKILL.md).
+
+**Einrichtung:** `definitions/setup.sh` installiert die CLI best effort (`uv tool install graphifyy`, Fallback `pipx install graphifyy`) und baut den Graphen in Abschnitt „12) Code-Graph (Graphify)" — nur wenn er fehlt. Nur das offizielle Paket `graphifyy` (doppeltes y) verwenden. `--no-graphify` bzw. `GRAPHIFY_SKIP=1` überspringt den Build. Manuell bzw. zum Nachholen:
+
+```bash
+bash tools/graphify_setup.sh .              # CLI finden/installieren; Graph nur bauen, wenn er fehlt
+bash tools/graphify_setup.sh . --update     # inkrementell aktualisieren (AST-only, ~5 s)
+bash tools/graphify_setup.sh . --force      # vollständiger Neuaufbau
+```
+
+Gebaut wird mit `GRAPHIFY_BACKEND=none graphify extract . --code-only` (kein API-Key, kein Netz, Timeout). Der Graph liegt **gitignored** unter `graphify-out/` (nicht versioniert; `graph.json` allein ~3 MB) und wird beim Setup/Start neu aufgebaut; `start.sh` (Schritt 6b) hält ihn mit `graphify update .` aktuell.
+
+**Nutzung** (Voraussetzung: `graphify-out/graph.json` existiert):
+
+```bash
+graphify query "Wie kommt eine Aufgabe in die App?"   # Teilgraph + file:line
+graphify def _laeuft                                   # Definition mit file:line
+graphify def tools/tests/test_verteilung.py:_laeuft    # FILE:NAME bei Mehrdeutigkeit
+graphify outline tools/qmd_setup.sh                    # Symbole einer Datei
+```
+
+- Fehlt die CLI (kein `uv`/`pipx`, kein Netz) oder der Graph, bleibt alles nutzbar: Suche per `rg -n "<begriff>"`; ein erneuter Lauf von `tools/graphify_setup.sh` holt beides nach.
+- `bash definitions/verify.sh .` meldet in Abschnitt „9) Code-Graph (Graphify, optional)" nur `✓`/`!` — ein fehlender Graph macht das Setup nicht rot.
+
 ## Telegram-Benachrichtigung
 
 Der Projektmanager kann Statusmeldungen und Rückfragen per Telegram senden:

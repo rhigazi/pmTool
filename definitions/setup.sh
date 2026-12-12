@@ -10,6 +10,16 @@
 #   --global   installiert die Subagenten nach ~/.config/opencode/agents/
 #              und die Skill-Snapshots nach ~/.agents/skills/
 #   --force    überschreibt vorhandene Dateien (sonst: vorhandene bleiben unangetastet)
+#   --no-qmd   richtet QMD nicht ein (Konfiguration/Skill werden trotzdem verteilt)
+#   --no-graphify  baut den Code-Graphen (Graphify) nicht (Skill wird trotzdem verteilt)
+#
+# QMD (Wissenssuche) wird am Ende eingerichtet, sofern verfügbar. Die Installation
+# ist best-effort: Ohne Node >= 22/npm/bun bleibt das Setup erfolgreich, die Suche
+# nutzt dann den `rg`-Fallback. QMD_SKIP=1 entspricht --no-qmd, QMD_SKIP_EMBED=1
+# überspringt nur die Embeddings.
+#
+# Der Code-Graph (Graphify) wird nach QMD best-effort gebaut, wenn er fehlt.
+# GRAPHIFY_SKIP=1 entspricht --no-graphify.
 #
 # Selbstkopien werden erkannt und übersprungen („Quelle = Ziel"). Im Dev-Repo
 # (Ziel = Elternverzeichnis dieses Verzeichnisses) frischt der Lauf nur die
@@ -22,12 +32,16 @@ TARGET="$(pwd -P)"
 FORCE=0
 GLOBAL=0
 WISSEN=0
+QMD_SKIP="${QMD_SKIP:-0}"
+GRAPHIFY_SKIP="${GRAPHIFY_SKIP:-0}"
 
 for arg in "$@"; do
   case "$arg" in
     --force)  FORCE=1 ;;
     --global) GLOBAL=1 ;;
     --wissen) WISSEN=1 ;;
+    --no-qmd) QMD_SKIP=1 ;;
+    --no-graphify) GRAPHIFY_SKIP=1 ;;
     -*) echo "Unbekannte Option: $arg" >&2; exit 1 ;;
     *)  TARGET="$arg" ;;
   esac
@@ -135,6 +149,23 @@ else
   fi
 fi
 
+echo "4c) Projekt-Skills (.opencode/skills/)"
+if [ "$TARGET" = "$SRC" ]; then
+  echo "  übersprungen (Quelle = Ziel): .opencode/skills/"
+else
+  for d in "$SRC"/skills/*/; do
+    [ -d "$d" ] || continue
+    d="${d%/}"
+    name="$(basename "$d")"
+    if [ -e "$TARGET/.opencode/skills/$name" ] && [ "$FORCE" -eq 0 ]; then
+      echo "  übersprungen (vorhanden): .opencode/skills/$name"
+    else
+      copy_tree "$d" "$TARGET/.opencode/skills/$name"
+      echo "  installiert: .opencode/skills/$name"
+    fi
+  done
+fi
+
 if [ "$WISSEN" -eq 1 ]; then
   echo "5) OKF-Wissensdatenbank (wissen/)"
   if [ "$DEV_REPO" -eq 1 ]; then
@@ -230,6 +261,26 @@ elif [ -d "$SRC/app" ]; then
       install_file "$f" "$TARGET/app/$name"
     fi
   done
+fi
+
+echo "11) Wissenssuche (QMD)"
+if [ "$TARGET" = "$SRC" ]; then
+  echo "  übersprungen (Quelle = Ziel): QMD-Einrichtung"
+elif [ "$QMD_SKIP" -eq 1 ]; then
+  echo "  übersprungen (--no-qmd / QMD_SKIP=1)"
+elif [ -f "$SRC/tools/qmd_setup.sh" ]; then
+  bash "$SRC/tools/qmd_setup.sh" "$TARGET" || echo "  Warnung: QMD-Einrichtung unvollständig"
+else
+  echo "  Warnung: tools/qmd_setup.sh fehlt — QMD nicht eingerichtet"
+fi
+
+echo "12) Code-Graph (Graphify)"
+if [ "$GRAPHIFY_SKIP" -eq 1 ]; then
+  echo "  übersprungen (--no-graphify / GRAPHIFY_SKIP=1)"
+elif [ -f "$SRC/tools/graphify_setup.sh" ]; then
+  bash "$SRC/tools/graphify_setup.sh" "$TARGET" || echo "  Warnung: Code-Graph unvollständig"
+else
+  echo "  Warnung: tools/graphify_setup.sh fehlt — Code-Graph nicht eingerichtet"
 fi
 
 echo "✓ Fertig."

@@ -4,7 +4,11 @@
 
 ## 2026-12-12
 
+* **Update** (PM) — **Arbeitsstand gesichert (A44 Graphify, A45 Nachbesserung, A46-P1):** A45-Review-Nachbesserung W1/W2/K1–K3 umgesetzt (`0add61d`, **25/25 Session-Tests grün**); die formale Nachprüfung durch den `reviewer` ist am Provider-Limit („Free usage limit reached") gescheitert und bleibt offen. A46-P1 (reine Lebendigkeitsfunktion) fertig (**6/6 grün**). A44-Graphify-Arbeit (Setup/Skill/Regeln/Doku/Tests) mit **23/23 App-/Graphify-Tests** gesichert. Spiegel überall byte-identisch.
+
 * **Update** (PM) — **Agenten-Modelle wieder auf DeepSeek V4.1 Flash Free:** Hauptagent und alle Subagenten (planner, coder, reviewer, tester, documenter) laufen auf `opencode/deepseek-v4.1-flash-free` (Weisung der Projektleitung). Geändert: `opencode.jsonc`, `definitions/opencode.jsonc`, `definitions/agents/*.md` + `.opencode/agents/*.md`, Modell-Doku. Siehe [Entscheidungslog](/entscheidungen/log.md).
+
+* **Creation** (PM) — **[A52](/aufgaben/a52-session-ignore-verteilung.md): Session-Laufzeitdateien in Zielprojekten ignorieren** (Welle 3, aus Review-Befund W3 zu A45-P1): `setup.sh` hängt die Session-Ignore-Muster idempotent an die Ziel-`.gitignore` an; `wissen/sessions/log.md` bleibt getrackt. `freigabe` steht aus (Menschen-Recht); Umsetzung erst nach Abschluss der parallelen A44-Arbeit (Datei-Konflikt `setup.sh`).
 
 * **Update** (PM) — **W3-Planung abgeschlossen, Umsetzung startklar:** Der `planner` hat A45–A51 in **33 TDD-Pakete** zergliedert (Abschnitt „Welle 3" in [Planung](/projekt/planung.md)) inkl. Modulaufteilung für echte Parallelität. Aufgaben- und Wellen-Gate sind für alle sieben offen; A45–A50 sind `geplant` und bereit zur Umsetzung (Start mit A45-P1 als Fundament), [A51](/aufgaben/a51-datei-locks.md) wird als Ausbaustufe zuletzt eingeplant. Details im [Entscheidungslog](/entscheidungen/log.md).
 

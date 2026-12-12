@@ -17,6 +17,13 @@ config.json
 sample_data/
 .config/
 
+# QMD-Index (projektlokal, generiert)
+.qmd/
+tools/qmd-repo/
+
+# Code-Graph (generiert, projektlokal)
+graphify-out/
+
 # Session-Laufzeitdateien (A45) — wissen/sessions/log.md bleibt getrackt
 wissen/sessions/*.json
 wissen/sessions/**/*.lock

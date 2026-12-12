@@ -14,6 +14,9 @@
 #   --dry-run       zeigt nur, was getan würde — installiert, löscht und startet nichts; verify.sh wird dabei still übersprungen
 #   -h, --help      zeigt diese Hilfe
 #
+# Code-Graph (Graphify): Schritt 6b aktualisiert den Graphen, sofern vorhanden;
+# GRAPHIFY_SKIP=1 überspringt die Aktualisierung.
+#
 # Bei vorbefülltem wissen/ fragt der Start interaktiv nach einem neuen, leeren
 # Projekt. Ohne TTY oder Bestätigung wird nichts gelöscht (fail-safe).
 set -euo pipefail
@@ -53,7 +56,7 @@ warn()   { printf '  ! %s\n' "$*"; }
 fehler() { printf '  ✗ %s\n' "$*" >&2; }
 
 hilfe() {
-  sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 for arg in "$@"; do
@@ -288,6 +291,22 @@ fuehre_verify_aus() {
   bash "$verify" "$PROJEKT" || warn "verify.sh meldet Befunde — Start wird trotzdem fortgesetzt."
 }
 
+aktualisiere_code_graph() {
+  local werkzeug="$PROJEKT/tools/graphify_setup.sh"
+  local graph="$PROJEKT/graphify-out/graph.json"
+  # Der Graph ist optional: ohne Werkzeug/Graph passiert nichts, ein
+  # fehlgeschlagener Build ist eine Warnung und kein Startabbruch.
+  if [ "$DRY_RUN" -eq 1 ] || [ "${GRAPHIFY_SKIP:-0}" = "1" ] || [ -n "${PYTEST_CURRENT_TEST:-}" ]; then
+    return 0
+  fi
+  if [ ! -f "$werkzeug" ] || [ ! -f "$graph" ]; then
+    return 0
+  fi
+  info "→ Code-Graph aktualisieren (Graphify):"
+  bash "$werkzeug" "$PROJEKT" --update \
+    || warn "Code-Graph konnte nicht aktualisiert werden — Start wird trotzdem fortgesetzt."
+}
+
 port_belegt() {
   python3 - "$PORT" <<'PY'
 import socket
@@ -406,6 +425,9 @@ pruefe_projektstand
 
 echo "6) Setup-Prüfung"
 fuehre_verify_aus
+
+echo "6b) Code-Graph aktualisieren"
+aktualisiere_code_graph
 
 if [ "$MODUS" = "colab" ]; then
   echo "7) App starten"

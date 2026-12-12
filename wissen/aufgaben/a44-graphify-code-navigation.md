@@ -7,7 +7,7 @@ phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: Umsetzung P1–P7 (Graphify-Integration)"
+aktuell: "coder: Umsetzung P1/P2 (Setup + Skill), P3–P6 bereits grün"
 freigabe: true
 ---
 

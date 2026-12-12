@@ -297,3 +297,55 @@ def test_t11_ziel_gleich_quelle_wird_uebersprungen(tmp_path):
     assert not (root / "definitions" / "tools" / "tools").exists()
     assert not (root / "definitions" / "tools" / "tests" / "tests").exists()
     assert not (root / "definitions" / "app" / "app").exists()
+
+
+# --- T12/T13: Graphify-Skill-Snapshot (A44) -------------------------------
+
+SKILL_GRAPHIFY = DEFINITIONS / "skills" / "graphify"
+SPIEGEL_SKILL = DEFINITIONS.parent / ".opencode" / "skills" / "graphify"
+
+
+def test_t12_graphify_skill_wird_verteilt(installation):
+    """Der Skill-Snapshot liegt projektlokal unter ``.opencode/skills/graphify/``."""
+    skill = installation / ".opencode" / "skills" / "graphify"
+
+    assert (skill / "SKILL.md").is_file()
+    assert (skill / "references" / "query.md").is_file()
+    assert (skill / ".graphify_version").is_file()
+
+
+def test_t12b_zweiter_lauf_ueberschreibt_den_skill_nicht(ziel):
+    skill = ziel / ".opencode" / "skills" / "graphify" / "SKILL.md"
+    skill.write_text("# lokal verändert\n", encoding="utf-8")
+
+    ergebnis = _setup(ziel)
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert "übersprungen (vorhanden): .opencode/skills/graphify" in ergebnis.stdout
+    assert skill.read_text(encoding="utf-8") == "# lokal verändert\n"
+
+
+@pytest.mark.skipif(not SPIEGEL_SKILL.is_dir(), reason="Skill-Spiegel nur im Dev-Repo")
+def test_t13_skill_quelle_und_spiegel_sind_inhaltsgleich():
+    assert baum(SKILL_GRAPHIFY) == baum(SPIEGEL_SKILL), (
+        "definitions/skills/graphify/ und .opencode/skills/graphify/ laufen "
+        "auseinander — Snapshot in definitions/ pflegen, Spiegel per setup.sh erneuern"
+    )
+    # Keine Cache- oder Ignore-Artefakte im Snapshot.
+    assert not list(SKILL_GRAPHIFY.rglob("__pycache__"))
+    assert not list(SKILL_GRAPHIFY.rglob(".pytest_cache"))
+    assert not list(SKILL_GRAPHIFY.rglob(".gitignore"))
+
+
+def test_t13b_skill_frontmatter_ist_gueltig():
+    text = (SKILL_GRAPHIFY / "SKILL.md").read_text(encoding="utf-8")
+
+    assert text.startswith("---\n")
+    kopf = text.split("---", 2)[1]
+    felder = {
+        zeile.split(":", 1)[0].strip(): zeile.split(":", 1)[1].strip()
+        for zeile in kopf.splitlines()
+        if ":" in zeile
+    }
+    assert felder.get("name") == "graphify"
+    assert felder.get("description", "").strip('"').strip(), "description ist leer"
