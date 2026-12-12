@@ -2,8 +2,9 @@
 type: Task
 title: "A47: Aufgaben-Claim und Release"
 description: Aufgaben vorübergehend für eine Arbeitssession sperren (O_EXCL), Datei-Überschneidungen erkennen und Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen.
-task_status: geplant
+task_status: in Umsetzung
 phase: 4 Umsetzung
+aktuell: "coder: Umsetzung A47 (Claim/Release) im isolierten Worktree a47-claim"
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
@@ -57,3 +58,4 @@ Testdateien: `definitions/tools/tests/test_claim.py` (neu).
 # Ergebnisse
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A47 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
+- 2026-12-12 (PM): Freigabe liegt vor (Aufgabe und Welle W3 je `freigabe: true`). Start erfolgt isoliert in Git-Worktree `a47-claim` (Basis-Snapshot A45-P3/A46-P2/P3, 41 Session-Tests grün), weil eine parallele Session gleichzeitig an A45/A46/A52 in denselben Dateien arbeitet (Entscheidung der Projektleitung: Worktree). A45-Nachprüfung durch `reviewer` inzwischen BESTANDEN.
