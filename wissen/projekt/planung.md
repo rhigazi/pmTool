@@ -1,7 +1,7 @@
 ---
 type: Plan
 title: TDD-Aufgabenplan OKF-Projekt-Manager (SPA) — MVP
-description: Ergebnis der Planungsphase (planner): 17 Aufgaben A1–A17 mit Testfällen, Akzeptanzkriterien, Abhängigkeiten, Parallelisierung und PM-Entscheidungen zu den Risiken.
+description: "Ergebnis der Planungsphase (planner): 17 Aufgaben A1–A17 mit Testfällen, Akzeptanzkriterien, Abhängigkeiten, Parallelisierung und PM-Entscheidungen zu den Risiken."
 tags: [planung, aufgaben, tdd, mvp]
 generated: { by: opencode/mimo-v2.6-pro, at: 2026-11-14T00:00:00Z }
 status: freigegeben

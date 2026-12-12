@@ -7,7 +7,7 @@ phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "PM: QMD-Installation und End-to-End-Validierung läuft"
+aktuell: "PM: End-to-End-Validierung der Suche läuft"
 ---
 
 # Ziel
@@ -39,7 +39,7 @@ Freigabe: Die direkte Arbeitsanweisung der Projektleitung (2026-12-12, „die In
 
 - Vorgabe der Projektleitung: weniger Token, präzisere Ziele für die KI durch Wissenssuche statt Volltext-Lesen des Bundles.
 - QMD: <https://github.com/tobi/qmd> (`@tobilu/qmd`, Node >= 22). Konfiguration `.qmd/index.yml` wird von `tools/qmd_wissen.py` generiert und ist gitignored.
-- Aktueller Stand: Wrapper/Setup/Skill/Tests vorhanden (13 Tests grün), QMD-CLI in der Umgebung noch nicht installiert, `.qmd/index.yml` vorhanden, kein Index.
+- Aktueller Stand: Wrapper/Setup/Skill/Tests vorhanden (13 Tests grün); QMD-CLI `/tools/node/bin/qmd` (Node v22) installiert, `.qmd/index.yml` und `.qmd/index.sqlite` aus `wissen/` gebaut (65 Dateien, Embeddings werden nachgezogen). `suche` und `hole` liefern Treffer gegen den echten Index.
 - Skill `qmd-wissenssuche`: Erst suchen (`suche` exakt, `frage` konzeptionell mit `intent:`/`lex:`/`vec:`/`hyde:`), dann nur Treffer mit `hole`/`mehr` lesen; Fallback `rg -n`.
 
 # Betroffene Dateien
@@ -49,3 +49,7 @@ Freigabe: Die direkte Arbeitsanweisung der Projektleitung (2026-12-12, „die In
 # Ergebnisse
 
 - 2026-12-12 (PM): Aufgabe angenommen (A43) und angelegt; Umsetzung/Validierung läuft.
+- 2026-12-12 (PM): QMD installiert (`/tools/node/bin/qmd`), Index über `wissen/` gebaut (63→65 Dokumente), `.qmd/index.yml` erzeugt. 8 Wissensdateien mit ungültigem YAML-Frontmatter repariert (waren aus QMDs gefilterter Suche ausgeschlossen). README + `docs/colab-start.md` dokumentiert (documenter).
+- 2026-12-12 (coder, `opencode/subq-savant-1.4-free` nach Modellwechsel): `finde_projekt` fällt bei explizitem `--projekt` nicht mehr auf `cwd` zurück; `qmd_setup.sh` warnt und legt nichts an, wenn `wissen/index.md` fehlt. 2 neue Tests → **15/15 QMD-Tests grün**, Spiegel byte-identisch. Vorheriger coder-Lauf auf Wunsch der Projektleitung unterbrochen und neu gestartet.
+- 2026-12-12 (PM): QMD-CLI in der Umgebung gefunden (`/tools/node/bin/qmd`, Node v22.23.5), projektlokale Konfiguration und Index gebaut (`qmd update`: 65 Dateien). End-to-End geprüft: `suche "Wellen Freigabe"` liefert u. a. `wissen/aufgaben/a29-wellen-abarbeiten.md`; `hole "#565366" --von 15 --zeilen 15` zeigt die Freigabe-Regeln. Embeddings werden per `aktualisieren` nachgezogen (50 Hashes offen; Embed-Prozess lief noch).
+- 2026-12-12 (PM): Tests `test_qmd_wissen.py` + `test_verteilung.py` grün (26 passed, inkl. Drift-Prüfung Quelle/Spiegel und `verify.sh` auf dem Dev-Repo). Verteilung/Verify-Suite (`test_setup_verteilung.py`, `test_verify_fallback.py`) läuft.
