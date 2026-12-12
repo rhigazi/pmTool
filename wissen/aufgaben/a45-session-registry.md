@@ -2,13 +2,14 @@
 type: Task
 title: "A45: Session-Registry und Heartbeat"
 description: Gemeinsame Registry aller Arbeitssessions (Identität, Heartbeat, Unter-Agenten, Session-Log) als Grundlage für Sperren, Abgleich und den Session-Reiter.
-task_status: geplant
+task_status: in Umsetzung
 phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
+aktuell: "coder: Nachbesserung Review-Befunde W1/W2 (+K1/K2)"
 freigabe: true
 ---
 
