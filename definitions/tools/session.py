@@ -339,6 +339,11 @@ def cmd_start(args) -> int:
     # Idempotent: nur Heartbeat/Status auffrischen, alles andere bleibt.
     eintrag["heartbeat"] = _zeitstempel(zeit)
     eintrag["status"] = STATUS_AKTIV
+    # A49-H7: Eine neu gestartete Instanz erbt keine Lösch-Markierung – sonst
+    # würde der Abgleich sie ohne die Bestätigung der Projektleitung entfernen.
+    eintrag["markiert_loeschen"] = False
+    eintrag.pop("markiert_loeschen_zeit", None)
+    eintrag.pop("markiert_loeschen_herkunft", None)
 
     schreibe_registry(eintrag)
     if neu:

@@ -164,12 +164,22 @@ def _gib_sperre_frei(pfad: Path, session_id: str, zeit: datetime) -> bool:
     return True
 
 
+def _ist_markiert(eintrag: dict) -> bool:
+    """Menschen-Markierung aus A49: echtes ``true`` (oder ``{wert: true}``)."""
+    wert = eintrag.get("markiert_loeschen")
+    if isinstance(wert, dict):
+        wert = wert.get("wert")
+    return wert is True
+
+
 def _raeume_tote_sessions_auf(probe, jetzt: datetime) -> tuple[int, int]:
     """Räumt alle toten Sessions auf und liefert ``(Sessions, Sperren)``.
 
     Reihenfolge je Session: als ``verwaist`` markieren → alle Sperren des
     Halters freigeben → Registry-Datei entfernen. Bricht ein Lauf mittendrin
     ab, findet der nächste Lauf den Rest vor und loggt nichts doppelt.
+    Eine von der Projektleitung bestätigte Lösch-Markierung (A49) überstimmt
+    die Lebendigkeitsprüfung; die Entfernung wird eigens geloggt.
     """
     verzeichnis = session.sessions_verzeichnis()
     if not verzeichnis.is_dir():
@@ -180,7 +190,10 @@ def _raeume_tote_sessions_auf(probe, jetzt: datetime) -> tuple[int, int]:
     for pfad in sorted(verzeichnis.glob(f"s*{session.REGISTRY_ENDUNG}")):
         session_id = pfad.stem.removeprefix("s")
         eintrag = session.lade_registry(session_id)
-        if not eintrag or ist_lebendig(eintrag, probe, jetzt):
+        if not eintrag:
+            continue
+        markiert = _ist_markiert(eintrag)
+        if ist_lebendig(eintrag, probe, jetzt) and not markiert:
             continue
 
         eintrag = dict(eintrag)
@@ -190,6 +203,11 @@ def _raeume_tote_sessions_auf(probe, jetzt: datetime) -> tuple[int, int]:
             if _gib_sperre_frei(sperre, session_id, jetzt):
                 freigegeben += 1
         pfad.unlink(missing_ok=True)
+        if markiert:
+            session.log_zeile(
+                f"Aufräumen: markierte Session s{session_id} entfernt (Herkunft mensch)",
+                zeit=jetzt,
+            )
         tote += 1
     return tote, freigegeben
 

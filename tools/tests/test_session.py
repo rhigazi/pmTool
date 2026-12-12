@@ -177,6 +177,26 @@ def test_idempotenter_start(bundle, tmp_path, monkeypatch):
     assert len(list((bundle / "sessions").glob("s*.json"))) == 1
 
 
+# --- A49-H7: start erbt keine Lösch-Markierung ------------------------------
+
+
+def test_start_setzt_loesch_markierung_zurueck(bundle, tmp_path):
+    """Eine neu gestartete Instanz übernimmt keine Markierung (A49-H7)."""
+    assert _start(tmp_path) == session.EXIT_OK
+    daten = _lies(bundle)
+    daten["markiert_loeschen"] = True
+    daten["markiert_loeschen_zeit"] = "2026-12-12T09:00:00+00:00"
+    daten["markiert_loeschen_herkunft"] = "mensch"
+    _registry(bundle).write_text(json.dumps(daten), encoding="utf-8")
+
+    assert _start(tmp_path) == session.EXIT_OK
+
+    danach = _lies(bundle)
+    assert danach["markiert_loeschen"] is False
+    assert "markiert_loeschen_zeit" not in danach
+    assert "markiert_loeschen_herkunft" not in danach
+
+
 # --- T6: kaputte Registry ---------------------------------------------------
 
 

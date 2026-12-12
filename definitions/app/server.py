@@ -22,6 +22,7 @@ import neu_aufgabe
 import neu_welle
 import okf_bundle
 import overview
+import sessions_api
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -111,6 +112,23 @@ def create_app(bundle_root: str | os.PathLike[str]) -> Flask:
         _ohne_pfadfeld(daten)
         return jsonify(path=neu_welle.anlegen(daten))
 
+    @app.get("/api/sessions")
+    def api_sessions():
+        """Lese-API der Session-Registry (A49): Status, Sperren, Markierung."""
+        return jsonify(sessions_api.liste())
+
+    @app.post("/api/session/loeschen-markieren")
+    def api_session_loeschen_markieren():
+        """Menschen-Kanal: Lösch-Markierung setzen/entfernen (``{id, ...}``)."""
+        daten = _json_nutzdaten()
+        return jsonify(
+            sessions_api.markiere(
+                daten.get("id"),
+                entfernen=daten.get("entfernen", False),
+                bestaetigen=daten.get("bestaetigen", False),
+            )
+        )
+
     @app.post("/api/freigabe")
     def api_freigabe():
         """Menschen-Kanal: Freigabe setzen/entziehen (``{path, wert}``)."""
@@ -157,11 +175,20 @@ def _json_nutzdaten() -> dict:
 
 
 def _pflicht_pfad(daten: dict) -> str:
-    """Bundle-relativer ``path`` aus dem Body; fehlt er, ist die Eingabe ungültig."""
+    """Bundle-relativer ``path`` aus dem Body; fehlt er, ist die Eingabe ungültig.
+
+    Der Laufzeitbereich der Sessions (A45) ist über die Datei-API nie
+    schreibbar: ``markiert_loeschen`` ist ein Menschen-Kanal (A49).
+    """
     pfad = daten.get("path")
     if not isinstance(pfad, str) or not pfad.strip():
         raise okf_bundle.EingabeFehler("Feld path fehlt")
-    return pfad.strip()
+    pfad = pfad.strip()
+    # Vollständig dekodiert und aufgelöst prüfen: ``sessions%252F…`` oder ein
+    # Symlink-Alias dürfen die Sessions-Schranke nicht umgehen (A49-W1).
+    if sessions_api.ist_registry_pfad(pfad):
+        raise meta.RechteFehler(sessions_api.MELDUNG_REGISTRY)
+    return pfad
 
 
 def _ohne_pfadfeld(daten: dict) -> None:
