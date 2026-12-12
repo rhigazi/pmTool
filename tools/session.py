@@ -11,6 +11,7 @@ Aufruf:
     python3 session.py heartbeat [--session ID]
     python3 session.py ende [--session ID]
     python3 session.py status [--session ID]
+    python3 session.py unter ELTERN-ID [--session KIND-ID] [--rolle ROLLE]
 
 Identität: ``OPENCODE_SESSION_ID`` (Override ``--session``), Rolle ``--rolle``
 (Default ``PM``), Arbeitsverzeichnis ``--verzeichnis`` (Default CWD).
@@ -53,6 +54,7 @@ REGISTRY_FELDER = (
 )
 
 STANDARD_ROLLE = "PM"
+STANDARD_UNTER_ROLLE = "unter"
 STATUS_AKTIV = "aktiv"
 STATUS_BEENDET = "beendet"
 
@@ -333,6 +335,43 @@ def cmd_ende(args) -> int:
     return EXIT_OK
 
 
+def cmd_unter(args) -> int:
+    """Trägt einen Unter-Agenten idempotent in ``unter_agenten`` der Eltern ein.
+
+    Der Unter-Agent bekommt keine eigene Registry-Datei. Existiert seine ``id``
+    bereits im Eintrag, bleibt alles unverändert (insbesondere ``seit``); nur
+    ein neuer Unter-Agent wird angehängt und geloggt.
+    """
+    eltern_id, eltern = _lade_registrierten_eintrag(args.eltern)
+    kind_id = _pruefe_session_id(ermittle_session_id(args.session))
+    if kind_id == eltern_id:
+        raise EingabeFehler(
+            f"Unter-Agent s{kind_id} kann nicht seine eigene Eltern-Session sein."
+        )
+    rolle = (args.rolle or STANDARD_UNTER_ROLLE).strip() or STANDARD_UNTER_ROLLE
+    zeit = jetzt()
+
+    unter_agenten = eltern.get("unter_agenten")
+    if not isinstance(unter_agenten, list):
+        unter_agenten = []
+    vorhanden = any(
+        isinstance(eintrag, dict) and eintrag.get("id") == kind_id
+        for eintrag in unter_agenten
+    )
+    if not vorhanden:
+        unter_agenten = [
+            *unter_agenten,
+            {"id": kind_id, "rolle": rolle, "seit": _zeitstempel(zeit)},
+        ]
+        eltern = dict(eltern)
+        eltern["unter_agenten"] = unter_agenten
+        schreibe_registry(eltern)
+        log_zeile(f"Unter-Agent: {kind_id} ({rolle}) unter {eltern_id}", zeit=zeit)
+
+    print(f"Unter-Agent s{kind_id} ({rolle}) bei s{eltern_id} eingetragen.")
+    return EXIT_OK
+
+
 def cmd_status(args) -> int:
     verzeichnis = sessions_verzeichnis()
     if args.session:
@@ -398,6 +437,18 @@ def erstelle_parser() -> argparse.ArgumentParser:
     p_status = befehle.add_parser("status", help="Registry-Status anzeigen")
     p_status.add_argument("--session", help="Nur diese Session anzeigen")
     p_status.set_defaults(func=cmd_status)
+
+    p_unter = befehle.add_parser(
+        "unter", help="Unter-Agenten in die Eltern-Registry eintragen"
+    )
+    p_unter.add_argument("eltern", help="Session-ID der Eltern-Session")
+    p_unter.add_argument(
+        "--session", help="Session-ID des Unter-Agenten (Default: OPENCODE_SESSION_ID)"
+    )
+    p_unter.add_argument(
+        "--rolle", default=STANDARD_UNTER_ROLLE, help="Rolle (Default: unter)"
+    )
+    p_unter.set_defaults(func=cmd_unter)
 
     return parser
 

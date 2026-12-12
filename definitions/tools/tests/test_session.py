@@ -1,4 +1,4 @@
-"""Tests für das Session-CLI ``session.py`` (A45-P1/P2: Registry, Heartbeat, Ende).
+"""Tests für das Session-CLI ``session.py`` (A45-P1–P3: Registry, Heartbeat, Ende, Unter-Agenten).
 
 Alle Tests arbeiten ausschließlich auf ``tmp_path``-Bundles; ``wissen/sessions/``
 des echten Bundles wird nie beschrieben. Zeit, Prozess-Startzeit und Boot-ID
@@ -367,7 +367,7 @@ def test_ende_idempotent(bundle, tmp_path, monkeypatch):
     assert _logzeilen(bundle) == zeilen
 
 
-# --- A45-P3: Review-Nachbesserungen (W1, W2, K1, K2, K3) -------------------
+# --- A45-P1/P2: Review-Nachbesserungen (W1, W2, K1, K2, K3) -----------------
 
 
 def test_status_ueberlebt_nicht_utf8_datei(bundle, tmp_path, capsys):
@@ -450,3 +450,91 @@ def test_idempotenter_start_ergaenzt_fehlende_felder(bundle, tmp_path):
     assert daten["rolle"] == "tester"
     assert daten["status"] == "aktiv"
 
+
+# --- A45-P3: unter trägt Unter-Agenten als Kinder der Arbeitssession ein ---
+
+
+def _unter(eltern, kind, rolle="coder"):
+    return session.main(["unter", eltern, "--session", kind, "--rolle", rolle])
+
+
+def test_unter_traegt_in_eltern_ein(bundle, tmp_path, monkeypatch):
+    """unter schreibt in die Eltern-Datei und legt keine Kind-Datei an."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    _zeitfolge(monkeypatch, frueh, frueh)
+    assert _start(tmp_path) == session.EXIT_OK
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    daten = _lies(bundle)
+    assert daten["unter_agenten"] == [
+        {"id": "kind1", "rolle": "coder", "seit": frueh.isoformat()}
+    ]
+    assert not _registry(bundle, "kind1").exists()
+    assert len(list((bundle / "sessions").glob("s*.json"))) == 1
+
+
+def test_unter_idempotent(bundle, tmp_path, monkeypatch):
+    """Ein zweiter Aufruf erzeugt keinen zweiten Eintrag; seit bleibt erhalten."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    spaeter = frueh + timedelta(minutes=5)
+    _zeitfolge(monkeypatch, frueh, frueh, spaeter)
+    assert _start(tmp_path) == session.EXIT_OK
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    eintraege = _lies(bundle)["unter_agenten"]
+    assert len(eintraege) == 1
+    assert eintraege[0]["seit"] == frueh.isoformat()
+
+
+def test_unter_ohne_eltern(bundle, capsys):
+    """Ohne registrierte Eltern-Session: Exit 2 und keine Datei."""
+    assert _unter("fehlt", "kind1") == session.EXIT_EINGABE
+
+    assert "nicht registriert" in capsys.readouterr().err
+    assert not (bundle / "sessions").exists()
+
+
+def test_unter_lehnt_selbst_kind_ab(bundle, tmp_path, capsys):
+    """Ein Unter-Agent kann nicht seine eigene Eltern-Session sein."""
+    assert _start(tmp_path) == session.EXIT_OK
+    vorher = _registry(bundle).read_bytes()
+
+    assert _unter("abc", "abc") == session.EXIT_EINGABE
+
+    assert "eigene Eltern-Session" in capsys.readouterr().err
+    assert _registry(bundle).read_bytes() == vorher
+
+
+def test_unter_loggt_neuen_eintrag(bundle, tmp_path, monkeypatch):
+    """Ein neuer Unter-Agent erzeugt genau eine Log-Zeile."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    _zeitfolge(monkeypatch, frueh, frueh)
+    assert _start(tmp_path) == session.EXIT_OK
+    zeilen_vorher = _logzeilen(bundle)
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    zeilen_nachher = _logzeilen(bundle)
+    assert len(zeilen_nachher) == len(zeilen_vorher) + 1
+    neu = zeilen_nachher[-1]
+    assert "Unter-Agent" in neu
+    assert "kind1" in neu
+    assert "coder" in neu
+    assert "abc" in neu
+
+
+def test_unter_loggt_idempotent_nicht_erneut(bundle, tmp_path, monkeypatch):
+    """Der zweite Aufruf für denselben Unter-Agenten loggt nicht erneut."""
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    spaeter = frueh + timedelta(minutes=5)
+    _zeitfolge(monkeypatch, frueh, frueh, spaeter)
+    assert _start(tmp_path) == session.EXIT_OK
+    assert _unter("abc", "kind1") == session.EXIT_OK
+    nach_erstem = _logdatei(bundle).read_bytes()
+
+    assert _unter("abc", "kind1") == session.EXIT_OK
+
+    assert _logdatei(bundle).read_bytes() == nach_erstem
