@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: Session-Kommunikation & Koordination mehrerer Sessions (Konzept) + Aufgaben A45–A51 in Welle 3
+
+**Entscheidung:** Für bis zu **zehn parallele Arbeitssessions im selben Colab-Container/Rechner-Verzeichnis** baut das PM-Tool eine dateibasierte Koordination (Konzept mit der Projektleitung abgestimmt): (1) gemeinsame Registry `wissen/sessions/` mit Identität, Heartbeat und Unter-Agenten als Kinder der Arbeitssession, Historie im getrackten `log.md`; (2) Lebendigkeit über **PID + Prozess-Startzeit + Container-Boot-ID**, Heartbeat nur als weiches Signal – Start-Abgleich, Abgleich vor jedem Claim und periodisch, damit keine Sperre einer nicht mehr existierenden Session stehen bleibt; (3) Aufgaben-Sperren per `O_EXCL` mit Lease, Datei-Überschneidungsprüfung und **Halter = Arbeitssession** (Unter-Agenten werden verliehen, nie Halter); (4) Postfach und strukturierte Übergabe zwischen Sessions; (5) App-Reiter „Sessions" mit **Lösch-Markierung als Menschen-Kanal** (bei noch lebender Session Warnung + Bestätigung); (6) gestufte Durchsetzung: verbindliche Regeln + API-Prüfung, harte Barriere erst in der Ausbaustufe. Die sieben Aufgaben **A45–A51** sind in **Welle 3** angelegt (`freigabe` ausstehend, Menschen-Recht); Planung durch den `planner` folgt.
+
+**Begründung:** Ausdrückliche Vorgaben der Projektleitung (2026-12-12): bis zu 10 Sessions im selben Container; nach jedem Start muss der reale Session-Bestand ermittelt werden; das System darf Dateien auf keinen Fall gesperrt halten, wenn die Sessions nicht mehr existieren; aktuelle Sessions müssen im PM-System in einem eigenen Reiter sichtbar sein und löschbar markiert werden können; die Sperre muss auch für Unter-Agenten abgedeckt sein. Gleiches Dateisystem erlaubt echte atomare Datei-Sperren (`O_EXCL`) statt verteilter Protokolle.
+
+**Auswirkung:** Neue Aufgaben A45–A51 (Welle 3) und Feature [Session-Kommunikation & Koordination](/features/session-kommunikation.md). Laufzeitdateien (Registry, Sperren, Postfach) sind JSON/Lock und gitignored, damit der OKF-Bundle-Scan unverändert bleibt; `wissen/sessions/log.md` ist getrackt. Die bekannte R8-Grenze (kein Locking im MVP) wird damit für parallele Sessions geschlossen. Revidierbar, insbesondere ob A51 (Datei-Locks/harte Durchsetzung) umgesetzt wird.
+
 ## 2026-12-12: Agenten-Modelle auf SubQ Savant 1.4 Free umgestellt
 
 **Entscheidung:** Auf Anweisung der Projektleitung laufen **alle Agenten** auf `opencode/subq-savant-1.4-free`: der Hauptagent/Projektmanager und die Subagenten planner, coder, reviewer, tester, documenter. Umgesetzt in `opencode.jsonc` (`model`) und je Agent-Datei im Frontmatter (`definitions/agents/*.md` als Quelle, `.opencode/agents/*.md` als installierte Kopie).

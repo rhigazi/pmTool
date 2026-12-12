@@ -1,0 +1,57 @@
+---
+type: Task
+title: "A45: Session-Registry und Heartbeat"
+description: Gemeinsame Registry aller Arbeitssessions (Identität, Heartbeat, Unter-Agenten, Session-Log) als Grundlage für Sperren, Abgleich und den Session-Reiter.
+task_status: offen
+phase: 2 Planung
+priority: hoch
+assigned_to: coder
+feature: /features/session-kommunikation.md
+welle: wellen/w3.md
+owner: ai
+---
+
+# Ziel
+
+Bis zu zehn Arbeitssessions können gleichzeitig im **selben** Colab-Container bzw. Rechner-Verzeichnis laufen. Damit sie sich nicht in die Quere kommen, braucht es zuerst eine belastbare gemeinsame Identität: Wer läuft, wo, seit wann, und lebt er noch?
+
+A45 legt dafür die Registry `wissen/sessions/` und das CLI `definitions/tools/session.py` mit `start`, `heartbeat`, `ende` und `status` an. Eine **Arbeitssession** (Top-Level, z. B. der Projektmanager) ist der Registry-Eintrag; **Unter-Agenten** (coder, reviewer, tester, documenter, planner) werden als Kinder der Arbeitssession geführt – nicht als eigene Einträge, denn sie haben keinen eigenen OS-Prozess und ihre Zahl ist beliebig. Laufzeitdateien sind **JSON/Lock, keine `.md`**, damit der OKF-Bundle-Scan (`okf_bundle.scan()`) unverändert bleibt; die Historie steht im getrackten `wissen/sessions/log.md` (Basename `log.md` ist vom Scan ausgenommen).
+
+# Akzeptanzkriterien
+
+- **AK-1 (Identität):** `session.py start` liest die Session-ID aus `OPENCODE_SESSION_ID` (Override `--session`), die Rolle aus `--rolle` (Default `PM`) und das Arbeitsverzeichnis aus `--verzeichnis` (Default: CWD). Fehlt eine Session-ID, endet der Befehl mit Exit 2 und schreibt nichts.
+- **AK-2 (Registry-Datei):** Je Arbeitssession entsteht `wissen/sessions/s<id>.json` mit `id`, `rolle`, `verzeichnis`, `pid`, `prozess_start`, `boot_id`, `gestartet`, `heartbeat`, `unter_agenten`, `sperren`, `status`, `markiert_loeschen`. Schreiben atomar (tmp-Datei + `os.replace`); Lesen tolerant.
+- **AK-3 (Idempotenz):** Ein zweiter `start` für dieselbe Session legt nichts doppelt an, behält `gestartet` und bestehende Felder und aktualisiert nur `heartbeat`/`status`. `heartbeat` ändert ausschließlich `heartbeat` (und `status: aktiv`), nie `sperren` oder `unter_agenten`. `ende` setzt `status: beendet` und schreibt eine Log-Zeile.
+- **AK-4 (Unter-Agenten):** `session.py unter <root-id> --session <kind-id> --rolle coder` trägt den Unter-Agenten in `unter_agenten` der **Eltern**-Datei ein (`id`, `rolle`, `seit`) und legt **keine** eigene Registry-Datei an. Der Eintrag ist idempotent.
+- **AK-5 (Session-Log):** `wissen/sessions/log.md` ist append-only und getrackt: Start, Ende, Unter-Agent, Lösch-Markierung, Sperren-Freigabe. Heartbeats werden **nicht** geloggt (Rauschen).
+- **AK-6 (OKF-Isolation):** Registry- und Sperrdateien sind keine `.md`; ein Test belegt `okf_bundle.scan()` vor/nach der Registrierung unverändert. `.gitignore` ignoriert die Laufzeitdateien (`wissen/sessions/*.json`, `wissen/sessions/**/*.lock`, Postfach), `wissen/sessions/log.md` bleibt getrackt.
+- **AK-7 (Robustheit):** Eine fehlende oder kaputte JSON-Datei führt zu keinem Absturz und zu keiner Sperrwirkung; `status` meldet sie als fehlerhaften Eintrag.
+- **AK-8 (Abschluss):** Tests grün, Root-Suite grün, Spiegel `tools/session.py` + `tools/tests/test_session.py` erzeugt (Single Source `definitions/`), Stand committed und gepusht.
+
+# Testfälle (TDD)
+
+Testdateien: `definitions/tools/tests/test_session.py` (neu).
+
+- **T1 (start):** In einem tmp-Bundle legt `start` `s<id>.json` mit allen Feldern an; Datei endet **nicht** auf `.md`; PID/Startzeit/Boot-ID sind gesetzt.
+- **T2 (Idempotenz):** Zweiter `start` verändert `gestartet` nicht, aktualisiert `heartbeat`.
+- **T3 (heartbeat/ende):** `heartbeat` erhält `sperren` und `unter_agenten` byte-gleich; `ende` setzt `beendet` und loggt.
+- **T4 (fehlende ID):** Ohne `OPENCODE_SESSION_ID` und ohne `--session` → Exit 2, keine Datei.
+- **T5 (unter):** `unter` schreibt in die Eltern-Datei, erzeugt keine Kind-Datei; zweiter Aufruf ändert nichts doppelt.
+- **T6 (kaputt):** Ungültiges JSON wird von `status` als Fehler gemeldet, Exit bleibt definiert, keine Sperre entsteht.
+- **T7 (Scan-Isolation):** `okf_bundle.scan()` liefert vor und nach `start` dieselbe Liste.
+- **T8 (gitignore):** `git check-ignore` ignoriert `s<id>.json`, nicht `log.md`.
+- **T9 (Log):** Log-Zeilen werden angehängt, bestehende Zeilen bleiben unverändert.
+
+# Betroffene Dateien
+
+`definitions/tools/session.py` (neu), `definitions/tools/tests/test_session.py` (neu), Spiegel `tools/session.py` + `tools/tests/test_session.py`, `.gitignore`, `wissen/sessions/log.md` (neu, getrackt).
+
+# Kontext
+
+- Entscheidungen der Projektleitung (2026-12-12): bis zu **10 Sessions** im **selben** Container/Verzeichnis → Datei-basierte Koordination ist möglich; Sessions müssen im PM-System sichtbar sein; nie dürfen Sperren von nicht mehr existierenden Sessions stehen bleiben.
+- Design-Konzept siehe [Entscheidungslog](/entscheidungen/log.md) 2026-12-12 und [Feature Session-Kommunikation](/features/session-kommunikation.md).
+- Abgrenzung: A45 liefert nur Identität/Registry/Heartbeat. Lebendigkeitsprüfung und Aufräumen = A46, Sperren = A47, Postfach = A48, App-Reiter = A49, Durchsetzung/Regeln = A50.
+
+# Ergebnisse
+
+- 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A45 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).

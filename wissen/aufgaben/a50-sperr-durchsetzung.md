@@ -1,0 +1,51 @@
+---
+type: Task
+title: "A50: Sperr-Durchsetzung und Session-Regeln"
+description: Sperren in der Schreib-API durchsetzen (nur für Session-Aufrufer) und die verbindlichen Regeln für Claim, Postfach, Abgleich und Release in AGENTS.md verankern.
+task_status: offen
+phase: 2 Planung
+priority: hoch
+assigned_to: coder
+feature: /features/session-kommunikation.md
+welle: wellen/w3.md
+owner: ai
+---
+
+# Ziel
+
+Sperren nützen nur, wenn sie befolgt werden. A50 verbindet die Werkzeuge aus A45–A49 mit dem Alltag: Die Schreib-API prüft Sperren, `start.sh` räumt beim Start auf, und beide `AGENTS.md` enthalten dieselbe verbindliche Regel „claimen → arbeiten → freigeben, Postfach bei jedem Rundenwechsel lesen, fremde Sperren nie brechen".
+
+# Akzeptanzkriterien
+
+- **AK-1 (API-Durchsetzung):** Die Schreib-Endpunkte (`/api/task`, `/api/nachtrag`, `/api/meta`, `/api/welle`) prüfen die Sperre **nur für Anfragen mit Session-Kopf** `X-Session-Id`: Aufgabe frei oder vom Aufrufer gehalten → erlaubt; von einer anderen Session gehalten → **409** mit Halter und Dateien. Anfragen **ohne** Kopf (menschliche App) bleiben erlaubt, die UI zeigt bei gesperrten Aufgaben aber eine Sperr-Warnung mit Halter.
+- **AK-2 (Regeln, byte-identisch):** `AGENTS.md` und `definitions/AGENTS.md` enthalten denselben Abschnitt „Session-Koordination": Start-Abgleich, Claim vor jeder Beauftragung, Halter = Arbeitssession (Unter-Agenten verliehen), Postfach bei jedem Rundenwechsel, Release nach Abschluss, fremde Sperren nie brechen (nur Abgleich/Menschen-Kanal), Reiter „Sessions".
+- **AK-3 (Start):** `start.sh` ruft beim Start den Abgleich auf (best effort, mit `--dry-run`-/`PYTEST_CURRENT_TEST`-Schutz), damit nach einem Neustart zuerst der reale Session-Bestand ermittelt wird.
+- **AK-4 (Doku):** README (bzw. `definitions/README.md`) beschreibt Sperr-Semantik, Lease, Menschen-Kanal und das Postfach.
+- **AK-5 (Tests):** Regel-Dateien byte-identisch; `start.sh`-Test (Abgleich wird aufgerufen/übersprungen); API-Tests für 409, Freigabe durch eigenen Halter und Menschen-Ausnahme.
+- **AK-6 (Abschluss):** Root-Suite grün, Spiegel erzeugt, Stand committed und gepusht.
+
+# Testfälle (TDD)
+
+Testdateien: `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definitions/app/tests/test_agents_regel_session.py` (neu), `definitions/app/tests/test_start_skript.py` (erweitern).
+
+- **T1:** POST `/api/meta` mit `X-Session-Id` einer fremden Halterin → 409, Meldung mit Halter, Datei unverändert.
+- **T2:** Gleiche Anfrage von der Halterin → 200.
+- **T3:** Ohne Session-Kopf (Mensch) → 200 (kein 409).
+- **T4:** Aufgabe ohne Sperre → 200 mit Session-Kopf.
+- **T5:** Beide `AGENTS.md` enthalten den Abschnitt und sind sha256-gleich.
+- **T6:** `start.sh` ruft `session.py aufraeumen` auf; `--dry-run`/`PYTEST_CURRENT_TEST` → nicht.
+- **T7:** UI zeigt bei gesperrter Aufgabe einen Warnhinweis (DOM-Test).
+
+# Betroffene Dateien
+
+`definitions/app/server.py`, `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definitions/app/tests/test_agents_regel_session.py` (neu), `definitions/app/tests/test_start_skript.py`, `definitions/AGENTS.md`, `AGENTS.md`, `start.sh`, `README.md`, `definitions/README.md`, ggf. `definitions/app/static/js/detail.js`.
+
+# Kontext
+
+- Design-Konzept siehe [Entscheidungslog](/entscheidungen/log.md) 2026-12-12 und [Feature Session-Kommunikation](/features/session-kommunikation.md).
+- Abhängigkeiten: [A47](/aufgaben/a47-aufgaben-claim.md) (Sperren), [A48](/aufgaben/a48-session-postfach.md) (Postfach), [A49](/aufgaben/a49-sessions-reiter.md) (Sichtbarkeit).
+- Bewusste Grenze: Direkte Datei-Edits von Subagenten können nicht hart abgefangen werden – die Regel ist verbindlich, die API-Prüfung ist die zweite Barriere. Harte Durchsetzung ist [A51](/aufgaben/a51-datei-locks.md).
+
+# Ergebnisse
+
+- 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A50 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).

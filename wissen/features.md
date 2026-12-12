@@ -18,6 +18,12 @@ tags: [features, steuerung]
 
 # Offene Features
 
+* [Wissenssuche (QMD)](features/wissenssuche-qmd.md) — gezielte Suche in `wissen/` statt Volltext-Lesen: Wrapper `tools/qmd_wissen.py`, Setup `tools/qmd_setup.sh`, Skill `qmd-wissenssuche`, `rg`-Fallback · **in Umsetzung (End-to-End-Validierung läuft)** · Priorität **hoch**
+  * Aufgabe: [A43](aufgaben/a43-qmd-wissenssuche-integration.md) (Integration abschließen: QMD einrichten, Index/Embeddings, Validierung, Doku, Push)
+
+* [Session-Kommunikation & Koordination](features/session-kommunikation.md) — bis zu 10 parallele Sessions im selben Container: gemeinsame Registry, Lebendigkeits-Abgleich, Aufgaben-/Datei-Sperren, Postfach, Übergabe, App-Reiter mit Lösch-Markierung · **offen (Welle 3, wartet auf Freigabe)** · Priorität **hoch**
+  * Aufgaben: [A45](aufgaben/a45-session-registry.md) (Registry/Heartbeat), [A46](aufgaben/a46-session-abgleich.md) (Lebendigkeit/Start-Abgleich), [A47](aufgaben/a47-aufgaben-claim.md) (Claim/Release), [A48](aufgaben/a48-session-postfach.md) (Postfach/Übergabe), [A49](aufgaben/a49-sessions-reiter.md) (App-Reiter), [A50](aufgaben/a50-sperr-durchsetzung.md) (Durchsetzung/Regeln), [A51](aufgaben/a51-datei-locks.md) (Datei-Locks, Ausbaustufe)
+
 * [OKF Projekt-Manager (SPA)](features/okf-projekt-manager-spa.md) — Tracker auf das OKF-Bundle: Status/owner anzeigen, Nachträge, Aufgaben und Wellen anlegen, Colab-Start · **umgesetzt — MVP abnahmefähig (Abnahme durch Projektleitung ausstehend)** · Priorität **hoch**
   * **Meilenstein 2026-11-14: MVP-Abnahme vorbereitet (A17 bestanden)** — alle Aufgaben A1–A20 abgeschlossen; Abnahmelauf: 23/23 API-E2E, 761 passed (damals), `verify.sh` Exit 0, Moli 0 Konsolenfehler, Hash-Nachweis. **Teststand 2026-11-15:** Zählumfang „Gesamtsuite" = App-Suite + `tools/tests` (`definitions/tools/tests` separat) — **Basis `07ad675` = 1011** (App 942 + tools 69). Zeitstände: A17 761, A16-Iterationen 772, A24 862, A23 **864**, A25 **936**; Arbeitsbaum **App-Suite 1039** (Stand A27), **Root-Suite 1118** (Stand A26) — laufende Takte zählen nach.
   * **Teststand 2026-11-16 (Collect, Sammellauf folgt):** App-Suite **1544 collected**, `definitions/tools/tests` **88 collected**, Root-Suite (Gesamtsuite) **1632 collected** (`python3 -m pytest -q --collect-only`). Zuletzt attestiert: App-Suite 1132 passed (A30), 1156 (A31), 1291 (A28), 1338 (A29); finaler Abgleich nach dem kombinierten Testlauf (A39).
