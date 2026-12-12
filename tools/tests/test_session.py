@@ -1,4 +1,4 @@
-"""Tests für das Session-CLI ``session.py`` (A45-P1: Registry-Kern).
+"""Tests für das Session-CLI ``session.py`` (A45-P1/P2: Registry, Heartbeat, Ende).
 
 Alle Tests arbeiten ausschließlich auf ``tmp_path``-Bundles; ``wissen/sessions/``
 des echten Bundles wird nie beschrieben. Zeit, Prozess-Startzeit und Boot-ID
@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,30 @@ def _start(tmp_path, session_id="abc", rolle="PM"):
             str(tmp_path),
         ]
     )
+
+
+def _heartbeat(session_id="abc"):
+    return session.main(["heartbeat", "--session", session_id])
+
+
+def _ende(session_id="abc"):
+    return session.main(["ende", "--session", session_id])
+
+
+def _logdatei(bundle):
+    return bundle / "sessions" / "log.md"
+
+
+def _logzeilen(bundle):
+    pfad = _logdatei(bundle)
+    if not pfad.is_file():
+        return []
+    return pfad.read_text(encoding="utf-8").splitlines()
+
+
+def _zeitfolge(monkeypatch, *zeiten):
+    rest = list(zeiten)
+    monkeypatch.setattr(session, "jetzt", lambda: rest.pop(0))
 
 
 # --- T1/T2: start legt die Registry mit allen Feldern an --------------------
@@ -229,3 +254,115 @@ def test_gitignore_ignoriert_laufzeitdateien():
         pytest.skip("Session-Muster nicht in dieser .gitignore")
     assert _ignoriert(repo, "wissen/sessions/sabc.json")
     assert not _ignoriert(repo, "wissen/sessions/log.md")
+
+
+# --- A45-P2/1: heartbeat ändert nur heartbeat und status --------------------
+
+
+def test_heartbeat_aendert_nur_heartbeat_und_status(bundle, tmp_path, monkeypatch):
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    spaeter = frueh + timedelta(minutes=5)
+    _zeitfolge(monkeypatch, frueh, spaeter)
+
+    assert _start(tmp_path) == session.EXIT_OK
+
+    vorher = _lies(bundle)
+    vorher["sperren"] = ["aufgabe:A45"]
+    vorher["unter_agenten"] = [{"id": "kind1", "rolle": "coder", "seit": frueh.isoformat()}]
+    session.schreibe_registry(vorher)
+
+    assert _heartbeat() == session.EXIT_OK
+
+    nachher = _lies(bundle)
+    assert nachher["heartbeat"] == spaeter.isoformat()
+    assert nachher["status"] == "aktiv"
+    assert nachher["sperren"] == vorher["sperren"]
+    assert nachher["unter_agenten"] == vorher["unter_agenten"]
+    for feld in session.REGISTRY_FELDER:
+        if feld in ("heartbeat", "status"):
+            continue
+        assert nachher[feld] == vorher[feld]
+    assert len(list((bundle / "sessions").glob("s*.json"))) == 1
+
+
+# --- A45-P2/2: ende setzt beendet und schreibt genau eine Log-Zeile --------
+
+
+def test_ende_setzt_beendet_und_loggt(bundle, tmp_path, monkeypatch):
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    ende_zeit = frueh + timedelta(minutes=30)
+    _zeitfolge(monkeypatch, frueh, ende_zeit)
+
+    assert _start(tmp_path) == session.EXIT_OK
+    zeilen_vorher = _logzeilen(bundle)
+
+    assert _ende() == session.EXIT_OK
+
+    assert _lies(bundle)["status"] == "beendet"
+    zeilen_nachher = _logzeilen(bundle)
+    assert len(zeilen_nachher) == len(zeilen_vorher) + 1
+    neu = zeilen_nachher[-1]
+    assert ende_zeit.isoformat() in neu
+    assert "Ende" in neu
+    assert "sabc" in neu
+
+
+# --- A45-P2/3: Heartbeats werden nicht geloggt -----------------------------
+
+
+def test_heartbeat_loggt_nicht(bundle, tmp_path, monkeypatch):
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    spaeter = frueh + timedelta(minutes=5)
+    _zeitfolge(monkeypatch, frueh, spaeter)
+
+    assert _start(tmp_path) == session.EXIT_OK
+    vorher = _logdatei(bundle).read_bytes()
+
+    assert _heartbeat() == session.EXIT_OK
+
+    assert _logdatei(bundle).read_bytes() == vorher
+
+
+# --- A45-P2/4: Log ist append-only -----------------------------------------
+
+
+def test_log_append_only(bundle, tmp_path, monkeypatch):
+    kopf = "# Session-Log\n\nBestehende Zeile.\n"
+    (bundle / "sessions").mkdir()
+    _logdatei(bundle).write_text(kopf, encoding="utf-8")
+
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    ende_zeit = frueh + timedelta(minutes=30)
+    _zeitfolge(monkeypatch, frueh, ende_zeit)
+
+    assert _start(tmp_path) == session.EXIT_OK
+    nach_start = _logdatei(bundle).read_bytes()
+    assert nach_start.decode("utf-8").startswith(kopf)
+
+    assert _ende() == session.EXIT_OK
+    nach_ende = _logdatei(bundle).read_bytes()
+
+    # Bestehender Inhalt bleibt Präfix (nur angehängt, nichts umgeschrieben).
+    assert nach_ende.startswith(nach_start)
+    assert len(nach_ende) > len(nach_start)
+    assert sha256(nach_ende[: len(nach_start)]).hexdigest() == sha256(nach_start).hexdigest()
+    assert nach_ende.decode("utf-8").startswith(kopf)
+
+
+# --- A45-P2/5: ende ist idempotent -----------------------------------------
+
+
+def test_ende_idempotent(bundle, tmp_path, monkeypatch):
+    frueh = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
+    ende_zeit = frueh + timedelta(minutes=30)
+    _zeitfolge(monkeypatch, frueh, ende_zeit, ende_zeit + timedelta(minutes=1))
+
+    assert _start(tmp_path) == session.EXIT_OK
+    assert _ende() == session.EXIT_OK
+    zeilen = _logzeilen(bundle)
+
+    assert _ende() == session.EXIT_OK
+
+    assert _lies(bundle)["status"] == "beendet"
+    assert _logzeilen(bundle) == zeilen
+

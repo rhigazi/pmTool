@@ -8,6 +8,8 @@ Historie steht im getrackten ``wissen/sessions/log.md``.
 
 Aufruf:
     python3 session.py start [--session ID] [--rolle PM] [--verzeichnis DIR]
+    python3 session.py heartbeat [--session ID]
+    python3 session.py ende [--session ID]
     python3 session.py status [--session ID]
 
 Identität: ``OPENCODE_SESSION_ID`` (Override ``--session``), Rolle ``--rolle``
@@ -266,6 +268,48 @@ def cmd_start(args) -> int:
     return EXIT_OK
 
 
+def _lade_registrierten_eintrag(session_id: str | None) -> tuple[str, dict]:
+    """Prüft die Session-ID und liefert ``(id, eintrag)`` eines Eintrags.
+
+    Fehlt die Session oder ist sie nicht registriert, endet der Befehl mit
+    Exit 2; es wird keine Datei angelegt.
+    """
+    geprueft = _pruefe_session_id(session_id)
+    eintrag = lade_registry(geprueft)
+    if not eintrag or eintrag.get("id") != geprueft:
+        raise EingabeFehler(f"Session s{geprueft} ist nicht registriert.")
+    return geprueft, eintrag
+
+
+def cmd_heartbeat(args) -> int:
+    """Frischt ausschließlich ``heartbeat`` und ``status`` auf; kein Log."""
+    session_id, eintrag = _lade_registrierten_eintrag(ermittle_session_id(args.session))
+    zeit = jetzt()
+
+    eintrag = dict(eintrag)
+    eintrag["heartbeat"] = _zeitstempel(zeit)
+    eintrag["status"] = STATUS_AKTIV
+    schreibe_registry(eintrag)
+
+    print(f"Session s{session_id} aktiv (Heartbeat {eintrag['heartbeat']}).")
+    return EXIT_OK
+
+
+def cmd_ende(args) -> int:
+    """Setzt ``status: beendet`` und loggt einmalig; zweiter Aufruf ist still."""
+    session_id, eintrag = _lade_registrierten_eintrag(ermittle_session_id(args.session))
+    zeit = jetzt()
+
+    if eintrag.get("status") != STATUS_BEENDET:
+        eintrag = dict(eintrag)
+        eintrag["status"] = STATUS_BEENDET
+        schreibe_registry(eintrag)
+        log_zeile(f"Ende: s{session_id} ({eintrag.get('rolle', '?')})", zeit=zeit)
+
+    print(f"Session s{session_id} {eintrag.get('status', STATUS_BEENDET)}.")
+    return EXIT_OK
+
+
 def cmd_status(args) -> int:
     verzeichnis = sessions_verzeichnis()
     if args.session:
@@ -314,6 +358,14 @@ def erstelle_parser() -> argparse.ArgumentParser:
     p_start.add_argument("--rolle", default=STANDARD_ROLLE, help="Rolle (Default: PM)")
     p_start.add_argument("--verzeichnis", help="Arbeitsverzeichnis (Default: CWD)")
     p_start.set_defaults(func=cmd_start)
+
+    p_heartbeat = befehle.add_parser("heartbeat", help="Heartbeat und Status auffrischen")
+    p_heartbeat.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_heartbeat.set_defaults(func=cmd_heartbeat)
+
+    p_ende = befehle.add_parser("ende", help="Session beenden und loggen")
+    p_ende.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_ende.set_defaults(func=cmd_ende)
 
     p_status = befehle.add_parser("status", help="Registry-Status anzeigen")
     p_status.add_argument("--session", help="Nur diese Session anzeigen")
