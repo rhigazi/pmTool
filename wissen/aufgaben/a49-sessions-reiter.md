@@ -2,9 +2,9 @@
 type: Task
 title: "A49: App-Reiter Sessions mit Lösch-Markierung"
 description: Eigener Reiter im PM-System, der alle laufenden Sessions mit Status und Sperren zeigt; die Projektleitung kann falsche Sessions als zu löschen markieren (Menschen-Kanal).
-task_status: in Umsetzung
+task_status: abgeschlossen
 phase: 4 Umsetzung
-aktuell: "coder: Umsetzung A49 (Sessions-Reiter, API + UI)"
+aktuell: ""
 priority: mittel
 assigned_to: coder
 feature: /features/session-kommunikation.md
@@ -54,3 +54,8 @@ Testdateien: `definitions/app/tests/test_sessions_api.py` (neu), `definitions/ap
 # Ergebnisse
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A49 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
+- 2026-12-12 (PM): Freigabe liegt vor (Aufgabe + Welle W3). Start per `session.py claim a49-sessions-reiter` (erster echter Einsatz von A47), Umsetzung an `coder` vergeben.
+- 2026-12-12 (coder): `sessions_api.py` (GET /api/sessions, POST /api/session/loeschen-markieren), `sessions.js` + Router, Server-Routen, Tests `test_sessions_api.py`/`test_sessions_ui.py`. AK-3 verlangte zusätzlich die Markierungs-Freigabe im A46-Abgleich (`session_abgleich.py`, beide Spiegel). 50 neue Tests, 1673 bestehende App-Tests grün.
+- 2026-12-12 (reviewer): Erstes Review NACHBESSERUNG (W1: Schreibschranke `wissen/sessions/` durch doppelte Prozent-Kodierung umgehbar; H1–H4, H7). Nachbesserung durch `coder` (vollständige Dekodierung + `resolve_path`-Prüfung inkl. Symlink-Test, ID aus Dateistamm, Aktion nur bei aktiv/verwaist, robuste Klick-Handler, Neustart erbt keine Markierung) – **Gegenprüfung: BESTANDEN**; 58 App-Sessions-Tests + 59 Tools-Tests grün, Spiegel identisch. Offene Hinweise: H5 (Legacy-Sperrablage = A47-W2, in A50 verankert), H6 (Registry-Race), H8 (Kosmetik), H-A (Docstring `cmd_start`).
+- 2026-12-12 (tester, Moli): Szenarien S1–S5 zweimal durchgespielt (vor und nach der Nachbesserung) – **alle bestanden**: Liste mit Status (aktiv/verwaist/unbekannt + Hinweis bei kaputter Datei, keine Aktion für kaputte Einträge), Markieren toter Sessions, Warnung + Bestätigung (inkl. „Markierung abgebrochen.") bei lebender Session, Markierung entfernen, Fehlerzustand (HTTP 500/Netzwerkfehler ohne unhandled Rejection). Gegen Testkopie auf Port 5055; echte Instanz/Registry unberührt.
+- 2026-12-12 (PM): **Abschluss.** Claim released (Dauer 1 h 8 min, Ergebnis abgeschlossen), Commit `4aa4376`, AK-7 erfüllt (Root-Teilmenge grün: 58 Sessions-API/UI + 59 Tools + 1681 App-Tests).
