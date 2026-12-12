@@ -7,7 +7,7 @@ phase: 4 Umsetzung
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: Umsetzung P1/P2 (Setup + Skill), P3–P6 bereits grün"
+aktuell: "coder: Abschluss P1/P2-Verifikation + P7 (Gesamtlauf)"
 freigabe: true
 ---
 

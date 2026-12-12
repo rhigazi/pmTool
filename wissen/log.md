@@ -4,6 +4,8 @@
 
 ## 2026-12-12
 
+* **Update** (PM) — **Agenten-Modelle temporär auf SubQ Savant 1.4 Free:** Alle Agenten (Hauptagent + Subagenten) laufen vorübergehend auf `opencode/subq-savant-1.4-free` (Weisung der Projektleitung, temporär). Geändert: `opencode.jsonc`, `definitions/opencode.jsonc`, `definitions/agents/*.md`, `.opencode/agents/*.md`, Modell-Doku. Siehe [Entscheidungslog](/entscheidungen/log.md).
+
 * **Update** (PM) — **Arbeitsstand gesichert (A44 Graphify, A45 Nachbesserung, A46-P1):** A45-Review-Nachbesserung W1/W2/K1–K3 umgesetzt (`0add61d`, **25/25 Session-Tests grün**); die formale Nachprüfung durch den `reviewer` ist am Provider-Limit („Free usage limit reached") gescheitert und bleibt offen. A46-P1 (reine Lebendigkeitsfunktion) fertig (**6/6 grün**). A44-Graphify-Arbeit (Setup/Skill/Regeln/Doku/Tests) mit **23/23 App-/Graphify-Tests** gesichert. Spiegel überall byte-identisch.
 
 * **Update** (PM) — **Agenten-Modelle wieder auf DeepSeek V4.1 Flash Free:** Hauptagent und alle Subagenten (planner, coder, reviewer, tester, documenter) laufen auf `opencode/deepseek-v4.1-flash-free` (Weisung der Projektleitung). Geändert: `opencode.jsonc`, `definitions/opencode.jsonc`, `definitions/agents/*.md` + `.opencode/agents/*.md`, Modell-Doku. Siehe [Entscheidungslog](/entscheidungen/log.md).

@@ -1,7 +1,7 @@
 ---
 description: Erstellt und pflegt Dokumentation, README und Kommentare passend zum Projekt
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: opencode/subq-savant-1.4-free
 color: "#ffd43b"
 permissions:
   - action: shell

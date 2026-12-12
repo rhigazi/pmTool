@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: Agenten-Modelle temporär auf SubQ Savant 1.4 Free zurückgestellt
+
+**Entscheidung:** Auf Anweisung der Projektleitung laufen **alle Agenten** vorübergehend wieder auf `opencode/subq-savant-1.4-free` (Hauptagent und Subagenten). Umgesetzt in `opencode.jsonc`/`definitions/opencode.jsonc` (`model`), in `definitions/agents/*.md` (Quelle) und `.opencode/agents/*.md` (installiert); Modell-Doku (`definitions/README.md`, `docs/startprompt.md`, `docs/uebergabeprotokoll.md`) nachgezogen.
+
+**Begründung:** Ausdrückliche Weisung der Projektleitung; die Umstellung ist als **temporär** gedacht („temporär"). Sie folgt auf die zuvor angeordnete DeepSeek-Zuordnung und ersetzt sie, bis die Projektleitung erneut wechselt.
+
+**Auswirkung:** Neue Sessions und Subagenten-Aufträge laufen auf SubQ Savant 1.4 Free. Revidierbar: Ein weiterer Wechsel erfolgt nur per Weisung der Projektleitung.
+
 ## 2026-12-12: Agenten-Modelle auf DeepSeek V4.1 Flash Free umgestellt
 
 **Entscheidung:** Auf Anweisung der Projektleitung laufen **alle Agenten** wieder auf `opencode/deepseek-v4.1-flash-free`: der Hauptagent/Projektmanager und die Subagenten planner, coder, reviewer, tester, documenter. Umgesetzt in `opencode.jsonc` (`model`) und je Agent-Datei im Frontmatter (`definitions/agents/*.md` als Quelle, `.opencode/agents/*.md` als installierte Kopie); Modell-Doku (`definitions/README.md`, `docs/`) nachgezogen.
