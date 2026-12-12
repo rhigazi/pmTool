@@ -96,6 +96,55 @@ copy_tree() {  # $1 = Quellverzeichnis, $2 = Zielverzeichnis (ohne __pycache__/.
     done
 }
 
+# Session-Laufzeitdateien (A52): Die Muster werden als markierter Block in die
+# Ziel-.gitignore geschrieben. Der Block ist über seine Marker auffindbar, so
+# dass --force ausschließlich diesen Block neu schreibt und alles außerhalb
+# byte-identisch bleibt. Ohne --force wird ein vorhandener Block nicht angerührt.
+GITIGNORE_SESSION_BEGIN="# Session-Laufzeitdateien (verwaltet von setup.sh)"
+GITIGNORE_SESSION_END="# Ende Session-Laufzeitdateien"
+GITIGNORE_SESSION_MUSTER=(
+  'wissen/sessions/*.json'
+  'wissen/sessions/**/*.lock'
+  'wissen/sessions/postfach/'
+)
+
+gitignore_session_pflegen() {  # $1 = .gitignore des Zielprojekts
+  local datei="$1" tmp zeile
+  local fehlend=()
+  touch "$datei"
+
+  if grep -qxF "$GITIGNORE_SESSION_BEGIN" "$datei" &&
+     grep -qxF "$GITIGNORE_SESSION_END" "$datei"; then
+    if [ "$FORCE" -eq 0 ]; then
+      echo "  übersprungen (vorhanden): Session-Ignore-Block in .gitignore"
+      return
+    fi
+    tmp="$(mktemp)"
+    awk -v b="$GITIGNORE_SESSION_BEGIN" -v e="$GITIGNORE_SESSION_END" '
+      $0 == b { im_block = 1; next }
+      $0 == e { im_block = 0; next }
+      !im_block
+    ' "$datei" > "$tmp"
+    cat "$tmp" > "$datei"  # Inhalt ersetzen, Rechte/Inode der Datei erhalten
+    rm -f "$tmp"
+  fi
+
+  # Nur fehlende Muster ergänzen (zeilenweise exakt, keine Duplikate).
+  for zeile in "${GITIGNORE_SESSION_MUSTER[@]}"; do
+    grep -qxF "$zeile" "$datei" || fehlend+=("$zeile")
+  done
+  if [ "${#fehlend[@]}" -eq 0 ]; then
+    return
+  fi
+
+  {
+    printf '%s\n' "$GITIGNORE_SESSION_BEGIN"
+    printf '%s\n' "${fehlend[@]}"
+    printf '%s\n' "$GITIGNORE_SESSION_END"
+  } >> "$datei"
+  echo "  Session-Ignore-Muster zu .gitignore hinzugefügt"
+}
+
 echo "→ Zielprojekt: $TARGET"
 
 echo "1) Projektregeln (AGENTS.md)"
@@ -132,6 +181,7 @@ if [ -d "$SRC/tools" ]; then
     echo "config.json" >> "$TARGET/.gitignore"
     echo "  config.json zu .gitignore hinzugefügt"
   fi
+  gitignore_session_pflegen "$TARGET/.gitignore"
 fi
 
 echo "4b) Projektvorlagen (definitions/)"

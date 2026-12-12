@@ -88,9 +88,15 @@ def installation(tmp_path_factory):
 
 @pytest.fixture()
 def ziel(tmp_path, installation):
-    """Arbeitskopie der Installation unter ``tmp_path`` (Tests bleiben isoliert)."""
+    """Arbeitskopie der Installation unter ``tmp_path`` (Tests bleiben isoliert).
+
+    Die Kopie ist wie ein echtes Zielprojekt ein Git-Repository: die verteilten
+    Session-Tests prüfen ``git check-ignore`` gegen die Ziel-``.gitignore`` (A52).
+    """
     kopie = tmp_path / "projekt"
     shutil.copytree(installation, kopie)
+    if shutil.which("git"):
+        _laeuft(["git", "init", "-q"], cwd=kopie)
     return kopie
 
 
@@ -349,3 +355,102 @@ def test_t13b_skill_frontmatter_ist_gueltig():
     }
     assert felder.get("name") == "graphify"
     assert felder.get("description", "").strip('"').strip(), "description ist leer"
+
+
+# --- A52: Session-Ignore-Muster in der Ziel-.gitignore --------------------
+
+SESSION_MUSTER = (
+    "wissen/sessions/*.json",
+    "wissen/sessions/**/*.lock",
+    "wissen/sessions/postfach/",
+)
+GITIGNORE_SESSION_BEGIN = "# Session-Laufzeitdateien (verwaltet von setup.sh)"
+GITIGNORE_SESSION_END = "# Ende Session-Laufzeitdateien"
+
+
+def _gitignore(ziel):
+    return (ziel / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+
+def test_a52_t1_session_muster_bei_erstinstallation(tmp_path):
+    """T1: ``setup.sh`` in ein leeres Ziel → alle drei Muster in ``.gitignore``."""
+    ziel = tmp_path / "ziel"
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    zeilen = _gitignore(ziel)
+    for muster in SESSION_MUSTER:
+        assert muster in zeilen
+    assert GITIGNORE_SESSION_BEGIN in zeilen
+    assert GITIGNORE_SESSION_END in zeilen
+
+
+def test_a52_t2_zweiter_lauf_aendert_gitignore_nicht(ziel):
+    """T2: Idempotenz → zweiter Lauf lässt die Datei byte-identisch."""
+    gitignore = ziel / ".gitignore"
+    vorher = gitignore.read_bytes()
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    assert gitignore.read_bytes() == vorher
+    zeilen = _gitignore(ziel)
+    for muster in SESSION_MUSTER:
+        assert zeilen.count(muster) == 1
+
+
+def test_a52_t3_fremdinhalt_bleibt_erhalten(tmp_path):
+    """T3: Fremdinhalt unverändert, Muster werden ergänzt."""
+    ziel = tmp_path / "ziel"
+    ziel.mkdir()
+    fremd = "# eigener Abschnitt\nnode_modules/\ndist/\n"
+    (ziel / ".gitignore").write_text(fremd, encoding="utf-8")
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    text = (ziel / ".gitignore").read_text(encoding="utf-8")
+    assert text.startswith(fremd)
+    zeilen = text.splitlines()
+    for muster in SESSION_MUSTER:
+        assert muster in zeilen
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git nicht verfügbar")
+def test_a52_t4_log_md_wird_nicht_ignoriert(ziel):
+    """T4: ``s<id>.json`` ignoriert (Exit 0), ``log.md`` nicht (Exit 1)."""
+    ignoriert = _laeuft(["git", "check-ignore", "wissen/sessions/sabc.json"], cwd=ziel)
+    assert ignoriert.returncode == 0, ignoriert.stdout + ignoriert.stderr
+
+    getrackt = _laeuft(["git", "check-ignore", "wissen/sessions/log.md"], cwd=ziel)
+    assert getrackt.returncode == 1, getrackt.stdout + getrackt.stderr
+
+
+def test_a52_t5_bestandsschutz_und_force(ziel):
+    """T5: verwalteter Block nur mit ``--force`` angepasst."""
+    gitignore = ziel / ".gitignore"
+    original = gitignore.read_text(encoding="utf-8")
+    veraltet = original.replace(
+        "wissen/sessions/**/*.lock", "wissen/sessions/**/*.lock-veraltet"
+    )
+    assert veraltet != original
+    gitignore.write_text(veraltet, encoding="utf-8")
+
+    ohne_force = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ohne_force.returncode == 0, ohne_force.stdout + ohne_force.stderr
+    assert gitignore.read_text(encoding="utf-8") == veraltet
+
+    mit_force = _setup(ziel, "--force", "--no-qmd", "--no-graphify")
+
+    assert mit_force.returncode == 0, mit_force.stdout + mit_force.stderr
+    zeilen = _gitignore(ziel)
+    for muster in SESSION_MUSTER:
+        assert muster in zeilen
+    assert "wissen/sessions/**/*.lock-veraltet" not in zeilen
+
+
+def test_a52_t6_config_json_weiterhin_ignoriert(installation):
+    """T6: Regression → die bestehende ``config.json``-Zeile bleibt erhalten."""
+    assert "config.json" in _gitignore(installation)
