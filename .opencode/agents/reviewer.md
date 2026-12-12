@@ -1,7 +1,7 @@
 ---
 description: Prüft Änderungen auf Korrektheit, Regressionsrisiken und Stilverstöße — rein lesend, ohne Dateien zu ändern
 mode: subagent
-model: opencode/subq-savant-1.4-free
+model: opencode/deepseek-v4.1-flash-free
 color: "#ff6b6b"
 permissions:
   - action: edit

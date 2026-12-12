@@ -4,6 +4,8 @@
 
 ## 2026-12-12
 
+* **Update** (PM) — **Agenten-Modelle wieder auf DeepSeek V4.1 Flash Free:** Hauptagent und alle Subagenten (planner, coder, reviewer, tester, documenter) laufen auf `opencode/deepseek-v4.1-flash-free` (Weisung der Projektleitung). Geändert: `opencode.jsonc`, `definitions/opencode.jsonc`, `definitions/agents/*.md` + `.opencode/agents/*.md`, Modell-Doku. Siehe [Entscheidungslog](/entscheidungen/log.md).
+
 * **Update** (PM) — **W3-Planung abgeschlossen, Umsetzung startklar:** Der `planner` hat A45–A51 in **33 TDD-Pakete** zergliedert (Abschnitt „Welle 3" in [Planung](/projekt/planung.md)) inkl. Modulaufteilung für echte Parallelität. Aufgaben- und Wellen-Gate sind für alle sieben offen; A45–A50 sind `geplant` und bereit zur Umsetzung (Start mit A45-P1 als Fundament), [A51](/aufgaben/a51-datei-locks.md) wird als Ausbaustufe zuletzt eingeplant. Details im [Entscheidungslog](/entscheidungen/log.md).
 
 * **Update** (PM) — **A43 (QMD-Integration) abgeschlossen, zur Abnahme:** QMD installiert, Index über `wissen/` gebaut, `suche`/`hole`/`mehr`/`--json` end-to-end belegt, Verteilung via `setup.sh` geprüft. Zwei coder-Runden: `finde_projekt`-Fallback-Fix + `qmd_setup.sh`-Guard, Fortschrittszeile auf stderr → **16/16 QMD-Tests grün**, Spiegel byte-identisch. Gesichert in `f690c85`. **Offene Umgebungsgrenze:** Embeddings CPU-only (1 Kern), `vsearch`/`frage` hier nicht praktikabel → auf GPU/mehr Kernen nachzuholen; 8 Wissensdateien mit ungültigem YAML-Frontmatter repariert. Details in [A43](/aufgaben/a43-qmd-wissenssuche-integration.md).

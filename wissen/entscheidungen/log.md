@@ -2,6 +2,14 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-12: Agenten-Modelle auf DeepSeek V4.1 Flash Free umgestellt
+
+**Entscheidung:** Auf Anweisung der Projektleitung laufen **alle Agenten** wieder auf `opencode/deepseek-v4.1-flash-free`: der Hauptagent/Projektmanager und die Subagenten planner, coder, reviewer, tester, documenter. Umgesetzt in `opencode.jsonc` (`model`) und je Agent-Datei im Frontmatter (`definitions/agents/*.md` als Quelle, `.opencode/agents/*.md` als installierte Kopie); Modell-Doku (`definitions/README.md`, `docs/`) nachgezogen.
+
+**Begründung:** Ausdrückliche Weisung der Projektleitung. Ein einheitliches Modell für alle Rollen bleibt bestehen; `deepseek-v4.1-flash-free` ist über den OpenCode-Provider verfügbar (kostenlos) und war bereits zuvor das Subagenten-Modell.
+
+**Auswirkung:** Löst die Zuordnung auf `opencode/subq-savant-1.4-free` ab. Neue Sessions und neue Subagenten-Aufträge laufen auf DeepSeek V4.1 Flash Free. Revidierbar bei abweichender Weisung.
+
 ## 2026-12-12: W3-Planung abgeschlossen (A45–A51), Umsetzung startet mit A45; A51 zuletzt
 
 **Entscheidung:** Der `planner` hat A45–A51 in **33 TDD-Pakete** zergliedert (Abschnitt „Welle 3: Session-Kommunikation & Koordination" in [Planung](/projekt/planung.md)), inklusive Modulaufteilung `session.py` / `session_abgleich.py` / `session_sperren.py` / `session_postfach.py` / `pruefe_sperren.py` als Voraussetzung echter Parallelität. Die Umsetzung startet mit **A45-P1** (Fundament, blockiert alle anderen Pakete). **A51** (Datei-Locks/Commit-Hook, Ausbaustufe, `priority: niedrig`) wird **zuletzt eingeplant**; die endgültige Entscheidung fällt nach der Abnahme von A45–A50.
@@ -24,7 +32,7 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Begründung:** Ausdrückliche Weisung der Projektleitung; ein einheitliches Modell für alle Rollen vereinfacht die Zuordnung. Das Modell ist über den OpenCode-Provider verfügbar (Status beta, Preis 0).
 
-**Auswirkung:** Neue Sessions und neue Subagenten-Aufträge nutzen SubQ Savant 1.4 Free. Die bisherige Zuordnung (PM `mimo-v2.6-pro`, Subagenten `deepseek-v4.1-flash`) ist damit abgelöst. Revidierbar bei abweichender Weisung.
+**Auswirkung:** Neue Sessions und neue Subagenten-Aufträge nutzen SubQ Savant 1.4 Free. Die bisherige Zuordnung (PM `mimo-v2.6-pro`, Subagenten `deepseek-v4.1-flash`) ist damit abgelöst. Revidierbar bei abweichender Weisung. **Abgelöst** durch die neuere Entscheidung „Agenten-Modelle auf DeepSeek V4.1 Flash Free umgestellt" (oben).
 
 ## 2026-12-12: QMD-Wissenssuche integriert (Skill + Setup + Arbeitsweise)
 

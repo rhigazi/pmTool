@@ -8,7 +8,7 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 |---|---|
 | `AGENTS.md` | Projektregeln & PM-Workflow (wird von OpenCode automatisch geladen) |
 | `agents/` | Subagenten: `planner`, `coder`, `reviewer`, `tester`, `documenter` |
-| `opencode.jsonc` | Projekt-Konfiguration: Hauptagenten-Modell `opencode/subq-savant-1.4-free` |
+| `opencode.jsonc` | Projekt-Konfiguration: Hauptagenten-Modell `opencode/deepseek-v4.1-flash-free` |
 | `wissen-vorlage/` | Gerüst der OKF-Wissensdatenbank (Index, Log, Features, Aufgaben, Phasen, …) |
 | `skills/` | Skill-Snapshots: `okf-knowledge-base`, `duckdb-docs`, `qmd-wissenssuche`, `graphify` — werden projektlokal nach `.opencode/skills/` und mit `--global` nach `~/.agents/skills/` verteilt |
 | `tools/` | Werkzeuge der Vorlage: `telegram_send.py`, `neues_projekt.py`, `qmd_wissen.py` (QMD-Suche), `qmd_setup.sh` (QMD-Installation/Index), `graphify_setup.sh` (Code-Graph) + Tests — wird nach `<projekt>/tools/` verteilt (Quelle; `<projekt>/tools/` ist nur die Kopie) |
@@ -20,8 +20,8 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 
 | Rolle | Modell | Wo definiert |
 |---|---|---|
-| Projektmanager (Hauptagent) | `opencode/subq-savant-1.4-free` | `opencode.jsonc` (`model`) |
-| Subagenten (planner, coder, reviewer, tester, documenter) | `opencode/subq-savant-1.4-free` | `agents/*.md` (Frontmatter `model`) |
+| Projektmanager (Hauptagent) | `opencode/deepseek-v4.1-flash-free` | `opencode.jsonc` (`model`) |
+| Subagenten (planner, coder, reviewer, tester, documenter) | `opencode/deepseek-v4.1-flash-free` | `agents/*.md` (Frontmatter `model`) |
 
 Die Subagenten erben das Modell der Session nicht mehr — die Zuordnung ist explizit. Varianten (z. B. `#high`) können bei Bedarf im jeweiligen Agent-Frontmatter ergänzt werden.
 

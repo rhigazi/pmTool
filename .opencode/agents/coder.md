@@ -1,7 +1,7 @@
 ---
 description: Implementiert Code-Änderungen sauber und konsistent zum bestehenden Projektstil
 mode: subagent
-model: opencode/subq-savant-1.4-free
+model: opencode/deepseek-v4.1-flash-free
 color: "#4dabf7"
 ---
 
