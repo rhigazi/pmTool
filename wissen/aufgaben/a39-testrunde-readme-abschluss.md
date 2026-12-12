@@ -3,11 +3,13 @@ type: Task
 title: "A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss"
 description: Nach Abschluss aller ausstehenden Features ausgiebig testen (mit der Projektleitung),
   feststellen was für sauberes Zusammenarbeiten noch fehlt — danach die README im Repo final aktualisieren.
-task_status: offen
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 6 Test
 priority: hoch
 assigned_to: coder
 owner: mensch
+aktuell: "PM: gemeinsame Testrunde mit der Projektleitung gestartet"
+freigabe: true
 ---
 
 # Ziel
@@ -49,3 +51,4 @@ Keine Code-Tests — Prüfschritte des `documenter`/PM: README-Befehle im frisch
 
 
 Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle (coder/reviewer/tester), Ergebnis, Befunde, offene Punkte und Belege.
+- 2026-12-12 (PM): **Gemeinsame Testrunde gestartet** (Freigabe der Projektleitung, Entscheidung „Jetzt starten"). App läuft auf Port 5000 (bestehender Server). Offene Punkte aus 2026-11-16 bleiben: Test-Befunde der Projektleitung, A21-Fenster-Smoke (Display nötig), K-Klammern der Lückenliste. Befunde der Runde werden in `docs/lueckenliste-a39.md` Abschnitt 1 gesammelt (je Punkt: Beobachtung, Auswirkung, Vorschlag).
