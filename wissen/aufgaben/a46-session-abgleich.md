@@ -9,7 +9,7 @@ assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: Umsetzung A46-P1 (reine Lebendigkeitsfunktion)"
+aktuell: "coder: Umsetzung A46-P2/P3 (Aufräumen, Reaper-Lock)"
 freigabe: true
 ---
 
@@ -59,3 +59,4 @@ Testdateien: `definitions/tools/tests/test_session_abgleich.py` (neu).
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A46 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
 - 2026-12-12 (coder, `opencode/deepseek-v4.1-flash-free`): **A46-P1 (reine Lebendigkeitsfunktion) umgesetzt** (`Probe`, `ist_lebendig`, `_pid`, `_stimmt_ueberein`) in `definitions/tools/session_abgleich.py` + 6 Tests in `test_session_abgleich.py`. TDD, **6/6 grün**, Spiegel `tools/session_abgleich.py`/`tools/tests/test_session_abgleich.py` identisch. P2–P4 (Aufräumen, `aufraeumen.lock`, Automatik) hängen an A45-P2 und A47-P1 und folgen.
+- 2026-12-12 (coder): **A46-P2/P3 umgesetzt** – `aufraeumen(probe, jetzt)` markiert tote Sessions als `verwaist`, gibt ihre Sperren frei (Log je Freigabe, Registry-Datei danach entfernt, idempotent/absturzsicher) und `aufraeumen.lock` mit Lease (300 s), Lebendigkeitsprüfung vor Übernahme, „läuft bereits" für den zweiten Abgleich. Sperrformat bis A47-P1 in `_sperrdateien_der_session` gekapselt (`wissen/sessions/sperren/*.lock` + Registry-Liste). TDD, 10 neue Tests, **176 passed**, Spiegel byte-identisch. A46-P4 (Verdrahtung `start`/Server) und P5 (Abgleich vor Claim) folgen.

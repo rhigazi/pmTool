@@ -1,12 +1,15 @@
-"""Tests für die reine Lebendigkeitsprüfung ``session_abgleich.ist_lebendig`` (A46-P1).
+"""Tests für Lebendigkeitsprüfung und Aufräumen der Sessions (A46-P1/P2/P3).
 
 Die Umgebungsprobe wird injiziert (``PID existiert``, ``Prozess-Startzeit``,
-``Boot-ID``); die Tests brauchen weder echte Prozesse noch Dateizugriffe.
+``Boot-ID``); die Tests brauchen weder echte Prozesse noch Uhrzeiten.
 ``pid``/``prozess_start``/``boot_id`` folgen dem Registry-Format aus A45
-(``session.py``). ``jetzt`` wird ebenfalls injiziert.
+(``session.py``). ``jetzt`` wird ebenfalls injiziert. Aufgeräumt wird
+ausschließlich auf ``tmp_path``-Bundles; ``wissen/sessions/`` des echten
+Bundles wird nie beschrieben.
 """
 
 import builtins
+import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -16,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import session  # noqa: E402
 import session_abgleich  # noqa: E402
 
 JETZT = datetime(2026, 12, 12, 12, 0, 0, tzinfo=timezone.utc)
@@ -123,3 +127,251 @@ def test_ist_rein_ohne_prozess_datei_und_uhrzugriff(monkeypatch):
 
     assert session_abgleich.ist_lebendig(_eintrag(), _probe(), JETZT) is True
     assert session_abgleich.ist_lebendig(_eintrag(), _probe(pid_existiert=False), JETZT) is False
+
+
+# --- Gemeinsame Helfer für A46-P2/P3 ----------------------------------------
+
+
+@pytest.fixture
+def bundle(tmp_path, monkeypatch):
+    """Leeres OKF-Bundle unter ``tmp_path/wissen`` als ``BUNDLE_ROOT``."""
+    wurzel = tmp_path / "wissen"
+    wurzel.mkdir()
+    monkeypatch.setenv("BUNDLE_ROOT", str(wurzel))
+    return wurzel
+
+
+def _registriere(session_id, pid, sperren=(), bundle=None):
+    """Schreibt einen vollständigen Registry-Eintrag im A45-Format."""
+    eintrag = {
+        "id": session_id,
+        "rolle": "coder",
+        "verzeichnis": ".",
+        "pid": pid,
+        "prozess_start": STARTZEIT,
+        "boot_id": BOOT,
+        "gestartet": JETZT.isoformat(),
+        "heartbeat": JETZT.isoformat(),
+        "unter_agenten": [],
+        "sperren": list(sperren),
+        "status": "aktiv",
+        "markiert_loeschen": False,
+    }
+    session.schreibe_registry(eintrag)
+    return eintrag
+
+
+def _probe_mit(lebendige_pids):
+    """Injizierte Probe: nur die genannten PIDs existieren (Startzeit/Boot-ID passen)."""
+
+    def probe(pid):
+        lebt = pid in lebendige_pids
+        return session_abgleich.Probe(
+            pid_existiert=lebt,
+            prozess_start=STARTZEIT if lebt else "",
+            boot_id=BOOT if lebt else "",
+        )
+
+    return probe
+
+
+def _sperrdatei(bundle, name, halter):
+    """Generisches Sperrformat bis A47: JSON mit ``halter`` (Session-ID)."""
+    verzeichnis = bundle / "sessions" / "sperren"
+    verzeichnis.mkdir(parents=True, exist_ok=True)
+    pfad = verzeichnis / f"{name}.lock"
+    pfad.write_text(json.dumps({"halter": halter, "art": name}), encoding="utf-8")
+    return pfad
+
+
+def _reaper_lock(bundle, pid, lease_bis=None):
+    """Vorhandenes ``aufraeumen.lock`` mit Halter-Identität und Lease."""
+    pfad = bundle / "sessions" / "aufraeumen.lock"
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    inhalt = {
+        "pid": pid,
+        "prozess_start": STARTZEIT,
+        "boot_id": BOOT,
+        "erworben": JETZT.isoformat(),
+        "lease_bis": (lease_bis if lease_bis is not None else JETZT).isoformat(),
+    }
+    pfad.write_text(json.dumps(inhalt), encoding="utf-8")
+    return pfad
+
+
+def _logzeilen(bundle):
+    pfad = bundle / "sessions" / "log.md"
+    if not pfad.is_file():
+        return []
+    return pfad.read_text(encoding="utf-8").splitlines()
+
+
+def _registry_datei(bundle, session_id="abc"):
+    return bundle / "sessions" / f"s{session_id}.json"
+
+
+# --- A46-P2: Aufräumen toter Sessions ---------------------------------------
+
+
+def test_tote_session_gibt_alle_sperren_frei_und_loggt(bundle):
+    """Aufgaben- und Datei-Sperre einer toten Session: beide weg, je eine Log-Zeile."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45", "datei:planung.md"], bundle=bundle)
+    _sperrdatei(bundle, "aufgabe:A45", "abc")
+    _sperrdatei(bundle, "datei:planung.md", "abc")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert not _registry_datei(bundle).exists()
+    assert not list((bundle / "sessions" / "sperren").glob("*.lock"))
+    zeilen = _logzeilen(bundle)
+    assert len(zeilen) == 2
+    assert all(JETZT.isoformat() in zeile for zeile in zeilen)
+    assert any("aufgabe:A45" in zeile for zeile in zeilen)
+    assert any("datei:planung.md" in zeile for zeile in zeilen)
+
+
+def test_lebende_session_bleibt_unangetastet(bundle):
+    """Eine lebende Session behält Registry und Sperre; keine Log-Zeile."""
+    _registriere("abc", PID, sperren=["aufgabe:A45"], bundle=bundle)
+    sperre = _sperrdatei(bundle, "aufgabe:A45", "abc")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit({PID}), jetzt=JETZT) == 0
+
+    assert _registry_datei(bundle).is_file()
+    assert sperre.is_file()
+    assert _logzeilen(bundle) == []
+
+
+def test_aufraeumen_ist_idempotent(bundle):
+    """Der zweite Lauf ändert nichts und schreibt keine doppelten Log-Zeilen."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+    _sperrdatei(bundle, "aufgabe:A45", "abc")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+    nach_erstem = _logzeilen(bundle)
+    assert len(nach_erstem) == 1
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert _logzeilen(bundle) == nach_erstem
+    assert not _registry_datei(bundle).exists()
+
+
+def test_bereits_freigegebene_sperre_wird_nicht_doppelt_geloggt(bundle):
+    """Abbruch nach dem Löschen, vor dem Loggen: nächster Lauf loggt nicht doppelt."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert _logzeilen(bundle) == []
+    assert not _registry_datei(bundle).exists()
+
+
+def test_abbruch_mitten_in_freigabe_raeumt_naechster_lauf_rest(bundle, monkeypatch):
+    """Stirbt ein Lauf mitten in der Freigabe, räumt der nächste den Rest ohne Doppel-Logs."""
+    _registriere("abc", 9999, sperren=["a-lock", "b-lock"], bundle=bundle)
+    erste = _sperrdatei(bundle, "a-lock", "abc")
+    zweite = _sperrdatei(bundle, "b-lock", "abc")
+
+    echt_unlink = Path.unlink
+
+    def kaputt(pfad, *args, **kwargs):
+        if pfad == zweite:
+            raise OSError("Abbruch mitten in der Freigabe")
+        return echt_unlink(pfad, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", kaputt)
+    with pytest.raises(OSError):
+        session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT)
+
+    assert not erste.exists()
+    assert zweite.exists()
+    assert len(_logzeilen(bundle)) == 1
+
+    monkeypatch.setattr(Path, "unlink", echt_unlink)
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert not zweite.exists()
+    assert not _registry_datei(bundle).exists()
+    zeilen = _logzeilen(bundle)
+    assert len(zeilen) == 2
+    assert len(set(zeilen)) == 2
+
+
+def test_fremde_sperren_bleiben(bundle):
+    """Nur Sperren der toten Session werden freigegeben, nie fremde Halter."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+    eigene = _sperrdatei(bundle, "aufgabe:A45", "abc")
+    fremde = _sperrdatei(bundle, "aufgabe:A47", "xyz")
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    assert not eigene.exists()
+    assert fremde.exists()
+
+
+# --- A46-P3: Nebenläufiger Abgleich (aufraeumen.lock) ----------------------
+
+
+def test_zweiter_abgleich_meldet_laeuft_bereits(bundle, capsys):
+    """Simulierte Nebenläufigkeit: Das lebende Reaper-Lock hält den zweiten Lauf ab.
+
+    Statt echter Subprozesse (Tests dürfen keine echten Prozesse brauchen) wird
+    das Lock wie von einem laufenden Abgleich gehalten: Der zweite Lauf muss
+    sauber mit Exit 0 enden und darf nichts freigeben oder loggen.
+    """
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+    sperre = _sperrdatei(bundle, "aufgabe:A45", "abc")
+    lock = _reaper_lock(bundle, os.getpid(), lease_bis=JETZT + timedelta(minutes=5))
+    probe = _probe_mit({os.getpid()})
+
+    assert session_abgleich.aufraeumen(probe=probe, jetzt=JETZT) == 0
+
+    assert "läuft bereits" in capsys.readouterr().out
+    assert sperre.is_file()
+    assert _registry_datei(bundle).is_file()
+    assert _logzeilen(bundle) == []
+    assert lock.is_file()
+
+
+def test_verwaistes_reaper_lock_wird_uebernommen(bundle):
+    """Totes Reaper-Lock: Übernahme erst nach Lebendigkeitsprüfung, mit Log."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+    _sperrdatei(bundle, "aufgabe:A45", "abc")
+    _reaper_lock(bundle, 8888, lease_bis=JETZT + timedelta(minutes=5))
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    zeilen = _logzeilen(bundle)
+    assert any("übernommen" in zeile for zeile in zeilen)
+    assert not (bundle / "sessions" / "aufraeumen.lock").exists()
+    assert not _registry_datei(bundle).exists()
+
+
+def test_lebendes_reaper_lock_wird_nicht_uebernommen(bundle, capsys):
+    """Lebender Halter: keine Übernahme, auch wenn die Lease abgelaufen ist."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+    sperre = _sperrdatei(bundle, "aufgabe:A45", "abc")
+    lock = _reaper_lock(bundle, os.getpid(), lease_bis=JETZT - timedelta(minutes=5))
+    vorher = lock.read_bytes()
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit({os.getpid()}), jetzt=JETZT) == 0
+
+    assert "läuft bereits" in capsys.readouterr().out
+    assert lock.read_bytes() == vorher
+    assert sperre.is_file()
+    assert _logzeilen(bundle) == []
+
+
+def test_abgelaufene_lease_mit_totem_halter_wird_uebernommen(bundle):
+    """Abgelaufene Lease plus toter Halter: Übernahme mit Log."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+    _sperrdatei(bundle, "aufgabe:A45", "abc")
+    _reaper_lock(bundle, 8888, lease_bis=JETZT - timedelta(minutes=5))
+
+    assert session_abgleich.aufraeumen(probe=_probe_mit(set()), jetzt=JETZT) == 0
+
+    uebernahme = [zeile for zeile in _logzeilen(bundle) if "übernommen" in zeile]
+    assert len(uebernahme) == 1
+    assert "Lease abgelaufen" in uebernahme[0]
+    assert not (bundle / "sessions" / "aufraeumen.lock").exists()
