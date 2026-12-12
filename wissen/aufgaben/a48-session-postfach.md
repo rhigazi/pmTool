@@ -9,6 +9,7 @@ assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
+freigabe: true
 ---
 
 # Ziel
