@@ -86,6 +86,8 @@ tags: [features, steuerung]
 
 * [Wissenssuche (QMD)](features/wissenssuche-qmd.md) — gezielte Suche in `wissen/` statt Volltext-Lesen: Wrapper `tools/qmd_wissen.py`, Setup `tools/qmd_setup.sh`, Skill `qmd-wissenssuche`, `rg`-Fallback · **abgenommen 2026-12-12** (BM25-Suche belegt; semantische Suche `vsearch`/`frage` als Umgebungsgrenze CPU offen) · Priorität **hoch**
 
+* **Code-Navigation (Graphify)** ([A44](aufgaben/a44-graphify-code-navigation.md)) — lokaler Code-Knowledge-Graph für den Programmiercode statt breiter Suche: CLI beim Setup best effort installiert, Graph projektlokal gebaut/aktualisiert (`tools/graphify_setup.sh`), Skill `graphify` unter `.opencode/skills/`, verbindliche Regel in beiden `AGENTS.md`, `rg`-Fallback · **umgesetzt** (verify.sh Exit 0, Graphify-Tests grün; Abnahme durch die Projektleitung ausstehend) · Priorität **hoch**
+
 # Umgesetzte Features
 
 *Noch keine.*

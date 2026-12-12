@@ -4,7 +4,6 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Laufende Aufgaben
 
-* [A44: Graphify-Code-Navigation im PM-Tool](a44-graphify-code-navigation.md) - Graphify beim Projekt-Setup installieren, Code-Graph bauen und den Graphify-Skill in die AI-Verarbeitung einbinden, damit die KI gezielt im Programmiercode navigiert statt breit zu suchen — **in Umsetzung** (2026-12-12 von der Projektleitung beauftragt und freigegeben; Plan P1–P7 steht)
 * [A43: QMD-Wissenssuche-Integration abschließen](a43-qmd-wissenssuche-integration.md) - QMD einrichten, Index/Embeddings bauen, Suche end-to-end belegen, Verteilung/Verify prüfen, dokumentieren und pushen — **in Umsetzung** (2026-12-12 von der Projektleitung direkt beauftragt; Ziel: gezielte Wissenssuche statt Volltext-Lesen des Bundles, weniger Token)
 * [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **offen** (Vorgabe der Projektleitung 2026-11-15; Start nach A28–A38 + A33-Batches; `owner: mensch`)
 
@@ -56,6 +55,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A38: Log-Anker](a38-log-anker.md) - Anker je Log-Eintrag, Verweise öffnen den konkreten Eintrag (A14-9) — **abgeschlossen** (32 Tests, Review FREIGEGEBEN, Rücklauf W1/K1)
 * [A40: Verify-Hinweis bei fehlendem Wissens-Gerüst](a40-verify-hinweis-wissensgeruest.md) - `verify.sh` unterscheidet Voll-/Teilgerüst und nennt die echte Remediation — **abgeschlossen** (6 Tests, Review + Rücklauf W1/K2)
 * [A42: Härtungs-Klammern (B1-K2, T15-Index, O_EXCL-Backup)](a42-haertungs-klammern.md) - Negativ-Check Pflichtdateien, index-freie T15-Assertion, `O_EXCL` schließt Rest-TOCTOU — **abgeschlossen** (Review FREIGEGEBEN, Rücklauf K1/K2/K4)
+* [A44: Graphify-Code-Navigation im PM-Tool](a44-graphify-code-navigation.md) - Graphify beim Projekt-Setup installieren, Code-Graph bauen und den Graphify-Skill in die AI-Verarbeitung einbinden, damit die KI gezielt im Programmiercode navigiert statt breit zu suchen — **abgeschlossen** (2026-12-12; `verify.sh` Exit 0, Graphify-Tests grün, Stand gepusht; Abnahme durch die Projektleitung ausstehend)
 
 * [A32: Neues-Projekt-Flow — start.sh --neu + Erststart-Hinweis](a32-neues-projekt-flow.md) - Nach Repo-Pull erkennt `start.sh` pmTool-Projektdaten in `wissen/` und schlägt interaktiv den Reset vor (mit Backup); zusätzlich Flag `--neu` — **abgeschlossen** (2026-11-15, Entscheidung der Projektleitung; Reset-Logik nur über A24-Werkzeug, keine zweite Lösch-Implementierung)
 

@@ -2,12 +2,12 @@
 type: Task
 title: "A44: Graphify-Code-Navigation im PM-Tool"
 description: Graphify als Code-Knowledge-Graph beim Projekt-Setup installieren und den zugehörigen Skill in die AI-Verarbeitung einbinden, damit die KI gezielter im Programmiercode navigiert statt breit zu suchen.
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 owner: ai
-aktuell: "coder: Abschluss P1/P2-Verifikation + P7 (Gesamtlauf)"
+aktuell: ""
 freigabe: true
 ---
 
@@ -171,3 +171,4 @@ Testdateien (Basisnamen repo-weit eindeutig, A26): **P1** → `definitions/tools
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt, angenommen als A44 und angelegt; Planung folgt.
 - 2026-12-12 (planner): Plan überarbeitet — Technik geklärt (E1–E8, lokal gegen `graphify 0.9.129` verifiziert), 7 Arbeitspakete (P1–P7) mit Testfällen je Paket, keine Dateikonflikte; P1/P2/P3/P6 parallel, P4/P5 nach P1, P7 zuletzt.
 - 2026-12-12 (PM): Projektleitung hat die Umsetzung per Chat ausdrücklich freigegeben („vollen Zugriff, keine Einzelfreigabe nötig") — als Menschen-Kanal-Freigabe dokumentiert; das Frontmatter-Feld `freigabe` bleibt dem Menschen-Kanal vorbehalten. Umsetzung an `coder` vergeben.
+- 2026-12-12 (PM): **P7-Abschluss belegt.** `bash definitions/verify.sh .` → **Exit 0**, Abschnitt „9) Code-Graph (Graphify, optional)" grün (CLI `graphify 0.9.129`, `graphify-out/graph.json`, Skill `graphify`). Graphify-Testdateien (`test_graphify_setup`, `test_agents_regel`, `test_verify_graphify`, `test_start_skript`, `test_graphify_doku`, `test_verteilung`): **94 passed, 1 failed** — der einzige Fehlschlag war `test_verteilung::test_t7` durch ein vom Testlauf erzeugtes `.pytest_cache` in `definitions/tools/tests/` (kein Code-Drift; nach Cache-Bereinigung **1 passed**). Graph im Repo gebaut und gitignored (`git check-ignore` belegt). Entscheidungen E1–E8 im [Entscheidungslog](/entscheidungen/log.md), Feature-Stand in [features.md](/features.md) und [log.md](/log.md). Stand committed und gepusht. **Abnahme durch die Projektleitung steht aus.**
