@@ -11,13 +11,11 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 # Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)
 
 * [A45: Session-Registry und Heartbeat](a45-session-registry.md) - Gemeinsame Registry aller Arbeitssessions (JSON im Bundle, Unter-Agenten als Kinder, Session-Log) als Grundlage für Sperren und Abgleich — **geplant** (Welle 3; freigegeben)
-* [A46: Lebendigkeitsprüfung und Start-Abgleich](a46-session-abgleich.md) - Tote Sessions über PID + Startzeit + Boot-ID erkennen, ihre Sperren beim Start/vor jedem Claim/periodisch freigeben — **geplant** (Welle 3; freigegeben)
 * [A47: Aufgaben-Claim und Release](a47-aufgaben-claim.md) - Aufgabe per `O_EXCL` sperren, Datei-Überschneidungen erkennen, Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen — **geplant** (Welle 3; freigegeben)
 * [A48: Session-Postfach und Übergabe](a48-session-postfach.md) - Nachrichten zwischen Sessions (append-only, gelesen bei Rundenwechsel) und strukturierter Übergabe-Abschnitt — **geplant** (Welle 3; freigegeben)
 * [A49: App-Reiter Sessions mit Lösch-Markierung](a49-sessions-reiter.md) - Sessions im PM-System sehen und falsche Einträge über den Menschen-Kanal zum Löschen markieren — **geplant** (Welle 3; freigegeben)
 * [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **geplant** (Welle 3; freigegeben)
 * [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](a51-datei-locks.md) - Feingranulare Datei-Sperren und Commit-Barriere für heiße Dateien — **geplant** (Welle 3; freigegeben)
-* [A52: Session-Laufzeitdateien in Zielprojekten ignorieren](a52-session-ignore-verteilung.md) - setup.sh übernimmt die Session-Ignore-Muster idempotent in Zielprojekte; `wissen/sessions/log.md` bleibt getrackt — **offen** (Welle 3; `freigabe` ausstehend)
 
 # Abgeschlossene Aufgaben
 
@@ -56,6 +54,8 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A40: Verify-Hinweis bei fehlendem Wissens-Gerüst](a40-verify-hinweis-wissensgeruest.md) - `verify.sh` unterscheidet Voll-/Teilgerüst und nennt die echte Remediation — **abgeschlossen** (6 Tests, Review + Rücklauf W1/K2)
 * [A42: Härtungs-Klammern (B1-K2, T15-Index, O_EXCL-Backup)](a42-haertungs-klammern.md) - Negativ-Check Pflichtdateien, index-freie T15-Assertion, `O_EXCL` schließt Rest-TOCTOU — **abgeschlossen** (Review FREIGEGEBEN, Rücklauf K1/K2/K4)
 * [A44: Graphify-Code-Navigation im PM-Tool](a44-graphify-code-navigation.md) - Graphify beim Projekt-Setup installieren, Code-Graph bauen und den Graphify-Skill in die AI-Verarbeitung einbinden, damit die KI gezielt im Programmiercode navigiert statt breit zu suchen — **abgeschlossen** (2026-12-12; `verify.sh` Exit 0, Graphify-Tests grün, Stand gepusht; **abgenommen durch die Projektleitung**)
+* [A46: Lebendigkeitsprüfung und Start-Abgleich](a46-session-abgleich.md) - Tote Sessions über PID + Startzeit + Boot-ID erkennen, ihre Sperren beim Start/vor jedem Claim/periodisch freigeben — **abgeschlossen** (2026-12-12: Review FREIGEGEBEN, Testphase BESTANDEN; Halter-PID = langlebiger Ahne, Selbstschutz beim Aufräumen, Reaper-Lock, Server-Automatik; Root-Suite 1994 passed, 1 umgebungsbedingter `test_t8`)
+* [A52: Session-Laufzeitdateien in Zielprojekten ignorieren](a52-session-ignore-verteilung.md) - setup.sh übernimmt die Session-Ignore-Muster idempotent in Zielprojekte; `wissen/sessions/log.md` bleibt getrackt — **abgeschlossen** (Welle 3; 6/6 Tests grün, Review freigegeben, Commit `3b913ed`)
 
 * [A32: Neues-Projekt-Flow — start.sh --neu + Erststart-Hinweis](a32-neues-projekt-flow.md) - Nach Repo-Pull erkennt `start.sh` pmTool-Projektdaten in `wissen/` und schlägt interaktiv den Reset vor (mit Backup); zusätzlich Flag `--neu` — **abgeschlossen** (2026-11-15, Entscheidung der Projektleitung; Reset-Logik nur über A24-Werkzeug, keine zweite Lösch-Implementierung)
 
