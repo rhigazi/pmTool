@@ -87,6 +87,12 @@ beschreibt das Dokument, das die Frage beantworten würde. Ein nacktes
 
 ## Index pflegen
 
+Vor `suche`/`frage` prüft der Wrapper, ob sich `wissen/` seit dem letzten Update
+geändert hat (Vergleich Dateizahl + neueste mtime über `.qmd/.stand.json`) und
+frischt den Index dann automatisch auf, sofern er existiert. Abschaltbar mit
+`--kein-update` bzw. `QMD_AUTO_UPDATE=0`. Ein fehlgeschlagenes Update blockiert
+die Suche nicht: Es gibt nur eine Warnung, gesucht wird auf dem alten Index.
+
 Nach Änderungen an `wissen/` (neue Aufgabe, Entscheidung, Feature, Welle):
 
 ```bash
@@ -95,7 +101,9 @@ python3 tools/qmd_wissen.py aktualisieren    # update + Embeddings (empfohlen na
 ```
 
 `aktualisieren` bzw. `embed` lädt beim ersten Mal lokale Modelle (ca. 2 GB) und
-kann dauern. Das ist kein Grund, die Suche zu überspringen: `suche` funktioniert
+kann dauern. Manuell bleibt `update`/`aktualisieren` möglich, z. B. direkt nach
+dem Anlegen vieler Dateien oder für Embeddings. Das ist kein Grund, die Suche zu
+überspringen: `suche` funktioniert
 auch ohne Embeddings; `frage` wird erst mit Embeddings wirklich semantisch.
 
 ## Fallback ohne QMD

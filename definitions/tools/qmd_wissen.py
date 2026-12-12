@@ -7,6 +7,9 @@ OKF-Bundle ``wissen/``. Es legt eine projektlokale Konfiguration unter
 weiter. QMD bleibt optional: Fehlt die CLI, wird die Konfiguration trotzdem
 vorbereitet und ein klarer Hinweis ausgegeben.
 
+Vor ``suche``/``frage`` wird ein vorhandener, veralteter Index automatisch
+aktualisiert; abschaltbar mit ``--kein-update`` oder ``QMD_AUTO_UPDATE=0``.
+
 Aufrufe (Auszug)::
 
     python3 tools/qmd_wissen.py setup
@@ -36,6 +39,7 @@ WISSEN_ORDNER = "wissen"
 COLLECTION = "wissen"
 CONFIG_REL = Path(".qmd") / "index.yml"
 INDEX_REL = Path(".qmd") / "index.sqlite"
+STAND_REL = Path(".qmd") / ".stand.json"
 DEFAULT_EMBED_TIMEOUT = 3600
 
 # Pfadpräfix im Bundle → Beschreibung für QMD. Der längste passende Präfix
@@ -142,6 +146,52 @@ def finde_qmd(projekt: Path) -> str:
     )
 
 
+def _md_dateien(projekt: Path) -> list[Path]:
+    """Alle Markdown-Dateien unter ``wissen/``."""
+    wissen = projekt / WISSEN_ORDNER
+    return list(wissen.rglob("*.md")) if wissen.is_dir() else []
+
+
+def _mtime(datei: Path) -> float:
+    """mtime in Sekunden, auf Mikrosekunden normalisiert (stabil vergleichbar)."""
+    return round(datei.stat().st_mtime_ns / 1_000_000_000, 6)
+
+
+def _stand(projekt: Path) -> tuple[int, float]:
+    """Anzahl und neueste mtime aller ``wissen/**/*.md``."""
+    dateien = _md_dateien(projekt)
+    if not dateien:
+        return 0, 0.0
+    return len(dateien), max(_mtime(datei) for datei in dateien)
+
+
+def _stand_lesen(projekt: Path) -> tuple[int, float] | None:
+    """Zuletzt festgehaltener Stand oder ``None``, wenn er fehlt/unlesbar ist."""
+    pfad = projekt / STAND_REL
+    try:
+        daten = json.loads(pfad.read_text(encoding="utf-8"))
+        return int(daten["anzahl"]), float(daten["neueste_mtime"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _stand_schreiben(projekt: Path) -> None:
+    """Hält den aktuellen Stand von ``wissen/`` in ``.qmd/.stand.json`` fest."""
+    anzahl, neueste = _stand(projekt)
+    pfad = projekt / STAND_REL
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(
+        json.dumps({"anzahl": anzahl, "neueste_mtime": neueste}) + "\n",
+        encoding="utf-8",
+    )
+
+
+def index_veraltet(projekt: Path) -> bool:
+    """True, wenn der Index gegenüber ``wissen/`` veraltet (oder unbekannt) ist."""
+    gespeichert = _stand_lesen(projekt)
+    return gespeichert is None or gespeichert != _stand(projekt)
+
+
 def _yaml(text: str) -> str:
     """Gibt einen YAML-tauglichen double-quoted Skalar aus (JSON ist YAML-Teilmenge)."""
     return json.dumps(text, ensure_ascii=False)
@@ -241,6 +291,32 @@ def _run(projekt: Path, argumente: list[str], timeout: int | None = None) -> Non
         )
 
 
+def _auto_update(projekt: Path, aktiv: bool) -> None:
+    """Frischt einen vorhandenen, veralteten Index vor der Suche best effort auf.
+
+    Abschaltbar mit ``--kein-update`` (``aktiv=False``) oder ``QMD_AUTO_UPDATE=0``.
+    Ein Fehler (z. B. QMD nicht installiert) wird nur gewarnt: Er darf die Suche
+    weder verhindern noch ihren Exit-Code beeinflussen.
+    """
+    if not aktiv or os.environ.get("QMD_AUTO_UPDATE", "").strip() == "0":
+        return
+    # Ohne Index gibt es nichts aufzufrischen; den bauen `setup` bzw. `update`.
+    if not (projekt / INDEX_REL).is_file():
+        return
+    if not index_veraltet(projekt):
+        return
+    try:
+        _run(projekt, ["update"])
+    except QmdError as fehler:
+        print(
+            f"Warnung: Index-Update fehlgeschlagen ({fehler}); "
+            "Suche auf dem bestehenden Index.",
+            file=sys.stderr,
+        )
+        return
+    _stand_schreiben(projekt)
+
+
 def _setup(projekt: Path, embed: bool) -> int:
     """Konfiguration anlegen, Index aktualisieren und optional Embeddings erzeugen."""
     schreibe_config(projekt, force=True)
@@ -256,6 +332,7 @@ def _setup(projekt: Path, embed: bool) -> int:
         return 0
 
     _run(projekt, ["update"])
+    _stand_schreiben(projekt)
     if embed:
         print(
             "Erzeuge Embeddings (beim ersten Mal werden lokale Modelle "
@@ -350,6 +427,11 @@ def _suche_optionen(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="JSON-Ausgabe")
     parser.add_argument("--all", action="store_true", help="alle Treffer ausgeben")
     parser.add_argument("--min-score", type=float, default=None, metavar="WERT", help="Mindestscore 0–1")
+    parser.add_argument(
+        "--kein-update",
+        action="store_true",
+        help="kein automatisches Index-Update vor der Suche (auch QMD_AUTO_UPDATE=0)",
+    )
 
 
 def _suche_argumente(args: argparse.Namespace, modus: str) -> list[str]:
@@ -377,15 +459,18 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _setup(projekt, embed=not args.no_embed)
     if args.befehl == "update":
         _run(projekt, ["update"])
+        _stand_schreiben(projekt)
         return 0
     if args.befehl == "embed":
         argumente = ["embed"] + (["-f"] if args.force else [])
         _run(projekt, argumente, timeout=_embed_timeout())
         return 0
     if args.befehl == "suche":
+        _auto_update(projekt, aktiv=not args.kein_update)
         _run(projekt, _suche_argumente(args, args.modus))
         return 0
     if args.befehl == "frage":
+        _auto_update(projekt, aktiv=not args.kein_update)
         _run(projekt, _suche_argumente(args, "query"))
         return 0
     if args.befehl == "hole":
@@ -422,6 +507,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _info(projekt)
     if args.befehl == "aktualisieren":
         _run(projekt, ["update"])
+        _stand_schreiben(projekt)
         if not args.no_embed:
             _run(projekt, ["embed"], timeout=_embed_timeout())
         return 0
