@@ -84,6 +84,12 @@ STANDARD_TTL_SEKUNDEN = 900
 STANDARD_ERGEBNIS = "abgeschlossen"
 ABSCHNITT_DATEIEN = "betroffene dateien"
 
+# A46-W: Halter der Session ist der langlebige Ahne, nicht das kurzlebige CLI.
+HALTER_PID_ENV = "SESSION_HALTER_PID"
+SHELL_NAMEN = frozenset(
+    {"bash", "sh", "dash", "zsh", "ksh", "mksh", "ash", "fish", "csh", "tcsh"}
+)
+
 
 class SessionFehler(Exception):
     """Basisfehler des Werkzeugs; die Meldung ist für die CLI-Ausgabe gedacht."""
@@ -213,6 +219,77 @@ def boot_id() -> str:
         return ""
 
 
+def _prozess_info(pid: int) -> tuple[int, str] | None:
+    """``(Eltern-PID, Kommandoname)`` aus ``/proc/<pid>/stat``; fehlt → ``None``."""
+    try:
+        inhalt = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    kopf, _, rest = inhalt.rpartition(")")
+    kommando = kopf.split("(", 1)[-1].strip()
+    felder = rest.split()
+    # Nach dem Kommando beginnt Feld 3 (state); ppid ist Feld 4 → Index 1.
+    if not kommando or len(felder) < 2:
+        return None
+    try:
+        return int(felder[1]), kommando
+    except ValueError:
+        return None
+
+
+def halter_pid(parent_map: dict[int, tuple[int, str]] | None = None) -> int:
+    """PID des langlebigen Halter-Prozesses der Session (A46-W).
+
+    Das CLI (``session.py start``) lebt nur kurz; als Halter gilt deshalb der
+    erste Nicht-Shell-Ahne (typisch ``opencode-pty``, pro Session langlebig):
+    Die Ahnenkette wird hochgelaufen, solange der direkte Ahne eine Shell ist
+    (:data:`SHELL_NAMEN`). Endet die Kette vorher, gilt der letzte
+    Nicht-init-Ahne. ``SESSION_HALTER_PID`` (positive PID eines existierenden
+    Prozesses) überschreibt. ``parent_map`` (PID → ``(Eltern-PID,
+    Kommandoname)``) macht die Funktion ohne echte Prozesse testbar.
+    """
+    eltern_von = _prozess_info if parent_map is None else parent_map.get
+
+    override = os.environ.get(HALTER_PID_ENV, "").strip()
+    if override:
+        try:
+            pid = int(override)
+        except ValueError:
+            raise EingabeFehler(f"{HALTER_PID_ENV} ist keine Zahl: {override!r}") from None
+        if pid <= 0 or eltern_von(pid) is None:
+            raise EingabeFehler(
+                f"{HALTER_PID_ENV}={pid} verweist auf keinen laufenden Prozess."
+            )
+        return pid
+
+    aktuell = os.getpid()
+    letzter_nicht_init = aktuell
+    besucht = {aktuell}
+    while True:
+        info = eltern_von(aktuell)
+        if info is None:
+            return letzter_nicht_init
+        eltern, _kommando = info
+        if eltern <= 1 or eltern in besucht:
+            return letzter_nicht_init
+        ahnen_kommando = (eltern_von(eltern) or (eltern, ""))[1]
+        if ahnen_kommando not in SHELL_NAMEN:
+            return eltern
+        letzter_nicht_init = eltern
+        besucht.add(eltern)
+        aktuell = eltern
+
+
+def _halter_identitaet() -> dict:
+    """``pid``/``prozess_start``/``boot_id`` des Halter-Prozesses für die Registry."""
+    pid = halter_pid()
+    return {
+        "pid": pid,
+        "prozess_start": prozess_start(pid),
+        "boot_id": boot_id(),
+    }
+
+
 def _lese_registry_datei(pfad: Path) -> tuple[dict | None, str | None]:
     """Tolerant lesen: ``(eintrag, fehler)``; fehlende Datei = ``(None, None)``."""
     try:
@@ -302,9 +379,7 @@ def _standard_eintrag(
         "id": session_id,
         "rolle": rolle,
         "verzeichnis": normalisiere_pfad(verzeichnis),
-        "pid": os.getpid(),
-        "prozess_start": prozess_start(os.getpid()),
-        "boot_id": boot_id(),
+        **_halter_identitaet(),
         "gestartet": _zeitstempel(zeit),
         "heartbeat": _zeitstempel(zeit),
         "unter_agenten": [],
@@ -314,11 +389,15 @@ def _standard_eintrag(
     }
 
 
-def _raeume_vorher_auf(zeit: datetime) -> None:
-    """A46-P4/P5: Abgleich vor Registrierung/Claim (gibt Sperren toter Sessions frei)."""
+def _raeume_vorher_auf(session_id: str, zeit: datetime) -> None:
+    """A46-P4/P5: Abgleich vor Registrierung/Claim (gibt Sperren toter Sessions frei).
+
+    Die eigene Session wird dabei nie entfernt (``eigene_id``) – sie lebt per
+    Definition, auch wenn der Halter noch nicht in der Registry steht.
+    """
     import session_abgleich  # lazy: session_abgleich importiert session
 
-    session_abgleich.aufraeumen(jetzt=zeit)
+    session_abgleich.aufraeumen(jetzt=zeit, eigene_id=session_id)
 
 
 def cmd_start(args) -> int:
@@ -340,7 +419,7 @@ def cmd_start(args) -> int:
     if not args.dry_run:
         # A46-P4/K1: erst aufräumen, dann lesen – sonst würde ein vom Abgleich
         # entfernter toter Eintrag mit alter pid/startzeit/boot_id fortgeschrieben.
-        _raeume_vorher_auf(zeit)
+        _raeume_vorher_auf(session_id, zeit)
 
     bestand = lade_registry(session_id)
     standard = _standard_eintrag(session_id, rolle, verzeichnis, zeit)
@@ -358,6 +437,10 @@ def cmd_start(args) -> int:
     eintrag["markiert_loeschen"] = False
     eintrag.pop("markiert_loeschen_zeit", None)
     eintrag.pop("markiert_loeschen_herkunft", None)
+    # A46-W: Die Identität ist immer die des Halter-Prozesses – nie die alte
+    # (kurzlebige) CLI-PID eines bestehenden Eintrags fortschreiben.
+    for feld in ("pid", "prozess_start", "boot_id"):
+        eintrag[feld] = standard[feld]
 
     if args.dry_run:
         print(
@@ -398,6 +481,9 @@ def cmd_heartbeat(args) -> int:
     eintrag = dict(eintrag)
     eintrag["heartbeat"] = _zeitstempel(zeit)
     eintrag["status"] = STATUS_AKTIV
+    # A46-W: Auch die Heartbeat-Aktualisierung schreibt die Halter-Identität
+    # (nie die kurzlebige CLI-PID).
+    eintrag.update(_halter_identitaet())
     schreibe_registry(eintrag)
     _erneuere_eigene_sperren(session_id, zeit)
 
@@ -798,6 +884,18 @@ def _entferne_sperre(session_id: str, aufgabe: str) -> None:
     schreibe_registry(eintrag)
 
 
+def _frische_heartbeat(session_id: str, zeit: datetime) -> None:
+    """Aktualisiert den eigenen Heartbeat (A46-W: Claim/Release halten ihn frisch)."""
+    eintrag = lade_registry(session_id)
+    if not eintrag or eintrag.get("id") != session_id:
+        return
+    stempel = _zeitstempel(zeit)
+    if eintrag.get("heartbeat") == stempel:
+        return
+    eintrag["heartbeat"] = stempel
+    schreibe_registry(eintrag)
+
+
 def _erneuere_eigene_sperren(session_id: str, zeit: datetime) -> int:
     """Frischt ``erneuert`` aller Sperren der Session auf (Heartbeat, A47)."""
     verzeichnis = aufgaben_sperren_verzeichnis()
@@ -837,7 +935,9 @@ def belege_aufgabe(
     aufgabe = _pruefe_aufgabe(aufgabe)
     # A46-P5: Erst die Session-ID (oben), dann der Abgleich, erst danach die
     # Sperrprüfung – so wird nie eine Sperre geprüft, die gleich freigegeben wird.
-    _raeume_vorher_auf(zeit)
+    _raeume_vorher_auf(session_id, zeit)
+    # A46-W: Der Claim belegt, dass die Session lebt – Heartbeat mitziehen.
+    _frische_heartbeat(session_id, zeit)
     dateien = _lies_betroffene_dateien(_finde_aufgaben_datei(aufgabe))
     lock = sperr_pfad(aufgabe)
     rolle = str(eintrag.get("rolle") or STANDARD_ROLLE)
@@ -915,6 +1015,8 @@ def gib_aufgabe_frei(
     session_id, _eintrag = _lade_registrierten_eintrag(session_id)
     zeit = zeit or jetzt()
     aufgabe = _pruefe_aufgabe(aufgabe)
+    # A46-W: Auch das Release belegt eine lebende Session – Heartbeat mitziehen.
+    _frische_heartbeat(session_id, zeit)
     lock = sperr_pfad(aufgabe)
     sperre = _lese_sperre(lock)
     if sperre is None:

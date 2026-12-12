@@ -36,6 +36,8 @@ def bundle(tmp_path, monkeypatch):
     monkeypatch.setattr(session, "jetzt", lambda: JETZT)
     monkeypatch.setattr(session, "prozess_start", lambda pid: STARTZEIT)
     monkeypatch.setattr(session, "boot_id", lambda: BOOT)
+    # Der Halter ist der Testprozess selbst – deterministisch statt echter Ahnenkette.
+    monkeypatch.setattr(session, "halter_pid", lambda parent_map=None: os.getpid())
     return wurzel
 
 
@@ -165,6 +167,11 @@ def test_t2_zweiter_claim_belegt(bundle, capsys):
     assert _claim("a") == session.EXIT_OK
     vorher = _sperrpfad(bundle, "a").read_bytes()
     log_vorher = _logzeilen(bundle)
+    # Der Claim frischt den Heartbeat des Halters auf (A46-W); für die
+    # Belegt-Meldung wird er hier künstlich gealtert.
+    eintrag = session.lade_registry("abc")
+    eintrag["heartbeat"] = (JETZT - timedelta(minutes=5)).isoformat()
+    session.schreibe_registry(eintrag)
 
     assert _claim("a", session_id="xyz") == session.EXIT_BELEGT
 
@@ -635,3 +642,48 @@ def test_claim_ohne_session_id_raeumt_nicht_auf(bundle, monkeypatch, capsys):
     assert aufrufe == []
     assert "Session-ID" in capsys.readouterr().err
     assert not _sperrpfad(bundle, "a").exists()
+
+
+# --- W-Befund S9: start im Subprozess, claim im nächsten -------------------
+
+
+def test_s9_claim_nach_start_im_naechsten_prozess(bundle):
+    """S9: Der Registry-Eintrag überlebt den kurzlebigen ``start``-Prozess.
+
+    ``start`` speichert die Halter-PID (langlebiger Ahne) statt der PID des
+    CLI-Prozesses; der Abgleich vor ``claim`` hält die Session deshalb für
+    lebendig, entfernt den Eintrag nicht und lässt den Claim zu.
+    """
+    _aufgabe(bundle, "a", [])
+    werkzeuge = Path(__file__).resolve().parents[1]
+    umgebung = {**os.environ, "BUNDLE_ROOT": str(bundle), "OPENCODE_SESSION_ID": "s9"}
+    befehl = [sys.executable, str(werkzeuge / "session.py")]
+
+    start = subprocess.run(
+        [*befehl, "start"], env=umgebung, capture_output=True, text=True, check=False
+    )
+    assert start.returncode == session.EXIT_OK, start.stderr
+
+    claim = subprocess.run(
+        [*befehl, "claim", "a"], env=umgebung, capture_output=True, text=True, check=False
+    )
+
+    assert claim.returncode == session.EXIT_OK, claim.stderr
+    assert _sperrpfad(bundle, "a").is_file()
+    assert (bundle / "sessions" / "ss9.json").is_file()
+
+
+def test_claim_und_release_frischen_den_heartbeat(bundle, monkeypatch):
+    """Claim und Release aktualisieren den eigenen Heartbeat der Session."""
+    _registriere(bundle, heartbeat=JETZT - timedelta(hours=2))
+    _aufgabe(bundle, "a", [])
+    claim_zeit = JETZT + timedelta(minutes=1)
+    release_zeit = JETZT + timedelta(minutes=2)
+    zeiten = [claim_zeit, release_zeit]
+    monkeypatch.setattr(session, "jetzt", lambda: zeiten.pop(0))
+
+    assert _claim("a") == session.EXIT_OK
+    assert session.lade_registry("abc")["heartbeat"] == claim_zeit.isoformat()
+
+    assert _release("a") == session.EXIT_OK
+    assert session.lade_registry("abc")["heartbeat"] == release_zeit.isoformat()

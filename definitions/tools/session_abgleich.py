@@ -172,7 +172,9 @@ def _ist_markiert(eintrag: dict) -> bool:
     return wert is True
 
 
-def _raeume_tote_sessions_auf(probe, jetzt: datetime) -> tuple[int, int]:
+def _raeume_tote_sessions_auf(
+    probe, jetzt: datetime, eigene_id: str | None = None
+) -> tuple[int, int]:
     """Räumt alle toten Sessions auf und liefert ``(Sessions, Sperren)``.
 
     Reihenfolge je Session: als ``verwaist`` markieren → alle Sperren des
@@ -180,6 +182,8 @@ def _raeume_tote_sessions_auf(probe, jetzt: datetime) -> tuple[int, int]:
     ab, findet der nächste Lauf den Rest vor und loggt nichts doppelt.
     Eine von der Projektleitung bestätigte Lösch-Markierung (A49) überstimmt
     die Lebendigkeitsprüfung; die Entfernung wird eigens geloggt.
+    Die eigene Session (``eigene_id``) wird nie entfernt – die aufrufende
+    Session lebt per Definition, auch wenn die Probe sie nicht findet.
     """
     verzeichnis = session.sessions_verzeichnis()
     if not verzeichnis.is_dir():
@@ -189,6 +193,8 @@ def _raeume_tote_sessions_auf(probe, jetzt: datetime) -> tuple[int, int]:
     freigegeben = 0
     for pfad in sorted(verzeichnis.glob(f"s*{session.REGISTRY_ENDUNG}")):
         session_id = pfad.stem.removeprefix("s")
+        if eigene_id is not None and session_id == eigene_id:
+            continue
         eintrag = session.lade_registry(session_id)
         if not eintrag:
             continue
@@ -333,12 +339,15 @@ def _reaper_lock_erwerben(probe, jetzt: datetime) -> Path | None:
 # --- Öffentlicher Einstieg --------------------------------------------------
 
 
-def aufraeumen(probe=None, jetzt: datetime | None = None) -> int:
+def aufraeumen(
+    probe=None, jetzt: datetime | None = None, eigene_id: str | None = None
+) -> int:
     """Räumt tote Sessions auf; immer Exit 0, auch bei „läuft bereits“.
 
     Läuft unter ``aufraeumen.lock``: Ist schon ein lebender Abgleich aktiv,
     endet der Aufruf sauber ohne Freigaben, damit nichts doppelt geloggt wird.
-    ``probe`` und ``jetzt`` sind in Tests injizierbar.
+    ``eigene_id`` schützt die aufrufende Session davor, sich selbst zu
+    entfernen; ``probe`` und ``jetzt`` sind in Tests injizierbar.
     """
     zeit = jetzt or session.jetzt()
     pruefe = probe or _umgebungsprobe
@@ -347,7 +356,7 @@ def aufraeumen(probe=None, jetzt: datetime | None = None) -> int:
         print("Aufräumen läuft bereits.")
         return EXIT_OK
     try:
-        tote, freigegeben = _raeume_tote_sessions_auf(pruefe, zeit)
+        tote, freigegeben = _raeume_tote_sessions_auf(pruefe, zeit, eigene_id)
     finally:
         lock.unlink(missing_ok=True)
     print(f"Aufräumen: {tote} verwaiste Session(s), {freigegeben} Sperre(n) freigegeben.")

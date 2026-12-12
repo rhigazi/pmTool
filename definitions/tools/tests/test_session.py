@@ -33,6 +33,8 @@ def bundle(tmp_path, monkeypatch):
     monkeypatch.setenv(BUNDLE_UMGEBUNG, str(wurzel))
     monkeypatch.setattr(session, "prozess_start", lambda pid: STARTZEIT)
     monkeypatch.setattr(session, "boot_id", lambda: BOOT)
+    # Der Halter ist der Testprozess selbst – deterministisch statt echter Ahnenkette.
+    monkeypatch.setattr(session, "halter_pid", lambda parent_map=None: os.getpid())
     return wurzel
 
 
@@ -597,3 +599,52 @@ def test_unter_loggt_idempotent_nicht_erneut(bundle, tmp_path, monkeypatch):
     assert _unter("abc", "kind1") == session.EXIT_OK
 
     assert _logdatei(bundle).read_bytes() == nach_erstem
+
+
+# --- W-Befund: Halter-PID statt kurzlebiger CLI-PID (A46) -------------------
+
+
+def test_halter_pid_steigt_ueber_shells_auf():
+    """session.py ← bash ← pty ← serve ← init → der erste Nicht-Shell-Ahne (pty)."""
+    ich = os.getpid()
+    kette = {
+        ich: (90, "python3"),
+        90: (80, "bash"),
+        80: (70, "opencode-pty"),
+        70: (1, "serve"),
+        1: (0, "init"),
+    }
+
+    assert session.halter_pid(kette) == 80
+
+
+def test_halter_pid_direkter_nicht_shell_ahne():
+    """Ist der direkte Ahne keine Shell, ist er selbst der Halter."""
+    ich = os.getpid()
+    kette = {ich: (90, "python3"), 90: (1, "opencode-pty"), 1: (0, "init")}
+
+    assert session.halter_pid(kette) == 90
+
+
+def test_halter_pid_kette_endet_vor_nicht_shell():
+    """Endet die Kette (nur noch init), gilt der letzte Nicht-init-Ahne."""
+    ich = os.getpid()
+    kette = {ich: (90, "python3"), 90: (1, "bash"), 1: (0, "init")}
+
+    assert session.halter_pid(kette) == 90
+
+
+def test_halter_pid_override_gewinnt(monkeypatch):
+    """``SESSION_HALTER_PID`` überschreibt die Ahnenkette (Prozess existiert)."""
+    monkeypatch.setenv("SESSION_HALTER_PID", "777")
+
+    assert session.halter_pid({777: (1, "opencode-pty")}) == 777
+
+
+@pytest.mark.parametrize("wert", ["abc", "0", "888"])
+def test_halter_pid_ungueltiger_override(monkeypatch, wert):
+    """Keine Zahl, keine positive PID oder toter Prozess: klarer Eingabefehler."""
+    monkeypatch.setenv("SESSION_HALTER_PID", wert)
+
+    with pytest.raises(session.EingabeFehler):
+        session.halter_pid({777: (1, "opencode-pty")})

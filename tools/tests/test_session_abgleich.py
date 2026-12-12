@@ -326,6 +326,25 @@ def test_abweichende_id_erzeugt_keine_zweite_registry_datei(bundle):
     assert not (sessions / "sfremd.json").exists()
 
 
+def test_eigene_session_wird_nie_entfernt(bundle):
+    """Selbstschutz: die aufrufende Session lebt per Definition, auch bei toter Probe."""
+    _registriere("abc", 9999, sperren=["aufgabe:A45"], bundle=bundle)
+    eigene_sperre = _sperrdatei(bundle, "aufgabe:A45", "abc")
+    _registriere("xyz", 8888, bundle=bundle)
+
+    assert (
+        session_abgleich.aufraeumen(
+            probe=_probe_mit(set()), jetzt=JETZT, eigene_id="abc"
+        )
+        == 0
+    )
+
+    assert _registry_datei(bundle, "abc").is_file()
+    assert eigene_sperre.is_file()
+    assert not _registry_datei(bundle, "xyz").exists()
+    assert _logzeilen(bundle) == []
+
+
 # --- A46-P3: Nebenläufiger Abgleich (aufraeumen.lock) ----------------------
 
 
