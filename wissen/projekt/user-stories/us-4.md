@@ -1,8 +1,9 @@
 ---
 type: User Story
-title: US-4: Wellen anlegen und mit Aufgaben verknüpfen
+title: "US-4: Wellen anlegen und mit Aufgaben verknüpfen"
 description: Wellen werden als eigener OKF-Punkt je Welle angelegt und mit zugehörigen Aufgaben verlinkt.
-story_status: offen
+story_status: umgesetzt
+status: Geschlossen
 priority: hoch
 ---
 

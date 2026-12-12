@@ -1,8 +1,9 @@
 ---
 type: User Story
-title: US-5: Status und owner verwalten (Klärung und Abnahme)
+title: "US-5: Status und owner verwalten (Klärung und Abnahme)"
 description: Die Person kann owner umschalten sowie Klärung setzen und nach Abnahme schließen; die Pipeline-Status pflegt weiterhin die KI.
-story_status: offen
+story_status: umgesetzt
+status: Geschlossen
 priority: hoch
 ---
 

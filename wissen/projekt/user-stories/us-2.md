@@ -1,8 +1,9 @@
 ---
 type: User Story
-title: US-2: Nachträge mit sichtbarem Mensch-Marker einfügen
+title: "US-2: Nachträge mit sichtbarem Mensch-Marker einfügen"
 description: Aus der App heraus lassen sich Nachträge in eine beliebige OKF-Datei einfügen, die eindeutig als Mensch-Erkennbar sind.
-story_status: offen
+story_status: umgesetzt
+status: Geschlossen
 priority: hoch
 ---
 

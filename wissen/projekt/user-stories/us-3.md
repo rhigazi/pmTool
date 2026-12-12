@@ -1,8 +1,9 @@
 ---
 type: User Story
-title: US-3: Neue Aufgabe anlegen und an die KI übergeben
+title: "US-3: Neue Aufgabe anlegen und an die KI übergeben"
 description: Neue Aufgaben werden als OKF-konforme Datei im Phasen-Format angelegt und stehen der KI sofort zur Bearbeitung bereit.
-story_status: offen
+story_status: umgesetzt
+status: Geschlossen
 priority: hoch
 ---
 

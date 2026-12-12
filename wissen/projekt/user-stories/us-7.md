@@ -1,8 +1,9 @@
 ---
 type: User Story
-title: US-7: OKF-Konformität und Schutz der Wissensdatenbank
+title: "US-7: OKF-Konformität und Schutz der Wissensdatenbank"
 description: Die App beschädigt weder Struktur noch Inhalte des OKF-Bundles; reservierte Dateien und Frontmatter bleiben intakt.
-story_status: offen
+story_status: umgesetzt
+status: Geschlossen
 priority: hoch
 ---
 

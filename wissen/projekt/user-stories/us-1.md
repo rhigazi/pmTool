@@ -1,8 +1,9 @@
 ---
 type: User Story
-title: US-1: Tracker-Übersicht mit Status und Zuständigkeit
+title: "US-1: Tracker-Übersicht mit Status und Zuständigkeit"
 description: Listenansicht über fünf Navigationspunkte zeigt jeden Punkt mit Status, owner und letzter Änderung.
-story_status: offen
+story_status: umgesetzt
+status: Geschlossen
 priority: hoch
 ---
 

@@ -1,8 +1,9 @@
 ---
 type: User Story
-title: US-6: App aus Colab starten
+title: "US-6: App aus Colab starten"
 description: Eine Colab-Zelle startet den lokalen Server und stellt die App im Browser-Fenster bereit — ohne externe Tunnel-Dienste.
-story_status: offen
+story_status: umgesetzt
+status: Geschlossen
 priority: hoch
 ---
 

@@ -2,6 +2,11 @@
 
 <!-- Einträge neueste zuerst; Format: ## YYYY-MM-DD (ISO-Datum), darunter Stichpunkte mit **Update**/**Creation**/**Deprecation** -->
 
+## 2026-12-12
+
+* **Update** (PM) — **User Stories US-1–US-7 geschlossen:** Die Stories waren umgesetzt, zeigten in der App aber „Offen", weil sie nur `story_status` trugen (die App wertet `status`/`task_status` aus). Je Datei `story_status: umgesetzt` + `status: Geschlossen` gesetzt; A39 (offen, wartet auf Testrunde der Projektleitung) und A44 (in Umsetzung) bleiben unverändert.
+* **Update** (PM) — **QMD-Wissenssuche integriert:** `setup.sh` installiert QMD best effort und legt die Sammlung `wissen` samt Kontexten an; der Wrapper `tools/qmd_wissen.py` kapselt `suche`/`frage`/`hole`/`mehr`/`aktualisieren`, der Skill `qmd-wissenssuche` beschreibt den Ablauf. `AGENTS.md` verankert „erst suchen, dann nur die Treffer lesen"; ohne QMD bleibt `rg` der Fallback. Details und Begründung im [Entscheidungslog](/entscheidungen/log.md).
+
 ## 2026-11-16
 
 * **Update** (PM/tester) — **Sammellauf-Welle BESTANDEN, Umsetzungs-Strecke komplett abgeschlossen:** Finale Testrunde über den Gesamtstand (Snapshot `bbb36c6`): **App-Suite 1690/1690 grün, Root-Suite 1789/1789 grün** (0 failed, 0 skipped), `verify.sh` Exit 0 (kein OKF-Hinweis — Gerüst 8/8 vollständig), Verteilungs-Probe sauber (A40-Teilgerüst-Hinweis im frischen Ziel **live bestätigt**, Tools 86 passed + 13 erwartete Skips, Drift byte-identisch, kein zweites `app/`), UI S1–S5 + Kurzchecks A35/A36/A38/K4 grün, **null Konsolenfehler** (Moli 1.1.25). Damit sind **A21, A22, A35–A38, A40–A42 endgültig abgeschlossen** (je mit Review + Mutantenproben + Rückläufen; zusammen mit A23–A34 + A26 ist die gesamte Feature-Strecke fertig). README (Endzahlen) und Lückenliste (Abschnitt 2b inkl. Vermerke V1 A11y-Unter-Aufgaben-Zeilen, V2 Umwelt) final aktualisiert. **Verbleibend:** A39 (Test-Befunde der Projektleitung), Abnahme-Restvermerk Fenster-Smoke A21, K-Klammern (Lückenliste Abschnitt 3).
