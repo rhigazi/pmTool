@@ -1,6 +1,6 @@
 # Aufgaben
 
-Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-13: A1–A38, A40–A49 und A52 abgeschlossen** (inkl. A21 Desktop-Modus, A22 E2E-Regression, A43 QMD-Wissenssuche, A44 Graphify und der Welle-3-Aufgaben A45–A49). **Laufend:** A39 (gemeinsame Testrunde mit der Projektleitung, README-Abschluss), A50 (Sperr-Durchsetzung) und A53 (Status-Rücksetzung, in Umsetzung). **Geplant/freigegeben:** A51 (Datei-Locks, Ausbaustufe). **In Planung:** A54 (Master-Worker-Protokoll), A55 (Session-Namen).
+Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-13: A1–A38, A40–A49 und A52 abgeschlossen** (inkl. A21 Desktop-Modus, A22 E2E-Regression, A43 QMD-Wissenssuche, A44 Graphify und der Welle-3-Aufgaben A45–A49). **Laufend:** A39 (gemeinsame Testrunde mit der Projektleitung, README-Abschluss), A50 (Sperr-Durchsetzung) und A53 (Status-Rücksetzung, in Umsetzung). **Geplant/freigegeben:** A51 (Datei-Locks, Ausbaustufe). **In Planung:** A54 (Master-Worker-Protokoll), A55 (Session-Namen), A56 (Tagesstart).
 
 # Laufende Aufgaben
 
@@ -9,6 +9,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detailansicht kann „Offen“ setzen (aus Klärung/Geschlossen), owner bleibt unverändert, phase → Planung; damit der Agent die Aufgabe weiterführt — **in Umsetzung** (freigegeben 2026-12-13; P1+P2 umgesetzt, P3 wartet auf A50-Merge)
 * [A54: Master-Worker-Protokoll](a54-master-worker-protokoll.md) - Push-Kanal, Statuspflicht, 10-min-Kanalprüfung und Master-Wache mit Eskalation bis Unterbrechung — **in Planung** (Welle 3; `planner`: Feinplanung)
 * [A55: Session-Namen in Registry und Sessions-Tabelle](a55-session-namen.md) - Registry-Feld `name`, Anzeige Name + ID in Tabelle/Status, Fallback auf ID bei Altdaten — **in Planung** (Welle 3)
+* [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](a56-tagesstart.md) - Startprozedur mit Log-Auswertung und -Rotation, Session-Bereinigung nach Startdatum/Boot-ID, Startprompts, zentrale App-URL und Telegram nur bei Handlungsbedarf mit Datei-Link — **in Planung** (Welle 3)
 
 
 # Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)

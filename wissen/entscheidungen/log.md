@@ -539,3 +539,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Die Tabelle zeigte nur technische IDs, wodurch keine Zuordnung möglich war. Die Registry ist der stabile, dokumentierte Datenweg der App; ein Zugriff auf OpenCode-Interna würde die App an die Session-Datenbank koppeln.
 
 **Auswirkung:** Neue Aufgabe A55; `session.py` erhält `--name`/`name`, die API liefert das Feld, der Sessions-Reiter zeigt es. Bestehende Einträge ohne Namen bleiben gültig.
+
+## 2026-12-13: A56 Tagesstart – App-URL, Logs, Session-Bereinigung, Telegram
+
+**Entscheidung:** Die App-URL liegt zentral als `app_url` in `/content/config.json` (außerhalb des Repos, gitignored). Der Tagesstart wird ein Skript plus verbindliche Regel. Das Session-Log wird bei jedem Start rotiert (Archiv unter `wissen/sessions/logs/<datum>.md`) und das aktuelle Log geleert. Registry-Einträge bekommen `gestartet`; beim Start werden tote/beendete Sessions entfernt, lebende untätige nur markiert, nach einem Container-Neustart (neue Boot-ID) gelten alte Einträge als tot. Telegram bekommt nur Meldungen mit Handlungsbedarf, einzeln pro Session, mit direktem Datei-Link; Routine-Digests entfallen.
+
+**Begründung:** Die lokale Adresse funktioniert nicht (Colab-Tunnel, wechselnde Domain), daher muss die URL nach dem Hochfahren zentral gesetzt werden. Getrennte, rotierte Logs verhindern, dass über den Tag Müll mitgeschleppt wird. Da der Container selten länger als 5 Stunden läuft, ist eine Altersgrenze über Boot-ID und Startdatum verlässlicher als Heartbeat allein. Einzelne handlungsorientierte Nachrichten sind für die Projektleitung wertvoller als laufende Sammelberichte; die Kontrolle bleibt beim Master.
+
+**Auswirkung:** Neue Aufgabe A56 (Welle 3). Abhängig von A54 (Berichtskette/Wache) und A55 (Session-Namen). Die Projektleitung übergibt nach jedem Hochfahren die aktuelle Tunnel-URL.
