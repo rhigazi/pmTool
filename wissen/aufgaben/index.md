@@ -4,6 +4,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Laufende Aufgaben
 
+* [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detailansicht kann „Offen“ setzen (aus Klärung/Geschlossen), owner bleibt unverändert, phase → Planung; damit der Agent die Aufgabe weiterführt — **offen** (2026-12-13 von der Projektleitung gemeldet)
 * [A43: QMD-Wissenssuche-Integration abschließen](a43-qmd-wissenssuche-integration.md) - QMD einrichten, Index/Embeddings bauen, Suche end-to-end belegen, Verteilung/Verify prüfen, dokumentieren und pushen — **in Umsetzung** (2026-12-12 von der Projektleitung direkt beauftragt; Ziel: gezielte Wissenssuche statt Volltext-Lesen des Bundles, weniger Token)
 * [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **offen** (Vorgabe der Projektleitung 2026-11-15; Start nach A28–A38 + A33-Batches; `owner: mensch`)
 

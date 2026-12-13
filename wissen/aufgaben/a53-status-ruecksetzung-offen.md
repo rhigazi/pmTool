@@ -1,0 +1,55 @@
+---
+type: Task
+title: "A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen"
+description: In der Detailansicht einer Aufgabe „Offen“ setzen können, wenn Informationen nachgetragen wurden oder eine Abnahme nicht möglich ist; owner bleibt unverändert, phase geht auf Planung zurück, damit der Agent die Aufgabe weiterführt.
+task_status: offen
+phase: 2 Planung
+priority: hoch
+assigned_to: coder
+feature: /features/okf-projekt-manager-spa.md
+owner: ai
+aktuell: ""
+---
+
+# Ziel
+
+Wer eine Aufgabe in den Zuständen `in Klärung`/`zur Abnahme` (UI: **Klarung**) oder `abgeschlossen` (UI: **Geschlossen**) vorfindet, kann sie in der App wieder auf **Offen** setzen. Anlass sind nachgetragene Informationen oder eine nicht mögliche Abnahme: Die Aufgabe soll danach wieder im Agenten-Lauf weitergeführt werden können.
+
+Die Rücksetzung schreibt:
+
+- `task_status: offen` (bei Dateien ohne `task_status`, z. B. Wellen: `status: Offen`),
+- bei Aufgaben zusätzlich `phase: 2 Planung`,
+- **nicht** `owner` — die Zuständigkeit wird weiterhin separat umgeschaltet,
+- **nicht** `freigabe` — das bleibt ein Menschen-Recht.
+
+Die vorhandenen Zielstatus `Klarung` und `Geschlossen` bleiben erhalten (Entscheidung R1 wird um `Offen` erweitert).
+
+# Akzeptanzkriterien
+
+- **AK-1 (API):** `POST /api/meta` akzeptiert `status: "Offen"`; bei Aufgaben mit `task_status` wird `task_status: offen` geschrieben, bei Dateien ohne `task_status` (z. B. Wellen) `status: Offen`.
+- **AK-2 (Phase):** Bei Zielstatus `Offen` und vorhandenem `phase`-Feld wird `phase: 2 Planung` gesetzt; Dateien ohne `phase` bleiben unverändert.
+- **AK-3 (owner):** `owner` bleibt bei der Rücksetzung unverändert (weder gesetzt noch entfernt).
+- **AK-4 (Schutz):** `freigabe` bleibt unberührt; der bestehende 403-Pfad für `freigabe` bleibt bestehen.
+- **AK-5 (UI):** In der Detailansicht ist die Rücksetzung auf `Offen` bei den UI-Status `Klarung` und `Geschlossen` bedienbar (z. B. dritter Status-Knopf „Offen“ oder eigene Aktion „Zurück auf offen“); Parallelklicks sind gesperrt, Fehler werden wie bisher angezeigt.
+- **AK-6 (Regression):** Bestehendes Verhalten für `Klarung`/`Geschlossen` und alle übrigen Meta-Felder bleibt unverändert; die Suite ist grün.
+
+# Testfälle (TDD)
+
+Testdateien beim Planen bestimmen (voraussichtlich `definitions/app/tests/test_meta.py`, `test_api_schreiben.py`, `test_status.py`/`test_detail.py` bzw. die zuständigen UI-Tests).
+
+- **T1:** `meta.setzen(pfad, status="Offen")` schreibt bei einer Aufgabe `task_status: offen` und `phase: 2 Planung`.
+- **T2:** `status="Offen"` bei einer Welle ohne `task_status`/`phase` schreibt `status: Offen` und fügt kein `phase` hinzu.
+- **T3:** `owner` und `freigabe` bleiben bei der Rücksetzung unverändert; `freigabe` mitzugeben bleibt ein Rechtefehler (403).
+- **T4:** API-Test: `POST /api/meta` mit `status: "Offen"` liefert 200 und das neue Frontmatter; unbekannte Statuswerte weiterhin 403.
+- **T5:** UI-Test: Im Detail ist `Offen` bei `Klarung` und `Geschlossen` verfügbar, löst genau eine Schreibaktion aus und sperrt Parallelklicks.
+- **T6:** Regression: `Klarung` und `Geschlossen` funktionieren unverändert.
+
+# Betroffene Dateien
+
+`definitions/app/meta.py`, `definitions/app/static/js/detail.js`, zugehörige Tests unter `definitions/app/tests/`, ggf. `definitions/app/static/style.css`; Spiegelungen in `app/`/`tools/` je nach Projektlayout. Dokumentation: Entscheidungslog (R1-Erweiterung), `wissen/features.md`/Feature-Datei nach Umsetzung.
+
+# Kontext
+
+Die Projektleitung meldete am 2026-12-13: „Mir fehlt die Möglichkeit, Aufgaben, die in Klärung stehen, wieder auf offen umzustellen, wenn ich Informationen nachgetragen habe oder eine Abnahme nicht möglich ist. Aus der Aufgabe heraus muss ich sie zurück auf offen stellen können, damit sie durch den Agenten weitergeführt werden kann.“
+
+Abgestimmte Eckpunkte (Projektleitung, 2026-12-13): Rücksetzung aus **Klärung und Geschlossen**; `owner` **nicht** automatisch ändern; `phase` auf **Planung** zurücksetzen.
