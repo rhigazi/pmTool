@@ -413,10 +413,17 @@ def test_t10_scan_und_gitignore(bundle, monkeypatch):
         ),
         None,
     )
-    if repo is None:
+    if repo is None or subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "--git-dir"],
+        check=False,
+        capture_output=True,
+        text=True,
+    ).returncode != 0:
         # setup.sh verteilt die Sperr-Muster (noch) nicht in Zielprojekte;
-        # geprüft wird die .gitignore des Quell-Repos (wie bei A45).
-        pytest.skip("Sperr-Muster nicht in dieser .gitignore")
+        # geprüft wird die .gitignore des Quell-Repos (wie bei A45). Ohne
+        # Git-Metadaten (z. B. frisch installiertes tmp-Ziel) ist check-ignore
+        # nicht aussagekräftig.
+        pytest.skip("kein Git-Repository mit Sperr-Muster")
 
     def ignoriert(pfad):
         ergebnis = subprocess.run(
