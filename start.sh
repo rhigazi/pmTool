@@ -307,6 +307,22 @@ aktualisiere_code_graph() {
     || warn "Code-Graph konnte nicht aktualisiert werden — Start wird trotzdem fortgesetzt."
 }
 
+session_abgleich_start() {
+  local werkzeug="$PROJEKT/tools/session.py"
+  # Best effort: tote Sessions und ihre Sperren aufräumen. Ein Fehler ist eine
+  # Warnung, kein Startabbruch; unter pytest und im Trockenlauf passiert nichts.
+  if [ "$DRY_RUN" -eq 1 ] || [ -n "${PYTEST_CURRENT_TEST:-}" ]; then
+    return 0
+  fi
+  if [ ! -f "$werkzeug" ]; then
+    warn "Session-Abgleich übersprungen: tools/session.py fehlt."
+    return 0
+  fi
+  info "→ Session-Abgleich (tote Sessions und Sperren aufräumen):"
+  BUNDLE_ROOT="$BUNDLE_ROOT" python3 "$werkzeug" aufraeumen \
+    || warn "Session-Abgleich fehlgeschlagen (Exit $?) — Start wird trotzdem fortgesetzt."
+}
+
 port_belegt() {
   python3 - "$PORT" <<'PY'
 import socket
@@ -428,6 +444,9 @@ fuehre_verify_aus
 
 echo "6b) Code-Graph aktualisieren"
 aktualisiere_code_graph
+
+echo "6c) Session-Abgleich"
+session_abgleich_start
 
 if [ "$MODUS" = "colab" ]; then
   echo "7) App starten"
