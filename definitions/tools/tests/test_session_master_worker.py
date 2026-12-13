@@ -362,3 +362,29 @@ def test_a54_p6_entfernen_ohne_automation_ist_harmlos(bundle, tmp_path, monkeypa
     _fake_opencode(tmp_path, monkeypatch, liste="[]")
 
     assert "existiert nicht" in mw.automation_entfernen("abc")
+
+
+def test_a54_p6_wache_payload(bundle, tmp_path, monkeypatch):
+    _registry(bundle, "master1", rolle="PM", name="Master")
+    log = _fake_opencode(tmp_path, monkeypatch)
+
+    assert "angelegt" in mw.automation_wache("master1")
+
+    aufrufe = log.read_text(encoding="utf-8").splitlines()
+    nutzlast = json.loads(aufrufe[aufrufe.index("-d") + 1])
+    assert nutzlast["sessionID"] == "master1"
+    assert nutzlast["name"] == mw.WACHE_AUTOMATION_NAME == "wache:master"
+    assert nutzlast["trigger"] == {"type": "every", "every": "10 minutes"}
+    assert nutzlast["action"] == {"type": "prompt", "prompt": mw.WACHE_PROMPT}
+
+
+def test_a54_p6_wache_erkennt_bestehende(bundle, tmp_path, monkeypatch):
+    _registry(bundle, "master1", rolle="PM", name="Master")
+    log = _fake_opencode(
+        tmp_path,
+        monkeypatch,
+        liste=json.dumps([{"id": "auto_w", "name": "wache:master"}]),
+    )
+
+    assert "existiert bereits (auto_w)" in mw.automation_wache("master1")
+    assert "experimental.automation.create" not in log.read_text(encoding="utf-8")

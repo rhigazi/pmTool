@@ -482,6 +482,15 @@ def automation_einrichten(
     return f"Automation {name} für s{session_id} angelegt."
 
 
+def automation_wache(session_id: str) -> str:
+    """Legt die Wache-Automation der Master-Session idempotent an (AK-4)."""
+    return automation_einrichten(
+        session_id,
+        name=WACHE_AUTOMATION_NAME,
+        prompt=WACHE_PROMPT,
+    )
+
+
 def automation_entfernen(session_id: str, name: str | None = None) -> str:
     """Pausiert die Automation einer Session (idempotent)."""
     session._pruefe_session_id(session_id)

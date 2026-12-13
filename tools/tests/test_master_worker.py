@@ -434,3 +434,47 @@ def test_a54_p6_automation_ohne_opencode(bundle, tmp_path, monkeypatch, capsys):
 
     assert code == session.EXIT_EINGABE
     assert "opencode" in capsys.readouterr().err.lower()
+
+
+def test_a54_p6_wache_legt_master_automation_an(bundle, tmp_path, monkeypatch):
+    _registry(bundle, "master1", rolle="PM", name="Master")
+    log = _fake_opencode_antworten(
+        tmp_path, monkeypatch, liste="[]", erstellt='{"id": "auto_w"}'
+    )
+
+    assert session.main(["automation", "wache"]) == session.EXIT_OK
+
+    aufrufe = log.read_text(encoding="utf-8").splitlines()
+    assert aufrufe.count("experimental.automation.create") == 1
+    nutzlast = json.loads(aufrufe[aufrufe.index("-d") + 1])
+    assert nutzlast["sessionID"] == "master1"
+    assert nutzlast["name"] == "wache:master"
+    assert nutzlast["trigger"] == {"type": "every", "every": "10 minutes"}
+    assert nutzlast["action"]["type"] == "prompt"
+    assert "tools/session.py wache" in nutzlast["action"]["prompt"]
+
+
+def test_a54_p6_wache_idempotent(bundle, tmp_path, monkeypatch):
+    _registry(bundle, "master1", rolle="PM", name="Master")
+    log = _fake_opencode_antworten(
+        tmp_path,
+        monkeypatch,
+        liste=json.dumps([{"id": "auto_w", "name": "wache:master"}]),
+    )
+
+    assert session.main(["automation", "wache"]) == session.EXIT_OK
+
+    assert "experimental.automation.create" not in log.read_text(encoding="utf-8")
+
+
+def test_a54_p6_wache_ohne_opencode(bundle, tmp_path, monkeypatch, capsys):
+    _registry(bundle, "master1", rolle="PM", name="Master")
+    leer = tmp_path / "leer"
+    leer.mkdir()
+    monkeypatch.setenv("PATH", str(leer))
+
+    code = session.main(["automation", "wache"])
+
+    assert code == session.EXIT_EINGABE
+    assert "opencode" in capsys.readouterr().err.lower()
+    assert not (bundle / "sessions" / "master1" / "automation.json").exists()

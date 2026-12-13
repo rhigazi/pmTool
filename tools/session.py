@@ -1336,9 +1336,12 @@ def cmd_eskaliere(args) -> int:
 
 
 def cmd_automation(args) -> int:
-    """Richtet die Kanalprüfung ein oder pausiert sie (P6)."""
+    """Richtet die Kanalprüfung ein, pausiert sie oder legt die Master-Wache an (P6)."""
     import session_master_worker as mw
 
+    if args.automation_befehl == "wache":
+        print(mw.automation_wache(_master_session()))
+        return EXIT_OK
     session_id, _eintrag = _lade_registrierten_eintrag(
         ermittle_session_id(args.session)
     )
@@ -2021,6 +2024,10 @@ def erstelle_parser() -> argparse.ArgumentParser:
         "--name", default=None, help="Automation-Name (Default: kanalpruefung:<ID>)"
     )
     p_auto_aus.set_defaults(func=cmd_automation)
+    p_auto_wache = automation_befehle.add_parser(
+        "wache", help="Wache-Automation der Master-Session idempotent anlegen"
+    )
+    p_auto_wache.set_defaults(func=cmd_automation)
 
     return parser
 
