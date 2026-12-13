@@ -9,7 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: Umsetzung Feinplan P1–P9"
+aktuell: "documenter: P9-Doku (Feature-Status + Projekt-Log) und Abschluss-Check; danach EIN zentraler Lauf (tester) vor Push-Freigabe"
 freigabe: true
 ---
 
@@ -133,7 +133,7 @@ Testdateien: `definitions/tools/tests/test_session.py` (erweitern), `definitions
 **Dateien:** `definitions/tools/session.py` (Helfer `_opencode_befehl`, `push_anstossen`, `cmd_push`, Parser), neu `definitions/tools/tests/test_master_worker.py`.
 
 **Testfälle:**
-- T-Push-1: Ein Fake-`opencode`-Skript im `PATH` (schreibt seine Argumente in eine Datei) erhält exakt `run --session <ID> -p <Text>`; Rückgabewert 0 → Logzeile „Push … ok“.
+- T-Push-1: Ein Fake-`opencode`-Skript im `PATH` (schreibt seine Argumente in eine Datei) erhält exakt `run --session <ID> <Text>` (positional, ohne `-p` — korrigiert 2026-12-13 nach Ist-Abgleich: Code `session_master_worker.py:308` und Test `test_master_worker.py:154-168` nutzen positional); Rückgabewert 0 → Logzeile „Push … ok“.
 - T-Push-2: Fake mit Exit 1 → Exit-Code des Befehls ist ≠ 0, Fehler wird geloggt, keine Ausnahme.
 - T-Push-3: `opencode` fehlt im `PATH` → Exit 2 mit klarer Meldung.
 - T-Push-4: Ohne `--warten` kehrt der Befehl vor dem Fake-Ende zurück (Fake schläft kurz), mit `--warten` wartet er (Laufzeit ≥ Schwelle).
@@ -248,3 +248,57 @@ Testdateien: `definitions/tools/tests/test_session.py` (erweitern), `definitions
 **Konflikt-Hinweis:** A50 ändert ebenfalls `AGENTS.md`/`definitions/AGENTS.md` – P7 erst nach dessen Merge. `definitions/tools/session.py` und die Testdateien sind innerhalb dieser Aufgabe paketweise nacheinander dran (gleiche Datei), parallele Bearbeitung nur über Disjoint-Pakete (P1/P2 in session.py, P3/P6 in session.py, P4/P5 in session.py) → Pakete derselben Datei sequenziell umsetzen.
 
 - 2026-12-13 08:12 (PM): Session `ses_d92370a84ffeTQn51g02MOuwk7` geschlossen (pausiert/idle) – Neustart nach dem A50-Merge gemeinsam mit der Projektleitung.
+- 2026-12-13 12:04 (PM): Neue Worker-Session `ses_d90b6854affe7PKJ13Pk8fvf2x` („A54 – Master-Worker-Protokoll") registriert und Aufgabe geclaimt. Parallelphase zum zentralen Lauf A56+A57 (Master-Anordnung): nur Planung, keine Schreibzugriffe auf `definitions/tools/*`, `tools/*`, `app/*`, `AGENTS.md`/`README`, keine Tests, kein setup.sh/Commit/Push bis zur Master-Freigabe nach grünem Zentral-Lauf.
+
+# Ist-Abgleich Feinplan P1–P9 (2026-12-13, planner, nur lesend)
+
+**Basis:** `main` mit Sicherungspunkt `c5de91e` (A39/A50/A54/A56/A57) + A56-Fix `07b21ad` + A57 `101bdcc`/`5060b23`. A50-Merge in `main` enthalten (`879f635`, `c3a06fc`, Merge `1ed144d`) → P7-Abhängigkeit erfüllt. Spiegel `tools/` für alle A54-Dateien byte-identisch zu `definitions/` (cmp, planner). Keine Tests ausgeführt, keine Datei geschrieben (planner).
+
+| Paket | Status | Beweis (Ist-Stand) | Nächster Schritt |
+|---|---|---|---|
+| P1 Nachrichtenprotokoll | vorhanden | `definitions/tools/session.py:130` `NACHRICHT_FELDER`, `:1373` `sende_nachricht` (Felder `:1436-1447`), Anzeige `:1758/:1773-1784`, CLI `:1901-1907`; Tests `test_postfach.py:494,522,549,576` | Regression (T10) im zentralen Lauf |
+| P2 Statusmodell | vorhanden | `session.py:65-82` `REGISTRY_FELDER`, `:92` `ARBEITSSTATUS_WERTE`, `:502-505` Defaults, `:1259` claim, `:1277` release, `:1291` arbeitsstatus, `:747-763` status, `:1663-1665` `letzte_antwort`; Tests `test_status_protokoll.py:58-177` | Regression (T10) |
+| P3 Push | vorhanden, Plan-Text korrigiert | `definitions/tools/session_master_worker.py:296-325` `push_anstossen`, argv `:308` positional `run --session <ID> <Text>`, `--warten` `:310`, Hintergrund `:318`; `cmd_push` `session.py:1311`; Test `test_master_worker.py:154-168` | T-Push-1-Text im Plan korrigiert (s. o.); Spike-Beleg s. offene Punkte |
+| P4 Wache | vorhanden | `session_master_worker.py:160-268` `pruefe`, `:270` `formatiere`; `session.py:1318-1328` `cmd_wache`, `EXIT_AUFFAELLIG=6` `:59`, Parser `:1971-1983`; Tests `test_master_worker.py:212-307`, `test_session_master_worker.py:115-197` | Regression (T10) |
+| P5 Eskalation | teilweise | `session_master_worker.py:370-396` `eskaliere`, `:331-346` `unterbreche_session` (`session.interrupt`), `:354-367` Telegram; `session.py:1331` `cmd_eskaliere`; Tests `test_master_worker.py:313-368`, `test_session_master_worker.py:258-303` | **T7d fehlt** (s. u., Q2) |
+| P6 Automationen | teilweise | `session_master_worker.py:435` `automationen`, `:447` `_finde_automation`, `:454-482` `automation_einrichten`, `:485-502` `automation_entfernen`; `ende`-Hook `session.py:640-661`; `cmd_automation:1338-1349`; Tests `test_master_worker.py:370-435`, `test_session_master_worker.py:305-360` | **T8d fehlt**: kein Subcommand `automation wache` (Parser nur `einrichten`/`entfernen`, `session.py:2004-2023`) |
+| P7 Regeln | teilweise/abweichend | Beide `AGENTS.md` byte-identisch (sha256 `8b6b2b5f…`), Abschnitt „Master-Worker-Koordination" `AGENTS.md:45`, „Session-Koordination" `:101`; A50-Test `test_agents_regel_session.py:19,44-86` (TITEL nur „Session-Koordination", `t5d` verlangt sie als letzten Abschnitt) | **T9a/T9c fehlen**; Merge-Entscheidung Q1, dann Tests, dann ggf. AGENTS.md |
+| P8 App | vorhanden | `definitions/app/sessions_api.py:198,212-221,238-245,262-289`, `sessions.js:143-149,163-173`; Tests `test_sessions_api.py:521-568`, `test_sessions_ui.py:273-289` | Regression (T10) |
+| P9 Doku & Abschluss | teilweise | `README.md:314-323`, `definitions/README.md:94-107` dokumentieren Kanal/Push/Frist/Eskalation/Automation; `wissen/features/session-kommunikation.md:43` listet A54 (Feature-Status `:6` noch „offen"); `wissen/log.md` ohne A54-Eintrag | Nach allen Paketen: Spiegel, Root-Suite + `verify.sh`, Graph, Log, Koordinations-Commit (A54-P9) |
+
+## Offene Punkte (nach Master-Freigabe, TDD)
+
+- [x] **P3-Spike belegen:** `definitions/README.md:107` behauptet Einreihung (`delivery: queue`), der Code übergibt aber kein `delivery` (positional via `opencode run`). Spike-Ergebnis im Aufgaben-Log nachtragen oder README-Behauptung präzisieren (bei beschäftigter Session: Einreihung vs. Abbruch beobachten/dokumentieren, AK-3). Erledigt 2026-12-13: Spike an dedizierter Wegwerf-Session (`ses_d90334d0cffezaTF2r71IWom6k`, danach per `session.remove` gelöscht/404) — Push blieb in der Inbox und wurde 17 ms nach Turn-Abschluss zugestellt, laufender Turn vollständig ohne Abbruch (**Einreihung**). Beide READMEs präzisiert (kein `delivery`-Parameter im Run-Pfad; `session.prompt` delivery queue/steer nur als API-Alternative, Default steer), lokal committed `038ab3e`.
+- [x] **P5-T7d (Q2 entschieden 2026-12-13 — verbindlich):** Test-first umsetzen (Red → Green → Refactor, erst nach Master-Freigabe): Skip bereits erreichter Eskalationsstufen — zweiter Lauf derselben Stufe ohne doppelten Log-Eintrag; Stufe 2 nach erreichter Stufe 1 ohne erneuten Push. Keine Alternative mehr (manuelle Stufenwahl per `--stufe` bleibt Eingabe, ersetzt T7d nicht). Erledigt 2026-12-13: Marker `sessions/<id>/eskalation.json` (analog Automation-Marker), Stufe ≤ erreicht → Skip ohne Aktion/Log; RED 2 failed → GREEN, Nachbarn `-k p5/t7d` 10 passed (coder+tester), lokal committed `b7b92bd`.
+- [x] **P6-T8d:** Test-first für `automation wache` (Master-Session, Name `wache:master`, `WACHE_PROMPT`; ohne Server/`opencode` → Exit 2, nichts geschrieben), dann Subcommand im Parser + `cmd_automation`. Durch AK-4 klar gefordert, kein Blocker. Erledigt 2026-12-13: Helper `automation_wache` (delegiert an `automation_einrichten`, idempotent), TDD RED 5 failed → GREEN 5 passed, Nachbarn `-k p6` 14 passed (coder+tester), lokal committed `8c11cd3`.
+- [x] **P7 (Q1 entschieden 2026-12-13, Option b — zusammenführen):** „Session-Koordination" und „Master-Worker-Koordination" in beiden `AGENTS.md` zu **einem** Abschnitt vereinen (alle Pflichtpunkte beider Abschnitte erhalten, kein doppelter/unklarer Regelblock) → A50-Test `test_agents_regel_session.py` (`t5d`) an Titel/Position des zusammengeführten Abschnitts anpassen → T9a/T9c auf den zusammengeführten Abschnitt ausrichten → T9b über A50-Test (`t5b`, sha256-gleich) absichern. Umsetzung erst nach Master-Freigabe (tabu bis Zentral-Lauf grün), danach frei (A50-Merge ist in `main`). Erledigt 2026-12-13: Abschnitt „Session- & Master-Worker-Koordination" (letzter Abschnitt, 13 Bullets, nur Postfach-Dopplung einmal geführt), t9a/t9c neu, Regel-Tests 18 passed (coder+tester), lokal committed `109c388`.
+- [ ] **P9:** Feature-Status in `wissen/features/session-kommunikation.md` + Eintrag in `wissen/log.md`, Spiegel via `bash definitions/setup.sh . --force`, Root-Suite + `definitions/verify.sh` (zentrale volle Kette, einmal vor Push), `graphify update .`, Koordinations-Commit der gemeinsamen Dateien durch A54, Push.
+- [ ] **T10-Regression:** P1/P2/P4/P8 nach Grün des A57-Zentral-Laufs als bestätigt vermerken (keine Parallelvergabe derselben `session.py`).
+
+**Reihenfolge/Parallelisierung (aktualisiert):** `definitions/tools/session.py` sequenziell P1→P2→P3→P4→P5→P6 (gleiche Datei, keine Parallelvergabe); P5+P6 teilen `test_master_worker.py` → ebenfalls sequenziell; P8 app-seitig parallel möglich; P7 isoliert nach Q1; P9 zuletzt. Da P1–P4/P8 bereits vorhanden sind, startet die Umsetzung nach Freigabe faktisch mit P5-T7d bzw. P6-T8d (jeweils Red → Green → Refactor, fokussiert getestet: nur eigener Code + beeinflusste Nachbarn).
+
+# Fragen an die Projektleitung
+
+Q1 (P7): Abschnitte „Session-Koordination" und „Master-Worker-Koordination" zusammenführen oder beide behalten?
+> **Antwort (Mensch, 2026-12-13):** Zusammenführen (Option b): beide Abschnitte zu einem Abschnitt vereinen. A50-Test `t5d` entsprechend anpassen (Titel/Position des zusammengeführten Abschnitts), T9a/T9c auf den zusammengeführten Abschnitt ausrichten. Umsetzung in P7 erst nach Master-Freigabe (TABU bis Zentral-Lauf bleibt).
+> **Verarbeitet (Worker, 2026-12-13):** Q1-Entscheidung (zusammenführen, Option b) übernommen; Entscheidungslog-Eintrag „A54 Q1 – AGENTS-Abschnitte … zusammenführen" geprüft. P7-offener Punkt unten entsprechend präzisiert (A50-Test `t5d` an Titel/Position anpassen, T9a/T9c darauf ausrichten). Keine Umsetzung vor Master-Freigabe (Parallelphase/Tabu bleibt); Q2 bleibt beim Default (T7d umsetzen).
+- **Kontext:** AK-7 verlangt den Master-Worker-Abschnitt „mit A50 zusammengeführt, nicht doppelt angelegt". Ist-Stand: beide Abschnitte existieren getrennt (`AGENTS.md:45` und `:101`, byte-identisch in beiden Dateien); der A50-Test `test_agents_regel_session.py` (`t5d`) verlangt „Session-Koordination" aber als **letzten** Abschnitt — ein Zusammenführen würde diesen Test brechen bzw. seine Anpassung erfordern. T9a/T9c (Test auf „Master-Worker-Koordination") fehlen bislang.
+- **Offene Entscheidung:** (a) beide Abschnitte behalten, AK-7/T9c präzisieren (Default, s. u.), oder (b) zu einem Abschnitt zusammenführen und A50-Test `t5d` anpassen.
+- **Bis zur Antwort:** P7 bleibt geplant aber unberührt (ohnehin tabu bis Master-Freigabe nach Zentral-Lauf); alle anderen Pakete können unabhängig vorlaufen.
+- **Default-Annahme (PM, 2026-12-13):** (a) zwei Abschnitte behalten — A50-Test bleibt gültig, AK-7/T9c werden auf „kein doppelter Regel**block** für dieselbe Pflicht" präzisiert; T9a prüft nur Pflichtpunkte des Master-Worker-Abschnitts.
+
+Q2 (P5): Ist T7d (Skip bereits erreichter Eskalationsstufen) verbindlich?
+> **Antwort (Mensch, 2026-12-13):** Ja, verbindlich. T7d wird test-first umgesetzt (Skip bereits erreichter Eskalationsstufen: zweiter Lauf derselben Stufe ohne doppelten Log-Eintrag; Stufe 2 nach erreichter Stufe 1 ohne erneuten Push) — die Default-Annahme ist damit bestätigt. Umsetzung weiterhin erst nach Master-Freigabe (TABU bis Zentral-Lauf bleibt).
+> **Verarbeitet (Worker, 2026-12-13):** Q2-Entscheidung (T7d verbindlich, test-first; Default bestätigt) übernommen. P5-offener Punkt unten auf „verbindlich, test-first nach Freigabe" präzisiert (Alternative „manuelle Stufenwahl" gestrichen). Keine Umsetzung vor Master-Freigabe — Parallelphase/Tabu bleibt bis Zentral-Lauf A56+A57 grün.
+- **Kontext:** `eskaliere` (`session_master_worker.py:370-396`) kennt keine Skip-Logik für bereits erreichte Stufen und es gibt keinen Test dafür. AK-6 fordert die drei Stufen und Log-Protokollierung, aber keine Idempotenz ausdrücklich.
+- **Offene Entscheidung:** T7d test-first umsetzen (z. B. zweiter Lauf Stufe 1 ohne doppelten Log-Eintrag, Stufe 2 nach Stufe 1 ohne erneuten Push) oder bei manueller Stufenwahl per `--stufe` belassen und das dokumentieren.
+- **Bis zur Antwort:** P5 gilt als vorhanden (Stufen 1–3 + Tests); T7d ist der einzige offene P5-Punkt und blockiert P6/P9 nicht.
+- **Default-Annahme (PM, 2026-12-13):** T7d umsetzen (test-first, minimale Implementierung) — verhindert Doppel-Push/Doppel-Unterbrechung im Automationsbetrieb.
+
+# Aufgaben-Log (A54-Umsetzung ab 2026-12-13)
+
+- 2026-12-13 (PM): Gate erfüllt (`ahead 0` gegen `origin/main` = `9772c14` nach A57-Push; Zentral-Lauf A56+A57 grün). Umsetzung sequenziell gestartet.
+- 2026-12-13: **P6-T8d** (`automation wache`) test-first umgesetzt (RED 5 failed → GREEN 5 passed, Nachbarn `-k p6` 14 passed, coder+tester), lokal committed `8c11cd3`.
+- 2026-12-13: **P5-T7d** (Skip erreichter Eskalationsstufen, Marker `sessions/<id>/eskalation.json`) test-first umgesetzt (RED 2 failed → GREEN, Nachbarn `-k p5/t7d` 10 passed, coder+tester), lokal committed `b7b92bd`.
+- 2026-12-13: **P7** (AGENTS-Abschnitte zu „Session- & Master-Worker-Koordination" vereint, `t5d` angepasst, `t9a`/`t9c` neu) test-first umgesetzt (RED 12 failed → GREEN 18 passed, coder+tester), lokal committed `109c388`.
+- 2026-12-13: **P3-Spike**: Push an beschäftigter Wegwerf-Session beobachtet — Nachricht in Inbox eingereiht, 17 ms nach Turn-Ende zugestellt, kein Abbruch (Cleanup: Session entfernt/404). READMEs präzisiert (kein `delivery` im `opencode run`-Pfad), lokal committed `038ab3e`. Damit sind P1–P8 (Ist-Abgleich) abgeschlossen; P9 (Doku-Feinschliff + ein zentraler Lauf vor Push) folgt.

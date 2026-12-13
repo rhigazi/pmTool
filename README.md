@@ -318,8 +318,9 @@ Der Master steuert Worker-Sessions über das Datei-Postfach (dauerhaft, auditier
 ```bash
 python3 tools/session.py push <session-id> --text "Bitte Status melden"   # positional an opencode run; Hintergrund, --warten wartet
 python3 tools/session.py wache                     # Exit 6 bei Auffälligkeit (10-Minuten-Frist, Sperr-TTL)
-python3 tools/session.py eskaliere <session-id> --stufe 1   # 1 Push, 2 Unterbrechung, 3 Telegram
+python3 tools/session.py eskaliere <session-id> --stufe 1   # 1 Push, 2 Unterbrechung, 3 Telegram; bereits erreichte Stufen werden übersprungen
 python3 tools/session.py automation einrichten     # Kanalprüfung alle 10 min (idempotent)
+python3 tools/session.py automation wache          # Wache-Automation der Master-Session (idempotent)
 ```
 
 `push` übergibt keinen `delivery`-Parameter; bei beschäftigter Session bleibt die Nachricht in der Inbox, bis der laufende Turn abgeschlossen ist, und wird danach zugestellt (kein Abbruch).

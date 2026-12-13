@@ -100,8 +100,9 @@ python3 tools/session.py push <session-id> --text "Bitte Status melden"  # openc
 python3 tools/session.py arbeitsstatus --status arbeitet|wartet|blockiert|fertig --taetigkeit "…"
 python3 tools/session.py wache                       # Auffälligkeiten (Exit 6): Heartbeat/Nachricht/Statusabfrage älter als 10 min, Sperre über TTL
 python3 tools/session.py wache --frist 300           # Frist überschreiben
-python3 tools/session.py eskaliere <session-id> --stufe 1   # 1 = Push, 2 = Unterbrechung (session.interrupt), 3 = Telegram
+python3 tools/session.py eskaliere <session-id> --stufe 1   # 1 = Push, 2 = Unterbrechung (session.interrupt), 3 = Telegram; bereits erreichte Stufen werden übersprungen
 python3 tools/session.py automation einrichten       # Kanalprüfung alle 10 Minuten (idempotent); ende pausiert sie
+python3 tools/session.py automation wache            # Wache-Automation der Master-Session (idempotent)
 ```
 
 `push` übergibt positional an `opencode run --session <ID> "<Text>"` – einen `delivery`-Parameter gibt es dort nicht. Bei beschäftigter Session bleibt die Nachricht in der Inbox, bis der laufende Turn abgeschlossen ist, und wird danach zugestellt; der laufende Turn wird nicht abgebrochen. Die API-Operation `session.prompt` kennt dafür `delivery: queue` (nach Turn-Ende) bzw. `steer` (vor dem nächsten Modellaufruf, Default). Eskalationsstufen werden im Session-Log protokolliert; Stufe 3 ohne Telegram-Konfiguration bleibt ein Hinweis in der Ausgabe.

@@ -3,7 +3,7 @@ type: Feature
 title: Session-Kommunikation & Koordination
 description: Mehrere parallele Arbeitssessions (bis 10 im selben Container) teilen Status, sperren Aufgaben und Dateien, tauschen Nachrichten aus und übergeben Arbeit sauber.
 tags: [features, sessions, koordination, locking]
-status: offen
+status: in Umsetzung
 priority: hoch
 ---
 
@@ -40,6 +40,7 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 - [A49: App-Reiter Sessions mit Lösch-Markierung](/aufgaben/a49-sessions-reiter.md)
 - [A50: Sperr-Durchsetzung und Session-Regeln](/aufgaben/a50-sperr-durchsetzung.md)
 - [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](/aufgaben/a51-datei-locks.md)
+- [A52: Session-Laufzeitdateien in Zielprojekten ignorieren](/aufgaben/a52-session-ignore-verteilung.md)
 - [A54: Master-Worker-Protokoll](/aufgaben/a54-master-worker-protokoll.md)
 - [A55: Lesbare Session-Namen](/aufgaben/a55-session-namen.md)
 - [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](/aufgaben/a56-tagesstart.md)
