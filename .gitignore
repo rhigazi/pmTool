@@ -31,3 +31,8 @@ wissen/sessions/postfach/
 
 # Aufgaben-Sperren (A47) — Laufzeitdateien, kein OKF-Scan
 wissen/aufgaben/.sperren/
+
+# Postfach (A48): Nachrichten je Session, Archiv beim Aufräumen
+wissen/sessions/*/inbox/
+wissen/sessions/*/gelesen/
+wissen/sessions/archiv/
