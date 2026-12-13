@@ -1,12 +1,13 @@
 # Aufgaben
 
-Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-13: A1–A38, A40–A49 und A52 abgeschlossen** (inkl. A21 Desktop-Modus, A22 E2E-Regression, A43 QMD-Wissenssuche, A44 Graphify und der Welle-3-Aufgaben A45–A49). **Laufend:** A39 (gemeinsame Testrunde mit der Projektleitung, README-Abschluss), A50 (Sperr-Durchsetzung) und A53 (Status-Rücksetzung, in Umsetzung). **Geplant/freigegeben:** A51 (Datei-Locks, Ausbaustufe).
+Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-13: A1–A38, A40–A49 und A52 abgeschlossen** (inkl. A21 Desktop-Modus, A22 E2E-Regression, A43 QMD-Wissenssuche, A44 Graphify und der Welle-3-Aufgaben A45–A49). **Laufend:** A39 (gemeinsame Testrunde mit der Projektleitung, README-Abschluss), A50 (Sperr-Durchsetzung) und A53 (Status-Rücksetzung, in Umsetzung). **Geplant/freigegeben:** A51 (Datei-Locks, Ausbaustufe). **In Planung:** A54 (Master-Worker-Protokoll).
 
 # Laufende Aufgaben
 
 * [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **in Umsetzung** (Phase 6 Test; `owner: mensch`; gemeinsame Testrunde gestartet)
 * [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **in Umsetzung** (Welle 3; `planner`: Feinplanung TDD-Pakete)
-* [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detailansicht kann „Offen“ setzen (aus Klärung/Geschlossen), owner bleibt unverändert, phase → Planung; damit der Agent die Aufgabe weiterführt — **in Umsetzung** (freigegeben 2026-12-13; P1 umgesetzt, P2 läuft)
+* [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detailansicht kann „Offen“ setzen (aus Klärung/Geschlossen), owner bleibt unverändert, phase → Planung; damit der Agent die Aufgabe weiterführt — **in Umsetzung** (freigegeben 2026-12-13; P1+P2 umgesetzt, P3 wartet auf A50-Merge)
+* [A54: Master-Worker-Protokoll](a54-master-worker-protokoll.md) - Push-Kanal, Statuspflicht, 10-min-Kanalprüfung und Master-Wache mit Eskalation bis Unterbrechung — **in Planung** (Welle 3; `planner`: Feinplanung)
 
 
 # Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)
