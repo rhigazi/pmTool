@@ -27,6 +27,30 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 - Status-Updates per Telegram: bei Phasenwechseln, Abschlüssen, Problemen und bei Entscheidungen, die später revidierbar sind.
 - Fehlt die Telegram-Konfiguration, arbeite ich wie gewohnt im Chat weiter.
 
+## Fragen-Kanal (Fragen an die Projektleitung)
+
+- **Fragen gehören in die Aufgabe:** Brauche ich eine Entscheidung, Information oder Freigabe, lege ich sie in meine Aufgabe: Abschnitt `# Fragen an die Projektleitung` mit nummerierten Fragen (`Q1`, `Q2`, …). Jede Frage nennt Kontext, offene Entscheidung, was ich bis zur Antwort weiter tun kann und eine dokumentierte Default-Annahme.
+- **Antwortkanäle:** Die Projektleitung antwortet direkt unter der Frage (`> **Antwort (Mensch, …):**`) oder über den Mensch-Nachtrag der App (`> **Nachtrag (Mensch, …):**` mit `Q<N>`-Bezug). Nach der Verarbeitung quittiere ich mit `> **Verarbeitet (Worker, …):**`.
+- **Nicht warten:** Nach dem Stellen der Fragen arbeite ich an allem weiter, was nicht von der Antwort abhängt; nur abhängige Teile kennzeichne ich als blockiert.
+- **Meldung an den Master:** Offene Fragen melde ich mit `python3 tools/session.py frage melden --aufgabe <stamm>` (Nachricht `art: frage` mit Aufgabe, Anzahl und Detail-Link). Der Master leitet bei Handlungsbedarf gebündelt per Telegram weiter: `[pmTool][<Session>] Fragen offen: <kurz> | Datei: <app_url>/#/detail/<urlencodierter Pfad>`.
+
+## Tagesstart & Benachrichtigungs-Disziplin
+
+- **Startprozedur:** Beim Tagesstart zuerst die Master-Session: `python3 tools/tagesstart.py` wertet die Logs aus (letzte Aktivität, laufende/abgebrochene Sessions, Aufgaben, Freigaben, Postfach), rotiert das Session-Log nach `wissen/sessions/logs/<datum>.md`, bereinigt die Session-Liste und gibt für jede benötigte Session einen kopierbaren Startprompt aus.
+- **App-URL:** `python3 tools/tagesstart.py --url <Basis>` setzt `app_url` zentral in `config.json` (produktiv `/content/config.json`), ohne andere Werte zu verlieren. Datei-Links in Meldungen sind Detail-Links der App: `<app_url>/#/detail/<urlencodierter Pfad>`.
+- **Session-Bereinigung:** Tote und beendete Registry-Einträge werden entfernt; lebende, aber untätige Sessions werden als `wartet` markiert und nie gekillt. Nach einem Container-Neustart (neue Boot-ID) gelten alte Einträge als tot; aktive Arbeit wird nie unterbrochen.
+- **Telegram nur bei Handlungsbedarf:** Einzelne, fokussierte Nachrichten statt Sammel-Digests: `python3 tools/telegram_send.py --session A54 --problem … --stand … --aktion … --datei aufgaben/….md`. Ohne Handlungsbedarf wird nichts gesendet.
+- **Berichtskette:** Alle Sessions berichten an den Master; der Master entscheidet, was an die Projektleitung weitergegeben wird.
+
+## Master-Worker-Koordination
+
+- **Rolle des Masters:** Die Master-Session ist Controller und Dirigent: Sie führt die Session-Registry, kennt den Stand jeder Worker-Session (inklusive `unter_agenten`), prüft alle 5 Minuten Status, Sperren und Postfächer und entscheidet, was an die Projektleitung weitergegeben wird.
+- **Keine eigene Umsetzung:** Der Master setzt keine Aufgaben um. Für anstehende Arbeiten liefert er der Projektleitung einen kopierbaren Startprompt und den Session-Namen; gestartet werden die Sessions von der Projektleitung.
+- **Worker melden an den Master:** Jede Worker-Session berichtet Status, Blockaden, offene Fragen und Abschluss an den Master (`art: status|frage`), nicht direkt an die Projektleitung. Der Master filtert und benachrichtigt nur bei Handlungsbedarf.
+- **Anstoßen und Unterbrechen:** Der Master darf hängende Worker nativ anstoßen (`opencode run --session <ID> "<Text>"`) und nach erfolgloser Wiederholung unterbrechen. Frist: 10 Minuten ohne Reaktion, bei Bedarf anpassbar.
+- **Subagenten:** Sie bleiben im `unter_agenten`-Baum des Workers; der Worker hält diesen Baum aktuell.
+- **Abschluss:** Ist eine Worker-Session fertig (Aufgabe abgeschlossen, Sperre frei), sendet der Master der Projektleitung eine Telegram-Nachricht mit Session, Ergebnis und dem Hinweis, das Fenster zu schließen.
+
 ## Kommunikation & Sprache
 
 - Antworte immer auf Deutsch — auch Erklärungen, Zwischenstände und Rückfragen.
