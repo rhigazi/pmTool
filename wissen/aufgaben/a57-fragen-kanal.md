@@ -2,14 +2,14 @@
 type: Task
 title: "A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken"
 description: "Worker legen offene Fragen in ihre Aufgaben-Datei statt zu warten, melden sie dem Master mit Link, und der Master schickt der Projektleitung eine Telegram-Nachricht mit der URL zur richtigen Stelle."
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "PM: fokussiert grün (147 inkl. Nachbarn), lokaler Commit durch PM-Session im Anschluss, wartet auf zentralen Lauf + Master-Freigabe (kein Push durch A57)"
+aktuell: ""
 freigabe: true
 ---
 
@@ -178,3 +178,10 @@ Die Konventionen aus P1/P7 werden in der Aufgabe und im Entscheidungslog dokumen
 - `--wiederholen`-Bypass ohne eigenen Test (geringes Risiko).
 - Spiegel `tools/` driftet (v. a. `tools/telegram_send.py`) – Sync erst zentral/`setup.sh` durch den Master (A57: kein `setup.sh --force`).
 - Weiterhin offen in P8: zentraler Lauf (Root-Suite + `verify.sh` auf A56+A57) durch den Master, Push, danach `release a57-fragen-kanal`.
+
+# Abschluss (2026-12-13)
+
+- **Zentraler Lauf 2** (nach A54-Fixture-Fix `9772c14`): pytest Exit 0 mit 2196 passed; `verify.sh` Exit 0 mit 9/9 Schritten grün; alle 6 früheren Fixture-Rotstellen grün; keine Spiegel-Drift. Logs: `/tmp/opencode/a57-zentral2-pytest.log` + `/tmp/opencode/a57-zentral2-verify.log` (Run-1-Logs erhalten).
+- **Gepusht auf main:** `101bdcc` (A57 definitions+Doku), `5060b23` (A57 Spiegel-Sync `tools/`), `9772c14` (A54-Fixture-Fix) – `git push` `0ef5417..9772c14`, danach ahead 0/behind 0. `release a57-fragen-kanal` erfolgt durch die PM-Session im unmittelbaren Anschluss an diese Pflege.
+- **Nachtrag zum P8-Rest oben:** „zentraler Lauf, Push, danach release" ist damit erledigt – der zentrale Lauf war grün und der Push ist mit Master-Freigabe erfolgt.
+- **Bekannte Folgepunkte (nicht erledigt):** Die unter `# Offene Punkte (2026-12-13)` gelisteten Punkte (#6, #7, #10–#13, Nachträge-Randfall, `--wiederholen`-Test, Spiegel-Sync) bleiben als bekannte Folgepunkte für Master/A54 dokumentiert; der Spiegel wurde für A57 synchronisiert, die Liste dort bleibt unverändert.

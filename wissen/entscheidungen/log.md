@@ -577,3 +577,27 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Entscheidung:** Die zuletzt gesendete Fragen-Meldung wird in einer Zustandsdatei neben der Telegram-Config gehalten (`.fragen_meldungen.json` im `--config`-Verzeichnis). Schlüssel ist die Aufgabe (normalisierter `--datei`-Pfad, sonst `session:<session>` bzw. `global`), verglichen wird ein SHA-256-Hash über den fertigen Meldungstext; nur die letzte Meldung je Aufgabe zählt. Gleicher Text wird nicht erneut gesendet; `--wiederholen` ist der bewusste Bypass. Geschrieben wird erst nach erfolgreichem Versand, atomar.
 
 **Begründung:** Laufzeitzustand gehört zur Telegram-Config und nicht ins OKF-Bundle – so bleibt das Wissens-Repository frei von Betriebsdaten, und Tests können den Zustand über `--config` in einem tmp-Verzeichnis isolieren.
+
+## 2026-12-13: A54 Q1 – AGENTS-Abschnitte Session-Koordination und Master-Worker-Koordination zusammenführen
+
+**Entscheidung:** Option (b) aus A54-Q1: Die beiden Abschnitte „Session-Koordination" und „Master-Worker-Koordination" werden zu einem einzigen Abschnitt zusammengeführt (Projektleitung, 2026-12-13, über den Master in der Aufgabe beantwortet).
+
+**Begründung:** Ein zusammengeführter Abschnitt vermeidet doppelte oder unklare Regelblöcke für dieselben Pflichten; der A50-Test muss dafür angepasst werden statt ihn als Grund für zwei Abschnitte zu behalten.
+
+**Auswirkung:** P7 in A54 führt die Abschnitte in beiden `AGENTS.md` zusammen, passt den A50-Test `test_agents_regel_session.py` (`t5d`, Titel/Position) entsprechend an und richtet T9a/T9c auf den zusammengeführten Abschnitt aus. Umsetzung erst nach Master-Freigabe (Zentral-Lauf). Q2 (P5-T7d) bleibt bei der Default-Annahme (umsetzen), bis die Projektleitung anders antwortet.
+
+## 2026-12-13: Zentral-Lauf – Fixture-Fix via A54 vor Push, kein Ausnahme-Push (Option 1a)
+
+- **Aufgabe:** [A54: Master-Worker-Protokoll](/aufgaben/a54-master-worker-protokoll.md)
+- **Kontext:** Der eine zentrale Lauf über A56+A57 (Root-Suite + `verify.sh`) endete mit Exit 1 auf beiden Ebenen: 6 failed / 2190 passed, alle 6 in der vorbestehenden Verify-Fixture-Kette (`test_verteilung` t3/t4/t10, `test_setup_verteilung` t5b/t13, `test_neues_projekt`-Fixture) — keine A56-/A57-eigenen Rotstellen. Die Projektleitung stand vor der Wahl Fixture-Fix zuerst oder dokumentierte Ausnahme-Push.
+- **Entscheidung:** Option 1a (Projektleitung, 2026-12-13, via Fragen-Session an den Master): Fixture-Fix durchführen, **kein** Ausnahme-Push. Der Master hebt das A54-Tabu ausschließlich für diesen Fix auf, danach läuft **ein** neuer zentraler Lauf (Root-Suite + `verify.sh`); Push (u. a. A57 lokal `101bdcc`+`5060b23`) erst nach diesem Lauf und Master-Freigabe.
+- **Begründung:** Die volle Kette ist das vereinbarte Push-Tor; ein Ausnahme-Push würde bekannte rote Fixture-Tests in `main` fortschreiben. Der Fix ist klein und abgegrenzt (Fixture-Kopien/Importkette von `telegram_send.py` → `tagesstart`).
+- **Auswirkung:** A54-Session erhält einen begrenzten Erstauftrag nur für die 6 Fixture-Fehler (fokussiert getestet inkl. Spiegel, kein Push durch A54). Alle übrigen A54-Pakete bleiben bis zum neuen Zentral-Lauf tabu. Ergebnis (Fix-Umfang, Lauf-Ergebnis) meldet der Master der Projektleitung.
+
+## 2026-12-13: A58 Gate B – PL-Freigabe erteilt (Chat-Freigabe), Gate A bleibt
+
+- **Aufgabe:** [A58: Log-Archivierung](/aufgaben/a58-log-archivierung.md)
+- **Kontext:** Die TDD-Feinplanung P1–P13 (Klarstellungen 1–5 eingearbeitet) lag vor (`task_status: geplant`), `freigabe` stand auf `false` (Gate B).
+- **Entscheidung:** Die Projektleitung hat A58 ausdrücklich freigegeben (Chat-Freigabe über die Fragen-Session an den Master, 2026-12-13); der Master setzt `freigabe: true` in der Aufgabendatei. Mitbestätigt sind die Defaults: Session-Log-Vortagsarchivierung bleibt (kein Löschen ohne Archiv) und das Entscheidungslog-Schema mit den Pflichtfeldern Aufgabe/Kontext/Entscheidung/Begründung/Auswirkung. Umsetzung und Coder-Beauftragung erst nach Gate A (gepushter A56-Stand nach Fixture-Fix via A54 + neuem Zentral-Lauf).
+- **Begründung:** Gate B ist das Menschen-Recht für die Freigabe; die Defaults vermeiden eine Änderung der A56-Rotation und sichern die Log-Schema-Verbindlichkeit aus den Klarstellungen.
+- **Auswirkung:** `wissen/aufgaben/a58-log-archivierung.md` trägt `freigabe: true` mit Chat-Protokollvermerk in den Ergebnissen; zuständige Session ist die A56-Session (gleiche Datei `tagesstart.py`, seriell). Bis Gate A keine Umsetzung, kein Push.

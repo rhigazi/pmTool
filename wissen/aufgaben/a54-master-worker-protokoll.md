@@ -9,7 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "documenter: P9-Doku (Feature-Status + Projekt-Log) und Abschluss-Check; danach EIN zentraler Lauf (tester) vor Push-Freigabe"
+aktuell: "tester: designierter Pre-Push-Lauf auf ruhigem Baum (Root-pytest -q + verify.sh); danach Bericht per Postfach an Master, Push erst nach Freigabe"
 freigabe: true
 ---
 
@@ -302,3 +302,4 @@ Q2 (P5): Ist T7d (Skip bereits erreichter Eskalationsstufen) verbindlich?
 - 2026-12-13: **P5-T7d** (Skip erreichter Eskalationsstufen, Marker `sessions/<id>/eskalation.json`) test-first umgesetzt (RED 2 failed → GREEN, Nachbarn `-k p5/t7d` 10 passed, coder+tester), lokal committed `b7b92bd`.
 - 2026-12-13: **P7** (AGENTS-Abschnitte zu „Session- & Master-Worker-Koordination" vereint, `t5d` angepasst, `t9a`/`t9c` neu) test-first umgesetzt (RED 12 failed → GREEN 18 passed, coder+tester), lokal committed `109c388`.
 - 2026-12-13: **P3-Spike**: Push an beschäftigter Wegwerf-Session beobachtet — Nachricht in Inbox eingereiht, 17 ms nach Turn-Ende zugestellt, kein Abbruch (Cleanup: Session entfernt/404). READMEs präzisiert (kein `delivery` im `opencode run`-Pfad), lokal committed `038ab3e`. Damit sind P1–P8 (Ist-Abgleich) abgeschlossen; P9 (Doku-Feinschliff + ein zentraler Lauf vor Push) folgt.
+- 2026-12-13: **P9-Doku** lokal committed `76d5852` (Feature-Status „in Umsetzung", `wissen/log.md`, README-Zeile `automation wache`). **Vorläufiger Zentral-Lauf** auf `76d5852` (tester, 1×): Root-`pytest -q` EXIT 1 (`2 failed, 2219 passed` — `test_setup_verteilung` t5b/t13, Fixture-verify „Test-Suite fehlgeschlagen"), `verify.sh` EXIT 0 grün. Ursache der 2 Roten: A58-P2 schrieb/committete **während** des Laufs (`7015f82`; alle vier `log_rotation`-Dateien mtime/Größe geändert, definitions-Testdatei zeitweise 14934 Bytes vs. Spiegel 5976). Gegenprüfung der 2 Tests auf `7015f82`: **2 passed** (90,36 s) — kein A54-Defekt. Gilt nach Master-Anordnung als vorläufig; designierter Pre-Push-Lauf auf ruhigem Baum + Push-Freigabe durch Master ausstehend. Logs: `/tmp/opencode/a54-central-*.log`.
