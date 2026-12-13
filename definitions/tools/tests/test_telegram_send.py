@@ -457,3 +457,102 @@ def test_describe_http_error_ohne_body_meldet_statuscode():
     message = telegram_send._describe_http_error(HttpErrorOhneBody())
 
     assert message == "Telegram-API-Fehler: HTTP 500"
+
+
+# --- A56/T8: strukturierte Meldung mit Handlungsbedarf ---------------------
+
+
+def _gesendeter_text(gemockt):
+    request = gemockt.call_args[0][0]
+    return json.loads(request.data.decode("utf-8"))["text"]
+
+
+def test_t8_strukturierte_meldung_enthaelt_alle_felder(project_dir):
+    write_config(project_dir, app_url="https://app.example")
+    with patch_urlopen(
+        return_value=FakeResponse({"ok": True, "result": {}})
+    ) as gemockt:
+        exit_code = telegram_send.main(
+            [
+                "--projekt",
+                "pmTool",
+                "--session",
+                "A54",
+                "--problem",
+                "Sperre hängt",
+                "--stand",
+                "blockiert",
+                "--aktion",
+                "Sperre freigeben",
+                "--datei",
+                "aufgaben/a54-master-worker-protokoll.md",
+            ]
+        )
+
+    assert exit_code == 0
+    assert _gesendeter_text(gemockt) == (
+        "[pmTool][A54] Problem: Sperre hängt | Stand: blockiert | "
+        "Was du tun sollst: Sperre freigeben | "
+        "Datei: https://app.example/#/detail/aufgaben%2Fa54-master-worker-protokoll.md"
+    )
+
+
+def test_t8_ohne_handlungsbedarf_wird_nichts_gesendet(project_dir, capsys):
+    write_config(project_dir)
+    with patch_urlopen(
+        return_value=FakeResponse({"ok": True, "result": {}})
+    ) as gemockt:
+        exit_code = telegram_send.main(["--stand", "alles ruhig"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert not gemockt.called
+    assert "nichts gesendet" in captured.out
+
+
+def test_t8_datei_ohne_app_url_bleibt_pfad(project_dir):
+    write_config(project_dir)
+    with patch_urlopen(
+        return_value=FakeResponse({"ok": True, "result": {}})
+    ) as gemockt:
+        exit_code = telegram_send.main(
+            ["--problem", "X", "--aktion", "Y", "--datei", "aufgaben/a54.md"]
+        )
+
+    assert exit_code == 0
+    assert "Datei: aufgaben/a54.md" in _gesendeter_text(gemockt)
+
+
+def test_t8_freier_text_bleibt_unveraendert(project_dir):
+    write_config(project_dir)
+    with patch_urlopen(
+        return_value=FakeResponse({"ok": True, "result": {}})
+    ) as gemockt:
+        exit_code = telegram_send.main(["Hallo Welt"])
+
+    assert exit_code == 0
+    assert _gesendeter_text(gemockt) == "Hallo Welt"
+
+
+def test_t8_abschluss_meldung_enthaelt_fenster_schliessen(project_dir):
+    write_config(project_dir, app_url="https://app.example")
+    with patch_urlopen(
+        return_value=FakeResponse({"ok": True, "result": {}})
+    ) as gemockt:
+        exit_code = telegram_send.main(
+            [
+                "--fertig",
+                "--session",
+                "A56",
+                "--ergebnis",
+                "P1-P8 umgesetzt",
+                "--datei",
+                "aufgaben/a56-tagesstart.md",
+            ]
+        )
+
+    assert exit_code == 0
+    assert _gesendeter_text(gemockt) == (
+        "[pmTool][A56] Fertig: P1-P8 umgesetzt | Fenster schliessen | "
+        "Datei: https://app.example/#/detail/aufgaben%2Fa56-tagesstart.md"
+    )

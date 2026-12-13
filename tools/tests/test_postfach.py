@@ -114,6 +114,11 @@ def test_t1_senden_legt_genau_eine_nachricht_an(bundle, tmp_path, monkeypatch):
     daten = json.loads(dateien[0].read_text(encoding="utf-8"))
     assert set(daten) == set(session.NACHRICHT_FELDER)
     assert daten == {
+        "id": dateien[0].stem,
+        "art": "auftrag",
+        "bezug": "",
+        "faellig": "",
+        "prioritaet": "",
         "von": "abc",
         "an": "def",
         "zeit": JETZT.isoformat(),
@@ -473,3 +478,107 @@ def test_t7_postfach_entfernter_session_wird_archiviert(bundle, tmp_path, monkey
     assert session.raeume_postfach_auf("def") is None
     log = (bundle / "sessions" / "log.md").read_text(encoding="utf-8")
     assert "Postfach archiviert: def" in log
+
+
+# --- A54/P1: Nachrichtenprotokoll (id, art, bezug, faellig, prioritaet) ----
+
+
+def _protokoll_nachricht(an, von="abc", **felder):
+    argumente = ["nachricht", "senden", "--an", an, "--text", felder.pop("text", "Hallo")]
+    argumente += ["--session", von]
+    for name, wert in felder.items():
+        argumente += [f"--{name}", wert]
+    return session.main(argumente)
+
+
+def test_a54_p1_alte_nachricht_ohne_protokollfelder_bleibt_lesbar(
+    bundle, tmp_path, capsys
+):
+    assert _start(tmp_path, "abc") == session.EXIT_OK
+    assert _start(tmp_path, "def") == session.EXIT_OK
+    inbox = _inbox(bundle, "def")
+    inbox.mkdir(parents=True)
+    alt = {
+        "von": "abc",
+        "an": "def",
+        "zeit": JETZT.isoformat(),
+        "text": "Altbestand",
+        "betreff": "Alt",
+    }
+    datei = inbox / "20260101T000000000000Z-abc.json"
+    datei.write_text(json.dumps(alt), encoding="utf-8")
+
+    assert session.main(["postfach", "lesen", "--session", "def"]) == session.EXIT_OK
+    assert "Altbestand" in capsys.readouterr().out
+
+    assert (
+        session.main(["postfach", "quittieren", datei.name, "--session", "def"])
+        == session.EXIT_OK
+    )
+    assert not datei.exists()
+    assert (bundle / "sessions" / "def" / "gelesen" / datei.name).is_file()
+
+
+def test_a54_p1_neue_nachricht_traegt_protokollfelder(bundle, tmp_path, monkeypatch):
+    monkeypatch.setattr(session, "jetzt", lambda: JETZT)
+    assert _start(tmp_path, "abc") == session.EXIT_OK
+    assert _start(tmp_path, "def") == session.EXIT_OK
+
+    assert (
+        _protokoll_nachricht(
+            "def",
+            art="statusabfrage",
+            faellig="2026-12-12T12:00:00+00:00",
+            prioritaet="hoch",
+            text="Bitte Status",
+        )
+        == session.EXIT_OK
+    )
+
+    dateien = _nachrichtendateien(bundle, "def")
+    assert len(dateien) == 1
+    daten = json.loads(dateien[0].read_text(encoding="utf-8"))
+    assert set(daten) == set(session.NACHRICHT_FELDER)
+    assert daten["id"] == dateien[0].stem
+    assert daten["art"] == "statusabfrage"
+    assert daten["bezug"] == ""
+    assert daten["faellig"] == "2026-12-12T12:00:00+00:00"
+    assert daten["prioritaet"] == "hoch"
+
+
+def test_a54_p1_antwort_verweist_auf_abfrage(bundle, tmp_path, capsys):
+    assert _start(tmp_path, "abc") == session.EXIT_OK
+    assert _start(tmp_path, "def") == session.EXIT_OK
+    assert (
+        _protokoll_nachricht("def", art="statusabfrage", text="Status?")
+        == session.EXIT_OK
+    )
+    abfrage = _nachrichtendateien(bundle, "def")[0].stem
+
+    assert (
+        _protokoll_nachricht(
+            "abc", von="def", art="antwort", bezug=abfrage, text="Alles gut"
+        )
+        == session.EXIT_OK
+    )
+
+    antwort = _nachrichtendateien(bundle, "abc")[0]
+    daten = json.loads(antwort.read_text(encoding="utf-8"))
+    assert daten["art"] == "antwort"
+    assert daten["bezug"] == abfrage
+
+    assert session.main(["postfach", "lesen", "--session", "abc"]) == session.EXIT_OK
+    ausgabe = capsys.readouterr().out
+    assert "antwort" in ausgabe
+    assert abfrage in ausgabe
+
+
+def test_a54_p1_ungueltige_art_und_faellig_werden_abgelehnt(
+    bundle, tmp_path, capsys
+):
+    assert _start(tmp_path, "abc") == session.EXIT_OK
+    assert _start(tmp_path, "def") == session.EXIT_OK
+
+    assert _protokoll_nachricht("def", art="quatsch") == session.EXIT_EINGABE
+    assert _protokoll_nachricht("def", faellig="morgen") == session.EXIT_EINGABE
+    assert _nachrichtendateien(bundle, "def") == []

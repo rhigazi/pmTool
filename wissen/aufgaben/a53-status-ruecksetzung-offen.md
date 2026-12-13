@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: P2 abgeschlossen (148 Tests grün); P3 wartet auf A50-Merge"
+aktuell: "PM: Session bis nach A50-Merge geschlossen (P3 wartet)"
 freigabe: true
 ---
 
@@ -54,3 +54,8 @@ Testdateien beim Planen bestimmen (voraussichtlich `definitions/app/tests/test_m
 Die Projektleitung meldete am 2026-12-13: „Mir fehlt die Möglichkeit, Aufgaben, die in Klärung stehen, wieder auf offen umzustellen, wenn ich Informationen nachgetragen habe oder eine Abnahme nicht möglich ist. Aus der Aufgabe heraus muss ich sie zurück auf offen stellen können, damit sie durch den Agenten weitergeführt werden kann.“
 
 Abgestimmte Eckpunkte (Projektleitung, 2026-12-13): Rücksetzung aus **Klärung und Geschlossen**; `owner` **nicht** automatisch ändern; `phase` auf **Planung** zurücksetzen.
+
+## Session geschlossen bis A50-Merge (2026-12-13 07:36)
+
+- Session `ses_d9268761dffebjIyrjqph5FjGN` war seit 04:29 untätig (P3 wartet auf A50-Merge) und wurde in der Registry beendet; das Fenster kann geschlossen werden.
+- Wiederaufnahme nach dem Merge per neuem Startprompt; P2-Stand (148 Tests grün) bleibt erhalten.

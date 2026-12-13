@@ -2,14 +2,15 @@
 type: Task
 title: "A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin"
 description: "Beim Tagesstart zuerst die Master-Session aufrufen lassen: Logs auswerten, Session-Liste bereinigen, Startprompts ausgeben, App-URL zentral setzen und Telegram-Meldungen auf echte Handlungsbedarfe mit direktem Datei-Link beschränken."
-task_status: geplant
-phase: 3b Freigabe
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: ""
+aktuell: "coder: Umsetzung Feinplan P1–P8"
+freigabe: true
 ---
 
 # Ziel
@@ -125,3 +126,9 @@ Leitplanken: Quelle der Wahrheit ist `definitions/tools/`; `tools/` wird am Ende
 - **Dateien:** alle geänderten.
 - **Testfälle:** T1–T8, T7-Drift, verify.sh.
 - **Abhängigkeiten:** P1–P7.
+
+## Master-Entscheidung zum Commit (2026-12-13 07:21)
+
+- **Kein Sammelcommit.** Nach grünem `definitions/verify.sh` committet A56 nur A56-exklusive Dateien (`definitions/tools/tagesstart.py`, `tools/tagesstart.py`, deren Tests, eindeutig A56-eigene Doku).
+- **Gemeinsame Dateien** (`telegram_send.py`, `AGENTS.md`, `README`, `session.py`, Feature-Doku) committet A54 im Koordinations-Commit nach A56/A57; A56 schickt A54 die Änderungsliste.
+- Die 33 Root-Suite-Fehler stammen aus A54-in-Arbeit-Tests bzw. bekannten Graphify/Skill-Umgebungsfehlern – nicht aus A56-Dateien.

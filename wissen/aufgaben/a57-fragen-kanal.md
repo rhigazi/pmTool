@@ -2,14 +2,15 @@
 type: Task
 title: "A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken"
 description: "Worker legen offene Fragen in ihre Aufgaben-Datei statt zu warten, melden sie dem Master mit Link, und der Master schickt der Projektleitung eine Telegram-Nachricht mit der URL zur richtigen Stelle."
-task_status: offen
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
 assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: ""
+aktuell: "PM: erneut pausiert – serielle Abfolge A56 → A57"
+freigabe: true
 ---
 
 # Ziel
@@ -56,3 +57,91 @@ Testdateien: neu `definitions/tools/tests/test_fragen_kanal.py`, `definitions/ap
 - **A54:** Master-Worker-Protokoll (Nachrichten, Status, Wache) – `frage` als Nachrichtenart ergänzen.
 - **A56:** zentrale `app_url` und Link-Bau `#/detail/<pfad>` sowie Telegram-Format.
 - Der Worker verliert keine Zeit: Fragen stellen und weiterarbeiten ist Pflicht (AK-3).
+
+# Feinplan (TDD)
+
+Stand 2026-12-13. Quelle ist immer `definitions/`; `tools/` ist nur der Spiegel.
+Die Konventionen aus P1/P7 werden in der Aufgabe und im Entscheidungslog dokumentiert.
+
+## P1 – Fragen/Antworten im Markdown parsen (`definitions/tools/fragen.py`, neu)
+
+**Tests zuerst** (`definitions/tools/tests/test_fragen_kanal.py`, neu):
+- `test_p1_erkennt_fragen`: Abschnitt `# Fragen an die Projektleitung` mit `Q1`/`Q2` → beide mit Nummer, Text und Zeilenbereich erkannt (AK-1, T1).
+- `test_p1_ohne_abschnitt`: Aufgabe ohne Fragen-Abschnitt → leere Liste, kein Fehler.
+- `test_p1_antwort_marker`: `> **Antwort (Mensch, 2026-12-13):** …` unter `Q1` → `Q1` beantwortet, `Q2` offen (AK-2, T2).
+- `test_p1_antwort_per_nachtrag`: `> **Nachtrag (Mensch, …):** zu Q2: …` im `# Nachträge`-Abschnitt → `Q2` beantwortet (AK-2, T3); Nachtrag ohne `Q<N>`-Bezug beantwortet keine Frage, wird aber als allgemeiner Nachtrag erkannt.
+- `test_p1_verarbeitet_marker`: `> **Verarbeitet (Worker, …):** …` markiert eine beantwortete Frage als verarbeitet; fehlt der Marker, gilt sie als „beantwortet, unverarbeitet" (Grundlage für AK-6).
+- `test_p1_robustheit`: Groß-/Kleinschreibung, eingerückte Marker, CRLF und Frage ohne Antwort blockieren nicht; doppelte Marker zählen einmal.
+
+**API:** `parse_fragen(text) -> list[Frage]` (dict mit `nummer`, `titel`, `antwort`, `quelle`, `verarbeitet`), `offene_fragen(fragen)`, `beantwortete_unverarbeitete(fragen)`.
+**Konvention (AK-2):** Antwort direkt unter der Frage (`> **Antwort (Mensch, …):**`) oder per Mensch-Nachtrag mit `Q<N>`-Bezug; Verarbeitung wird mit `> **Verarbeitet (Worker, …):**` quittiert. Rein textbasiert, kein Modellaufruf.
+
+## P2 – Nachrichtentyp `frage` und Status „wartet auf Antwort" (`definitions/tools/session.py`)
+
+**Tests zuerst** (`test_fragen_kanal.py`, ergänzend `test_session.py`):
+- `test_p2_nachrichtenart_frage`: `frage` ist in `NACHRICHT_ARTEN`; `sende_nachricht(..., art="frage")` schreibt `art`, `aufgabe`, `fragen` (Nummern), `offen` und `link` ins Nachrichten-JSON (AK-4).
+- `test_p2_frage_melden_cli`: `python3 tools/session.py frage melden --aufgabe a57-fragen-kanal` liest die Aufgabe, zählt offene Fragen, sendet `art: frage` an den Master und setzt in der Registry `aufgabe` und `offene_fragen`.
+- `test_p2_status_anzeige`: `cmd_status` zeigt `wartet auf Antwort: A57 (2 offene Fragen)` (AK-4, T4).
+- `test_p2_keine_meldung_ohne_offene_fragen`: 0 offene Fragen → nur Hinweis, keine Nachricht, Registry-Feld `offene_fragen: 0`.
+- `test_p2_master_empfaenger`: Master ist die PM-Session mit Name „Master"; ohne Master Fehler mit Hinweis auf `--an`.
+
+## P3 – Detail-Link wiederverwenden (A56, nicht duplizieren)
+
+**Tests zuerst** (`test_fragen_kanal.py`):
+- `test_p3_link_urlencodiert`: `tagesstart.detail_link(app_url, "aufgaben/a57-fragen-kanal.md")` == `<app_url>/#/detail/aufgaben%2Fa57-fragen-kanal.md` (T5).
+- `test_p3_link_sonderzeichen`: Leerzeichen und Umlaut werden korrekt urlencodiert.
+- `app_url` kommt aus `config.json` (zentral über A56), kein Hartkodieren; bestehende Tests in `test_tagesstart.py` bleiben grün.
+
+## P4 – Telegram-Format (`definitions/tools/telegram_send.py`)
+
+**Tests zuerst** (`test_fragen_kanal.py` bzw. `test_telegram_send.py`):
+- `test_p4_fragen_meldung_format`: `baue_fragen_meldung("pmTool", "A57", "2 offene Fragen", link)` == `[pmTool][A57] Fragen offen: 2 offene Fragen | Datei: <link>` (AK-5, T6).
+- `test_p4_ohne_app_url`: ohne `app_url` fällt der Link auf den Pfad zurück (bestehender `_datei_link`-Vertrag).
+- Keine Wiederholung ohne Änderung: gleicher Text wird nicht erneut gesendet (Vergleich mit letzter Meldung je Aufgabe).
+
+## P5 – Wache-Befunde (`definitions/tools/session_master_worker.py`)
+
+**Tests zuerst** (`test_fragen_kanal.py` oder `test_session_master_worker.py`):
+- `test_p5_unmeldete_frage`: geclaimte Aufgabe mit offener `Q1`, aber keine `frage`-Nachricht mit `Q1` → Befund `frage_unmeldet` (AK-6, T7).
+- `test_p5_gemeldete_frage_kein_befund`: `frage`-Nachricht mit `Q1` vorhanden → kein Befund.
+- `test_p5_unverarbeitete_antwort`: `Q1` beantwortet, aber kein Verarbeitet-Marker → Befund `frage_unverarbeitet` (AK-6, T7).
+- `test_p5_verarbeitete_antwort_kein_befund`.
+- `test_p5_kein_frage_abschnitt_kein_befund`: normale Aufgaben lösen nichts aus.
+- **Datenquelle:** Aufgaben-Datei der geclaimten Aufgabe plus `art: frage`-Nachrichten aller Postfächer (wie `_antwort_ids`).
+
+## P6 – Regel in beiden AGENTS.md (AK-7)
+
+**Tests zuerst** (`definitions/app/tests/test_agents_regel.py`):
+- `test_p6_fragen_kanal_regel`: Abschnitt „Fragen-Kanal" existiert in `definitions/AGENTS.md` und `AGENTS.md`, ist byte-identisch und enthält Fragenformat, beide Antwortwege, Default-Annahme, Weiterarbeiten und Meldung an den Master.
+- **Umsetzung:** Abschnitt in `definitions/AGENTS.md` pflegen, `AGENTS.md` byte-identisch spiegeln.
+
+## P7 – Doku & Entscheidungen
+
+- `README.md`/`definitions/README.md`: Fragen-Kanal und `session.py frage melden` kurz beschreiben.
+- `wissen/features/session-kommunikation.md`: A57 als zugehörige Aufgabe verlinken.
+- `wissen/entscheidungen/log.md`: Nachtrag mit `Q<N>`-Bezug und `Verarbeitet`-Marker als Konvention festhalten.
+
+## P8 – Abschluss
+
+- Spiegel erneuern (`bash definitions/setup.sh --force`), Root-Suite grün, `bash definitions/verify.sh` grün (AK-9).
+- Doku vollständig, Commit + Push, `python3 tools/session.py release a57-fragen-kanal`, Abschlussmeldung an den Master (Aufgabe, Tests, Commit).
+
+# Pausiert (Master, 2026-12-13)
+
+- **Grund:** CPU-Überlast im Container (2 Kerne, Load ~6 durch parallele Voll-Suiten und `verify.sh` von A54, A56 und A57).
+- **Angehalten:** A57-Session `ses_d9212280dffej0lI8XoA475zok` per `session.interrupt`. Zuletzt liefen: Werkzeug-Suite, App-Suite und `definitions/verify.sh`.
+- **Stand:** Arbeitsbaum und uncommittete Änderungen bleiben erhalten (`fragen.py`, Tests, Doku). Nichts wurde verworfen.
+- **Fortsetzen:** erst wenn A56 seine laufende Voll-Suite/`verify.sh` beendet hat und die Load wieder unter ~3 liegt. Der Master stößt die Session dann per `opencode run --session <ID> "<Text>"` neu an.
+- **Vor dem Neustart:** `git status` prüfen und den vorhandenen Stand übernehmen, nicht überschreiben.
+
+## Fortsetzung (2026-12-13 07:21)
+
+- Last gefallen (Load 1.7/2.6/3.8 bei 2 CPUs) → Master hat die Session per `session.py push` wieder angestoßen, obwohl A56s `verify.sh` noch läuft. Begründung: Das Lastkriterium der Projektleitung ist erfüllt; bei erneutem Anstieg über ~4 pausiert die Master-Automation die Session wieder.
+- Vorhandener Arbeitsstand (`fragen.py`, Tests, Doku) wird übernommen, nicht überschrieben.
+
+## Erneut pausiert – Serialisierung (2026-12-13 07:30)
+
+- **Grund:** A54, A56 und A57 arbeiten im selben Arbeitsbaum. Gemeinsame Dateien (`telegram_send.py`, `AGENTS.md`, `README`, `session.py`) mischen sich uncommittet, dadurch kein sauberer Commit, kein A50-Merge und kein Start von A51/A53. Zusätzlich zwei schwere Test-Suiten auf 2 CPUs.
+- **Angehalten:** per `tools.opencode.session.interrupt` (Auftrag der Projektleitung: Sessions erst öffnen, wenn sie an der Reihe sind).
+- **Reihenfolge:** A56 abschließen (verify + Commit seiner exklusiven Dateien) → A57 fortsetzen → A54 Koordinations-Commit → A50-Merge → A51, A53.
+- **Fortsetzen:** Master stößt per `session.py push` an, sobald A56 fertig ist.

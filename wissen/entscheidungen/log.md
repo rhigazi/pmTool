@@ -563,3 +563,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Die Projektleitung soll offene Session-Fenster erst schließen, wenn die Arbeit wirklich abgeschlossen ist – und nicht selbst raten müssen, wann eine Session fertig ist.
 
 **Auswirkung:** A56 ergänzt das Telegram-Format um die Abschluss-Meldung, A54 den Status `fertig`; die 5-Minuten-Kontrolle des Masters prüft es laufend.
+
+## 2026-12-13: A57 Fragen-Kanal – Antwort-Zuordnung und Verarbeitungs-Quittung
+
+**Entscheidung:** Antworten werden auf zwei Wegen zugeordnet: direkt unter der Frage als `> **Antwort (Mensch, YYYY-MM-DD):** …` oder als Mensch-Nachtrag der App mit `Q<N>`-Bezug im Text (`> **Nachtrag (Mensch, …):** zu Q2: …`). Ein Nachtrag ohne Q-Bezug ist eine allgemeine Information und beantwortet keine Frage. Nach der Umsetzung quittiert der Worker mit `> **Verarbeitet (Worker, YYYY-MM-DD):** …`; die Wache meldet beantwortete, aber unquittierte Fragen als `frage_unverarbeitet`.
+
+**Begründung:** Der Mensch-Nachtrag landet immer am Dateiende – ohne Bezug wäre nicht eindeutig, welche Frage gemeint ist. Die Verarbeitungs-Quittung macht „Antwort liegt vor, Worker hat sie noch nicht umgesetzt" maschinell erkennbar (AK-6) und bleibt eine reine Markdown-Konvention ohne neue Abhängigkeiten.
+
+**Auswirkung:** `definitions/tools/fragen.py` parst beide Antwortwege; `session.py frage melden` meldet offene Fragen und pflegt `aufgabe`/`offene_fragen` in der Registry; die Wache (`session_master_worker.py`) meldet `frage_unmeldet`/`frage_unverarbeitet`. Die Regel steht byte-identisch in beiden `AGENTS.md`.

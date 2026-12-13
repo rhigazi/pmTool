@@ -98,7 +98,7 @@ def test_start_legt_registry_an(bundle, tmp_path):
 
     daten = _lies(bundle)
     assert set(daten) == set(session.REGISTRY_FELDER)
-    assert len(daten) == 13
+    assert len(daten) == 17
     assert daten["id"] == "abc"
     assert daten["rolle"] == "PM"
     assert daten["name"] == ""

@@ -48,12 +48,12 @@
 
 | Name | Session-ID | Zustand |
 |---|---|---|
-| Master (alt, diese Session) | `ses_d925d8779ffeBzIIOgGMOPiiki` | wird ersetzt; nach Übergabe entfernen |
+| Master (neu, ab 2026-12-13 07:15) | `ses_d91c0b9e7ffe4Npznhs1Vi7nbJ` | aktiv; alter Eintrag `ses_d925d8779ffeBzIIOgGMOPiiki` entfernt |
 | A50 – Sperr-Durchsetzung | `ses_d926e7bb6ffea6T9rBrEICFc7u` | hält Sperre; Merge-Kandidat bereit |
-| A51 – Datei-Locks | `ses_d92604f06ffeBlVhFnaOSO5uE3` | wartet auf A50-Merge |
-| A53 – Aufgaben wieder öffnen | `ses_d9268761dffebjIyrjqph5FjGN` | P2 fertig, P3 wartet auf A50-Merge |
+| A51 – Datei-Locks | `ses_d92604f06ffeBlVhFnaOSO5uE3` | **beendet bis A50-Merge** (07:36, war 3 h untätig) |
+| A53 – Status-Rücksetzung offen | `ses_d9268761dffebjIyrjqph5FjGN` | **beendet bis A50-Merge** (07:36, P3 wartet) |
 | A54 – Master-Worker-Protokoll | `ses_d92370a84ffeTQn51g02MOuwk7` | P1–P8 weitgehend fertig, gemischter Arbeitsbaum |
-| A56 – Tagesstart | `ses_d921a7f32ffeT8TqkoWY7VWNs5` | in Umsetzung |
+| A56 – Tagesstart | `ses_d921a7f32ffeT8TqkoWY7VWNs5` | in Umsetzung (verify.sh läuft) |
 | A57 – Fragen-Kanal | `ses_d9212280dffej0lI8XoA475zok` | **pausiert** (CPU), dokumentiert in `a57-fragen-kanal.md` |
 
 A55 (`ses_d92331172ffeFcgEayWGwusruJ`) ist abgeschlossen (Commit `b312703`), die
@@ -95,7 +95,32 @@ Session wurde aus der Registry entfernt; das Fenster ist geschlossen.
 
 ## Automation
 
-- Bestehende Automation „Master-Statuskontrolle (2 min)" ist an die **alte**
-  Master-Session gebunden (`aut_26e2c44920019ezEL7gyQvNqbY`) und wird bei der
-  Übergabe pausiert. Die neue Master-Session muss ihre eigene Automation anlegen
-  (Intervall 2 Minuten, Ziel = eigene Session-ID).
+- Alte Automation „Master-Statuskontrolle (2 min)" (`aut_26e2c44920019ezEL7gyQvNqbY`,
+  Ziel alte Master-Session) ist **pausiert**.
+- Neue Automation „Master-Statuskontrolle (2 min)"
+  (`aut_26e421f66001C9Xm9iwTtKHu0Q`, alle 2 Minuten, Ziel
+  `ses_d91c0b9e7ffe4Npznhs1Vi7nbJ`): Heartbeat, Registry, Sperren, Postfach,
+  CPU-Last; pausiert schwere Test-Sessions über Load ~4, startet sie unter ~3 wieder.
+
+## Übergabe an neuen Master (2026-12-13 07:15)
+
+- Übernommen von `ses_d925d8779ffeBzIIOgGMOPiiki` (Status `beendet`); Eintrag und
+  Postfach (archiviert unter `wissen/sessions/archiv/`) entfernt.
+- **CPU-Lage:** Load 3.94/4.31/4.74 bei 2 CPUs. Schwer lastet nur A56
+  (`verify.sh`, pytest definitions/app 8 min + verschachtelter Lauf). A57 ist
+  bereits pausiert, A54 läuft leicht. → Keine weitere Session pausiert:
+  nur *eine* schwere Test-Session aktiv; A57 bleibt pausiert, bis Load < ~3 und
+  A56/A54 einen Lauf beendet haben.
+- **A57:** um 07:30 erneut pausiert (`session.interrupt`) – die Projektleitung hat
+  Serialisierung angeordnet, weil A54/A56/A57 im selben Arbeitsbaum arbeiten und
+  sich bei gemeinsamen Dateien blockieren. Reihenfolge: A56 abschließen →
+  A57 fortsetzen → A54 Koordinations-Commit → A50-Merge → A51/A53.
+- **A56-Commit:** Entscheidung um 07:21 an A56 gepusht – kein Sammelcommit; nach
+  grünem verify nur A56-exklusive Dateien committen, gemeinsame übernimmt A54.
+- **A51/A53** um 07:36 in der Registry beendet (seit 04:29 untätig, warten nur auf
+  den Merge). Fenster können geschlossen werden; Wiederaufnahme nach dem Merge.
+- **A50-Merge:** noch nicht möglich – Hauptbaum ist dirty (A54/A56/A57-Arbeit,
+  28 geändert, 18 untracked). Kandidat `a50-main-merge = c3a06fc` (Basis 432794b)
+  muss gegen `main 21e994e` neu berechnet werden, sobald committet ist.
+- **A51/A53** warten weiterhin auf den A50-Merge.
+- **Neue Nutzer-Aufgaben:** keine in `wissen/aufgaben/` gefunden (Prüfung git status).

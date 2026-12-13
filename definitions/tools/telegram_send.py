@@ -142,16 +142,106 @@ def _describe_network_error(reason, timeout=TIMEOUT_SECONDS):
     return f"Netzwerkfehler: {reason}"
 
 
+def _lade_app_url(pfad):
+    """Liest ``app_url`` aus der Konfiguration (leer, wenn nicht vorhanden)."""
+    try:
+        daten = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    if not isinstance(daten, dict):
+        return ""
+    wert = daten.get("app_url")
+    return wert.strip() if isinstance(wert, str) else ""
+
+
+def _datei_link(datei, config_pfad):
+    """Detail-Link der App, wenn eine App-URL konfiguriert ist – sonst der Pfad."""
+    app_url = _lade_app_url(config_pfad)
+    if not app_url:
+        return datei
+    import tagesstart
+
+    return tagesstart.detail_link(app_url, datei)
+
+
+def baue_meldung(projekt, session_name, problem, stand, aktion, datei_link):
+    """Baut das knappe Meldeformat ``[Projekt][Session] Problem | Stand | …``."""
+    kopf = f"[{projekt or 'pmTool'}]"
+    if session_name:
+        kopf += f"[{session_name}]"
+    teile = []
+    if problem:
+        teile.append(f"Problem: {problem}")
+    if stand:
+        teile.append(f"Stand: {stand}")
+    if aktion:
+        teile.append(f"Was du tun sollst: {aktion}")
+    if datei_link:
+        teile.append(f"Datei: {datei_link}")
+    return f"{kopf} " + " | ".join(teile)
+
+
+def baue_fertig_meldung(projekt, session_name, ergebnis, datei_link):
+    """Abschluss-Meldung: ``[Projekt][Session] Fertig: … | Fenster schliessen | Datei``."""
+    kopf = f"[{projekt or 'pmTool'}]"
+    if session_name:
+        kopf += f"[{session_name}]"
+    teile = [f"Fertig: {ergebnis or 'Aufgabe abgeschlossen'}", "Fenster schliessen"]
+    if datei_link:
+        teile.append(f"Datei: {datei_link}")
+    return f"{kopf} " + " | ".join(teile)
+
+
+def baue_fragen_meldung(projekt, session_name, kurz, datei_link):
+    """Baut die Fragen-Meldung ``[Projekt][Session] Fragen offen: … | Datei: …``.
+
+    A57/P4: fester Wortlaut laut AK-5, damit die Projektleitung Fragen und
+    Aufgabe in einer Zeile erkennt.
+    """
+    kopf = f"[{projekt or 'pmTool'}]"
+    if session_name:
+        kopf += f"[{session_name}]"
+    teile = [f"Fragen offen: {kurz}"]
+    if datei_link:
+        teile.append(f"Datei: {datei_link}")
+    return f"{kopf} " + " | ".join(teile)
+
+
 def _build_parser():
     parser = argparse.ArgumentParser(
         description="Sendet eine Klartextnachricht über die Telegram Bot API.",
     )
-    parser.add_argument("message", metavar="NACHRICHT", help="zu sendender Nachrichtentext")
+    parser.add_argument(
+        "message",
+        metavar="NACHRICHT",
+        nargs="?",
+        default="",
+        help="zu sendender Nachrichtentext",
+    )
     parser.add_argument(
         "--config",
         metavar="PFAD",
         default=CONFIG_FILE,
         help=f"Pfad zur Konfigurationsdatei (Standard: {CONFIG_FILE})",
+    )
+    parser.add_argument(
+        "--projekt",
+        default="pmTool",
+        help="Projektname für die Meldung (Standard: pmTool)",
+    )
+    parser.add_argument("--session", help="Session-Kennung (z. B. A54)")
+    parser.add_argument("--problem", help="Was ist das Problem?")
+    parser.add_argument("--stand", help="Aktueller Stand")
+    parser.add_argument("--aktion", help="Was die Empfängerin tun soll")
+    parser.add_argument(
+        "--fertig",
+        action="store_true",
+        help="Abschluss melden: Fertig: … | Fenster schliessen",
+    )
+    parser.add_argument("--ergebnis", help="Ergebnis der abgeschlossenen Arbeit")
+    parser.add_argument(
+        "--datei",
+        help="Dateipfad relativ zum Bundle; wird als Detail-Link angehängt",
     )
     return parser
 
@@ -164,13 +254,40 @@ def main(argv=None):
         # argparse beendet sich bei Argumentfehlern mit 2 und bei --help mit 0.
         return 0 if exit_signal.code == 0 else 1
 
-    if not args.message.strip():
+    if not args.message.strip() and not any(
+        (args.problem, args.stand, args.aktion, args.datei, args.session, args.fertig)
+    ):
         print("Fehler: Die Nachricht darf nicht leer sein.", file=sys.stderr)
         return 1
 
+    strukturiert = any(
+        (args.problem, args.stand, args.aktion, args.datei, args.session, args.fertig)
+    )
+    if strukturiert:
+        datei_link = _datei_link(args.datei, args.config) if args.datei else ""
+        if args.fertig:
+            text = baue_fertig_meldung(
+                args.projekt, args.session, args.ergebnis, datei_link
+            )
+        else:
+            problem = args.problem or args.message.strip()
+            if not problem and not args.aktion:
+                print("Kein Handlungsbedarf – nichts gesendet.")
+                return 0
+            text = baue_meldung(
+                args.projekt,
+                args.session,
+                problem,
+                args.stand,
+                args.aktion,
+                datei_link,
+            )
+    else:
+        text = args.message
+
     try:
         config = load_config(args.config)
-        send_message(config["bot_token"], config["chat_id"], args.message)
+        send_message(config["bot_token"], config["chat_id"], text)
     except TelegramError as error:
         print(f"Fehler: {error}", file=sys.stderr)
         return 1

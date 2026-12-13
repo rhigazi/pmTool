@@ -34,6 +34,15 @@ FELDER = {
     "unter_agenten",
     "gehaltene_sperren",
     "markiert_loeschen",
+    # A54/P2/P8
+    "aufgabe",
+    "taetigkeit",
+    "arbeitsstatus",
+    "letzte_antwort",
+    "unter_agenten_anzahl",
+    "ungelesene_nachrichten",
+    "auffaellig",
+    "auffaellig_grund",
 }
 
 
@@ -485,3 +494,87 @@ def test_t7_kein_zweiter_ki_endpunkt(client):
     }
 
     assert regeln == {"/api/sessions", "/api/session/loeschen-markieren"}
+
+
+# --- A54/P8: Arbeitsstand und Auffälligkeit -------------------------------
+
+
+def _nachricht(bundle, session_id, zeit, text="Hallo"):
+    inbox = bundle / "sessions" / session_id / "inbox"
+    inbox.mkdir(parents=True, exist_ok=True)
+    name = f"{zeit.strftime('%Y%m%dT%H%M%S%fZ')}-master.json"
+    daten = {
+        "id": name.removesuffix(".json"),
+        "art": "auftrag",
+        "bezug": "",
+        "faellig": "",
+        "prioritaet": "",
+        "von": "master",
+        "an": session_id,
+        "zeit": zeit.isoformat(),
+        "text": text,
+        "betreff": "",
+    }
+    (inbox / name).write_text(json.dumps(daten), encoding="utf-8")
+
+
+def test_a54_p8_arbeitsstand_felder(client, bundle, monkeypatch):
+    _setze_umgebung(monkeypatch, lebendig=True)
+    _schreibe_session(
+        bundle,
+        _session_eintrag(
+            arbeitsstatus="blockiert",
+            aufgabe="a54-master-worker-protokoll",
+            taetigkeit="Warte auf Merge",
+            letzte_antwort=_zeit(60),
+            unter_agenten=[{"id": "ses_u1"}, {"id": "ses_u2"}],
+        ),
+    )
+    _nachricht(bundle, "ses_a", JETZT - timedelta(minutes=1))
+
+    antwort = client.get("/api/sessions").get_json()
+
+    eintrag = antwort[0]
+    assert eintrag["arbeitsstatus"] == "blockiert"
+    assert eintrag["aufgabe"] == "a54-master-worker-protokoll"
+    assert eintrag["taetigkeit"] == "Warte auf Merge"
+    assert eintrag["letzte_antwort"] == _zeit(60)
+    assert eintrag["unter_agenten_anzahl"] == 2
+    assert eintrag["ungelesene_nachrichten"] == 1
+    assert eintrag["auffaellig"] is False
+
+
+def test_a54_p8_auffaellig_bei_altem_heartbeat(client, bundle, monkeypatch):
+    _setze_umgebung(monkeypatch, lebendig=True)
+    _schreibe_session(bundle, _session_eintrag(heartbeat=_zeit(1200)))
+
+    eintrag = client.get("/api/sessions").get_json()[0]
+
+    assert eintrag["auffaellig"] is True
+    assert "Heartbeat" in eintrag["auffaellig_grund"]
+
+
+def test_a54_p8_auffaellig_bei_alter_nachricht(client, bundle, monkeypatch):
+    _setze_umgebung(monkeypatch, lebendig=True)
+    _schreibe_session(bundle, _session_eintrag())
+    _nachricht(bundle, "ses_a", JETZT - timedelta(minutes=20))
+
+    eintrag = client.get("/api/sessions").get_json()[0]
+
+    assert eintrag["auffaellig"] is True
+    assert "Nachricht" in eintrag["auffaellig_grund"]
+
+
+def test_a54_p8_altdaten_ohne_felder_haben_defaults(client, bundle, monkeypatch):
+    _setze_umgebung(monkeypatch, lebendig=True)
+    _schreibe_session(bundle, _session_eintrag())
+
+    eintrag = client.get("/api/sessions").get_json()[0]
+
+    assert eintrag["arbeitsstatus"] == "arbeitet"
+    assert eintrag["aufgabe"] == ""
+    assert eintrag["taetigkeit"] == ""
+    assert eintrag["letzte_antwort"] == ""
+    assert eintrag["unter_agenten_anzahl"] == 0
+    assert eintrag["ungelesene_nachrichten"] == 0
+    assert eintrag["auffaellig"] is False
