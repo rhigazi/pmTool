@@ -279,6 +279,10 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
   pushen" vs. Zentral-Lauf+Master-Freigabe (PL 1a) — welche Fassung gilt, (c) A59 nimmt das
   AGENTS.md-Paket auf (statt A58-P11) oder A58 behält seine kleinen AGENTS-Änderungen und A59
   verschlankt danach. Keine parallelen AGENTS-Edits.
+- **PL-Entscheid Push noch heute (16:28):** Projektleitung ordnet an, noch am Tagesschluss zu
+  pushen — beim Schließen des Containers ginge die nur lokale Arbeit verloren. Umsetzung
+  regelkonform: EIN zentraler Lauf (Root-pytest + `verify.sh` via A56-Tester) auf dem Push-HEAD,
+  danach Master-Freigabe + Push mit Beleg; Fenster erst nach dem Push-Beleg schließen.
 - **Push + Startfreigaben (14:15):** A57 gepusht (`9772c14`, ahead 0), Sperre freigegeben, Aufgabe abgeschlossen
   (Vermerk uncommittet für A54-Koordination). A54 hat das Ahead-0-Gate selbst geprüft und mit P6-T8d gestartet.
   A58-Umsetzung an A56-Session beauftragt (Gate A erfüllt; AGENTS.md-Paket erst nach Absprache mit A54-P7).
