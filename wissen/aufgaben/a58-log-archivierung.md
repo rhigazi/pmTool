@@ -2,14 +2,14 @@
 type: Task
 title: "A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen"
 description: "Alle drei Logs bleiben schlank, ohne dass etwas verloren geht: Das Session-Log rotiert schon täglich beim Tagesstart (A56); Projekt-Log und Entscheidungslog werden bei Wellenabschluss monatsweise in Archivdateien überführt und bleiben in der App sichtbar."
-task_status: offen
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: A58 an Master übergeben (Postfach-Auftrag 2026-12-13), wartet auf Planung nach A56-Abschluss"
-freigabe: false
+aktuell: "coder: A58 P2 mechanischer Split (AK-12) TDD"
+freigabe: true
 ---
 
 # Ziel
@@ -88,7 +88,156 @@ Testdateien: neu `definitions/tools/tests/test_log_rotation.py` (oder in `test_t
 - Prüfen, ob die Lese-API Archiv-Unterverzeichnisse (`archiv/`) ohne Pfadschutz-Konflikt ausliefert oder ob ein kleiner Server-Eingriff nötig ist.
 - Entscheiden, ob Tagesstart oder ein eigenes kleines Modul die Rotationslogik trägt (Vorschlag: eigenes Modul, Tagesstart ruft nur auf).
 
+# Feinplanung (TDD)
+
+Leitplanken: Quelle der Wahrheit ist `definitions/`; `tools/` ist der Spiegel (Drift-Test T7 in `test_verteilung.py`). Neue Tests liegen unter `definitions/tools/tests/` (Basisnamen repo-weit eindeutig) bzw. im bestehenden App-Harness (`definitions/app/tests/test_projekt.py`, `test_overview.py`). Keine neuen Abhängigkeiten (stdlib + pytest). Getestet wird ausschließlich auf Fixture-Bundles unter `tmp_path`.
+
+## Präzisierungen des Masters (2026-12-13)
+
+**Klarstellung 1 – Rahmen:** Geltungsbereich alle drei Logs (`sessions/log.md`, `log.md`, `entscheidungen/log.md`); das Session-Log ist nicht ausgenommen, seine Schnittlogik ist aus A56 fertig und wird nur wiederverwendet (kein Doppel-Rotieren). Gemeinsamer Rahmen für die Wissens-Logs: Bericht/Trockenlauf ist Default, Schreiben nur mit `--rotieren-bis <Stichtag>` durch den Master nach bestätigtem Wellenabschluss, Zählprobe, atomar, idempotent, Bericht je Zieldatei. Ablage nach Eintragsmonat; Stichtag ist der Auslöser. App: Archiv-Einträge je Monat eingeklappt.
+
+**Klarstellung 2 – Größen (ersetzt die 100-KB-Schwelle):** Session-Log wird jeden Tagesstart geleert/neu angelegt (max. ein Tag aktiv), Default wie A56 = Vortag archivieren („Löschen ohne Archiv" ist nur eine ausdrücklich vom Master freizugebende Ausnahme, kein Umsetzungsziel). Wissens-Logs: Gesamtbestand darf wachsen, harte Grenze 300 KiB je Datei, Vorwarnung ab 250 KiB. Wissens-Log ist Fundstelle: kurze Einträge + Links auf die kanonische Zieldatei; Bestand wird nicht umgeschrieben, beim Split unverändert übernommen (A38-Anker bleiben).
+
+**Klarstellung 3 – QMD-only für den Modellkontext:** Wissens-Logs und Archive werden ausschließlich über QMD gesucht (`suche`/`frage`, dann `hole`/`mehr`), nie vollständig oder per Volltext-grep in den Modellkontext gelesen. Session-Start liest nur `wissen/index.md` plus gezielte QMD-Anfragen. Maschinelles Parsen durch deterministische Werkzeuge (Rotation, Tests) ist ausdrücklich erlaubt. App-Ansicht unverändert.
+
+**Klarstellung 4 – Entscheidungslog-Schema:** genau ein Eintrag je Entscheidung, Überschrift exakt `## YYYY-MM-DD: <Kernsatz>`, Pflichtfelder `Aufgabe` (Link oder `keine Aufgabe (Projektleitung)`), `Kontext` (neu), `Entscheidung`, `Begründung`, `Auswirkung`; Revision = neuer Eintrag mit Verweis, der alte bleibt Historie; gilt für neue Einträge ab Umsetzung, Bestand wird nicht nachträglich umgeschrieben; Suche nur via QMD.
+
+**Klarstellung 5 – Split, Eintrag-Kontext, Revision, Session-Log-Kopf:** Split und Archivieren sind getrennte Mechanismen (AK-12); `hole --eintrag` liefert nur einen Eintrag (AK-13); ersetzte Einträge erhalten genau eine Statuszeile (AK-14); neu angelegtes Session-Log startet mit Standardkopf; `rg` nur als Notfall bei fehlendem/veraltetem QMD-Index.
+
+**Auflösung der Überschneidungen (transparent):** Die 100-KB-Schwelle und der >100-Einträge-Trigger aus Klarstellung 1 entfallen (Größenlogik 250/300 KiB maßgeblich; Eintragszahl bleibt Berichtsinfo). Die Monatsablage bleibt Gruppierung und Dateinamenschema, ergänzt um Fortsetzungsdateien. Der Stichtag filtert das Archivieren; der mechanische Split braucht keinen Stichtag und keinen Wellenabschluss (Klarstellung 5 ersetzt insoweit „Split erst nach Wellenabschluss"). Das Session-Log behält den A56-Archivpfad; Dry-Run-Default und das `--rotieren-bis`-Gate gelten für das Archivieren der Wissens-Logs.
+
+## Vorab-Recherche (2026-12-13, nur lesend)
+
+- **`wissen/log.md`:** 5 Datumsabschnitte (2026-11-14, 11-15, 11-16, 12-12, 12-13), alle Überschriften exakt `## YYYY-MM-DD`; ca. 96 KB (letzte Messung 2026-12-13 aus der Aufgabe; in dieser Sitzung nicht neu messbar – Shell gesperrt, Abschnittszahl per grep bestätigt). Unter 250 KiB.
+- **`wissen/entscheidungen/log.md`:** 70 Einträge (`## YYYY-MM-DD: Titel`), davon 53 im November und 17 im Dezember (per grep bestätigt); ca. 74 KB. Unter 250 KiB. Felder der Bestandseinträge: `**Entscheidung:**`, `**Begründung:**`, `**Auswirkung:**`.
+- **`rotiere_log` (A56, bleibt unverändert):** `definitions/tools/tagesstart.py:135-154` hängt das Session-Log an `sessions/logs/<datum>.md` an (`:149-152`) und leert die Quelle per `write_text("")` (`:153`); Aufruf in `fuehre_aus` (`:540-543`); CLI-Default `rotation=not args.keine_rotation` (`:623-628`). A56-Tests `definitions/tools/tests/test_tagesstart.py:176-204` rufen `rotiere_log` direkt auf und bleiben unverändert grün.
+- **Session-Log-Kopf:** `wissen/sessions/log.md:1-5` – `# Session-Log`, Beschreibung, `Format: - <ISO-Zeitstempel> <Ereignis>`. Dieser Kopf geht beim Leeren heute verloren (`:153`).
+- **Lese-API/Pfadschutz:** `GET /api/file` → `overview.details` (`definitions/app/server.py:87-92`, `definitions/app/overview.py:62-111`); `okf_bundle.resolve_path` (`definitions/app/okf_bundle.py:54-77`) verbietet absolute Pfade und `..`, erlaubt Unterverzeichnisse. `archiv/log-YYYY-MM.md` ist ohne Serveränderung lesbar; reserviert sind nur `index.md`, `log.md`, `features.md` (`:21`).
+- **Archiv-/Teile-Liste für die App:** `/api/overview` würde sie liefern, aber `definitions/app/tests/test_projekt.py:131-134` pinnt `projekt.js` auf ausschließlich `/api/file` (A14). Deshalb kleiner Server-Eingriff ohne neuen Endpunkt: `overview.details` liefert zusätzlich `fortsetzung` und `archiv` (P7).
+- **A38-Anker:** `definitions/app/static/js/detail.js:91-94` (nur `[a-z0-9-]`, max. 80), `:207-227` (`erstelleAnker`), `:229-241` (`erstelleAnkerVergabe`, Duplikate `-2`, `-3` …). `projekt.js:24-50` vergibt Anker über alle H2 je Datei, `:106` baut `#/detail/<kodierter Pfad>#<anker>`, `:184` trennt `unterpunkt#anker`.
+- **QMD:** `definitions/tools/qmd_wissen.py:200-215` erzeugt die Collection `wissen` mit `path: wissen/` und `pattern: "**/*.md"` (`:209-210`) → `archiv/` und Fortsetzungsdateien sind abgedeckt. Die generierte `.qmd/index.yml` ist gitignored und existiert in diesem Checkout nicht → Annahme mit Prüfschritt. `update` (FTS; `:382`, `:460-461`), `aktualisieren` (mit Embeddings; `:418-419`, `:508`), `hole`/`mehr` (`:400-408`).
+
+## Entscheidungen der Feinplanung
+
+- **(a) Eigenes Modul – bestätigt:** `definitions/tools/log_rotation.py`; `tagesstart.py` ruft nur auf. Zusätzlich `definitions/tools/log_schema.py` für das Entscheidungslog-Schema. Begründung: kleine, eigenständig testbare Bausteine, `tagesstart.py` bleibt auf Integrationsblöcke beschränkt.
+- **(b) Größen-Grenzen:** `VORWARNUNG_BYTES = 250 * 1024`, `HARTE_GRENZE_BYTES = 300 * 1024` (Klarstellung 2). Die 100-KB-Schwelle ist vollständig ersetzt.
+- **(c) Parser und Dateien:** Kopf bleibt aktiv; Streutext gehört zum Vorgängerabschnitt; Datei ohne Datums-H2 = No-op; Eintragsdatum = H2-Datum; CRLF erhalten; Abschnitte wandern byte-identisch; Teile je Log werden zusammengeführt, per exaktem Text dedupliziert, nach Datum absteigend sortiert und in Teile ≤ 300 KiB partitioniert (Teil 1 = neuester Inhalt). Fortsetzungsdateien `log-2.md`, `log-3.md` … (aktiv); Archivdateien `archiv/log-<YYYY-MM>.md`, `-2.md` … (archiviert).
+- **(d) Schreib-Gates:** Mechanischer Split läuft automatisch beim Tagesstart (keine inhaltliche Auswahl, alle Teile bleiben aktiv). Archivieren nur mit `--rotieren-bis <Stichtag>` nach bestätigtem Wellenabschluss; Standard ist der Trockenlauf-Bericht. Erstlauf der Bestandsarchivierung nur nach PL-Freigabe (AK-9).
+- **(e) Ersetzt-Format (AK-14):** alter Eintrag, letzte Zeile, mit Leerzeile davor: `- **Ersetzt durch:** [YYYY-MM-DD: Kernsatz](#<anker-neu>)`; neuer Eintrag nach `Kontext`: `- **Ersetzt:** [YYYY-MM-DD: Kernsatz](#<anker-alt>)`. Einzige Umschreib-Ausnahme, Kerntext bleibt davor byte-identisch. Fragment-Links gelten für dasselbe Dokument; nach Split/Archiv können sie ins Leere zeigen – das dokumentiert der Kopfkommentar, stabil bleibt Datum + Kernsatz (QMD).
+- **(f) `hole --eintrag` (AK-13):** `hole <dokument> --eintrag <anker>` gibt ausschließlich den Abschnitt mit diesem A38-Anker aus (Python-Spiegel von `detail.js:212-241`).
+
+## Voraussetzungen (Gates)
+
+- **Gate A – A56:** erst nach abgeschlossenem und gepushtem A56 umsetzen (gleiche Datei `tagesstart.py`, seriell). Stand 2026-12-13: A56 `in Umsetzung`.
+- **Gate B – Freigabe:** `freigabe: true` für A58 durch die Projektleitung. Aktuell `false`.
+- **Gate C – AK-9:** Archivierung der Bestands-Logs erst nach gesondertem Dry-Run-Bericht und PL-Freigabe; bis dahin nur Fixture-Bundles.
+
+## P1 – Rotationskern: Parser und Bestandsaufnahme
+
+- **Ziel:** `log_rotation.py`: `zerlege_log(text) → (kopf, abschnitte)` (`{"monat", "datum", "text"}` in Dateireihenfolge), `zaehle_eintraege(text)` (H2 mit ISO-Datum, `## YYYY-MM-DD` und `## YYYY-MM-DD:`), `stichtag_filter(abschnitte, stichtag)`, Monatsgruppierung, `erstelle_anker(text)` als Python-Spiegel von A38.
+- **Dateien:** `definitions/tools/log_rotation.py` (neu), `definitions/tools/tests/test_log_rotation.py` (neu).
+- **Testfälle (Basis T1/T2/T4; AK-5):** Erkennung Nov/Dez, Streutext, leere/undatierte Datei, CRLF, Stichtag inklusive (`≤`), Zähler zählt nur Datums-H2, Anker-Fälle (Umlaute, Kürzung 80, Fallback, Duplikate `-2`).
+- **Abhängigkeiten:** keine.
+- **Fertig wenn:** `test_log_rotation.py` grün, `tagesstart.py` unverändert.
+
+## P2 – Mechanischer Split (AK-12, Split-Teil)
+
+- **Ziel:** `splitte(pfad, jetzt=None, schreibe=None) → dict`: ist eine aktive Wissens-Logdatei (Teil 1 oder Fortsetzung) > 300 KiB, werden Einträge an Eintragsgrenzen in Teile ≤ 300 KiB umverteilt; alle Teile bleiben aktiv (`log.md`, `log-2.md`, …), Kopf nur in Teil 1, übrige Teile enthalten nur Abschnitte verbatim. Kein Stichtag, kein Wellenabschluss, keine inhaltliche Auswahl. Report je Datei mit Bytes vorher/nachher, Einträgen je Teil, Fehler.
+- **Dateien:** `log_rotation.py`, `test_log_rotation.py`.
+- **Testfälle:** Datei > 300 KiB → alle Teile ≤ 300 KiB an Eintragsgrenzen; alle Teile aktiv (kein Pfad unter `archiv/`); Überschriften byte-identisch; Zählprobe aktiv vorher = aktiv nachher; zweiter Lauf No-op; Kopf nur in Teil 1; ein Einzeleintrag > 300 KiB → Fehler ohne Schreiben (nicht zerlegbar, A38).
+- **Abhängigkeiten:** P1.
+
+## P3 – Archivieren nach Stichtag (AK-12, Archiv-Teil; AK-1, AK-2, AK-5)
+
+- **Ziel:** `archiviere(pfad, archiv_verzeichnis, stichtag, jetzt=None, trockenlauf=True, schreibe=None) → dict`: alle Einträge mit Datum ≤ Stichtag wandern aus allen aktiven Teilen in Monatsarchive (Ablage nach Eintragsmonat), Fortsetzungsdateien je Monat bei > 300 KiB im Archiv; laufender Monat bleibt aktiv, soweit nicht ≤ Stichtag. Report je Zieldatei.
+- **Dateien:** `log_rotation.py`, `test_log_rotation.py`.
+- **Testfälle:** **T1** (Nov+Dez, Stichtag 2026-11-30 → Nov nach `entscheidungen/archiv/log-2026-11.md`, Dez bleibt, Zählprobe), **T1b** (Stichtag 2026-12-13 → auch Dez ≤ 13. nach `log-2026-12.md`, spätere bleiben), **T2** (Projekt-Log analog), **T4** (kein Treffer/leer/fehlend → nichts geschrieben), **T5b** (Archiv wird fortgeschrieben, Sortierung bleibt), Archiv-Fortsetzungsdatei, Gesamtbestand bleibt (aktiv + Archiv wächst).
+- **Abhängigkeiten:** P1, P2 (Teile sind Eingabe).
+
+## P4 – Atomarität, Idempotenz und Fehlersicherheit (AK-5, AK-6)
+
+- **Ziel:** atomares Schreiben (Temp-Datei + `os.replace`), Teile von hinten nach vorn schreiben, dann die aktive Datei; Dedup verhindert Doppel-Anhängen; Fehler laut im Report; `schreibe` injizierbar; Alles-oder-nichts je Datei.
+- **Dateien:** `log_rotation.py`, `test_log_rotation.py`.
+- **Testfälle:** **T5** (zweiter Lauf No-op), **T8** (Schreibfehler → aktive Datei byte-identisch, Fehler gemeldet), **T5c** (Archiv-Schreiben scheitert → aktiv unverändert, Wiederholung ohne Duplikat/Verlust), Zählprobe schlägt bei Abweichung laut fehl.
+- **Abhängigkeiten:** P2, P3.
+
+## P5 – Vorwarnung und Hartgrenze (AK-4)
+
+- **Ziel:** `kandidat(pfad) → dict | None` mit `{"datei", "bytes", "eintraege", "stufe": "vorwarnung" | "hartgrenze"}`; gilt für aktive Teile und Archivteile.
+- **Dateien:** `log_rotation.py`, `test_log_rotation.py`.
+- **Testfälle:** 250 KiB exakt → keine Vorwarnung, ein Byte mehr → „vorwarnung"; 300 KiB exakt → keine Hartgrenze, ein Byte mehr → „hartgrenze"; Archivteil über Grenze wird gemeldet; fehlende Datei → `None`.
+- **Abhängigkeiten:** P1.
+
+## P6 – Tagesstart-Rahmen für alle drei Logs (AK-1, AK-3, AK-9; Klarstellung 5 Punkt 4)
+
+- **Ziel:** `tagesstart.py` importiert das Modul. `erzeuge_uebersicht` (`:360-421`) zeigt Vorwarnung/Hartgrenze je Log, ohne zu schreiben. `fuehre_aus` (`:526-556`): (1) Session-Log über den bestehenden A56-Aufruf genau einmal je Lauf (kein zweiter Aufruf, keine Neuimplementierung; nach erfolgreicher Rotation wird der Standardkopf in die geleerte Datei geschrieben – `rotiere_log` bleibt unangetastet, A56-Tests unverändert grün); (2) mechanischer Split der Wissens-Logs automatisch; (3) Archivieren nur mit dem neuen Flag `--rotieren-bis <YYYY-MM-DD>` (Parser `:559-589`), sonst Trockenlauf. Bericht je Zieldatei mit Zahlen, Fehler via `log_zeile`, Exitcode 1 bei fehlgeschlagenem Schreiben, Exit 2 bei ungültigem Stichtag. QMD-Index-Aktualisierung nach jedem Schreiben (P8).
+- **Dateien:** `definitions/tools/tagesstart.py`, `definitions/tools/tests/test_tagesstart.py`.
+- **Testfälle:** **T7** (Vorwarnung 250 KiB ohne Schreiben; mit `--rotieren-bis` Archivierung, Bericht je Zieldatei; ohne Flag kein Archiv-Schreiben; ungültiger Stichtag Exit 2), **T7b** (Session-Log genau einmal rotiert – Aufrufzähler/Archivinhalt; `--keine-rotation` wirkt weiterhin nur dort; neue Session-Log-Datei enthält Standardkopf und keine alten Einträge), **T3** (A56-Tests `:176-204` unverändert grün), Split läuft auch ohne Flag, Fehlerfall Exitcode.
+- **Abhängigkeiten:** P2–P5; **erst nach A56-Abschluss** (Gate A).
+
+## P7 – App: aktive Teile + Archiv eingeklappt (AK-7; Klarstellung 5 Punkt 1)
+
+- **Ziel:** `overview.details` liefert zusätzlich `fortsetzung` (aktive Teile ohne die angefragte Datei, aufsteigend) und `archiv` (Archivteile, Schlüssel Monat + Teilnummer aufsteigend), jeweils über `okf_bundle.resolve_path` geprüft. `projekt.js`: `parseEntscheidungen(markdown, pfad = ENTSCHEIDUNGEN_PFAD)` abwärtskompatibel; die Entscheidungen-Ansicht lädt aktive Teile und zeigt deren Einträge wie heute (ausgeklappt), je Archivmonat eine eingeklappte Gruppe (`<details>/<summary>` ohne `open`, Monat + Anzahl), aufklappbar mit Links inkl. A38-Anker auf die tatsächliche Archivdatei. Projekt-Unterpunkt `log`: aktive Teile inline, Archivmonate eingeklappt. Unlesbares Archiv → Hinweis, aktive Liste bleibt. Kein neuer Endpunkt.
+- **Dateien:** `definitions/app/overview.py`, `definitions/app/static/js/projekt.js`, `definitions/app/tests/test_projekt.py`, `definitions/app/tests/test_overview.py`, ggf. `test_log_anker.py`.
+- **Testfälle:** **T6** (aktive Teile sichtbar; Archivmonate standardmäßig eingeklappt; Aufklappen zeigt Einträge; Link kodiert Archivpfad und Anker; Fortsetzungsdatei richtig einsortiert; ohne Archive wie heute); Server `fortsetzung`/`archiv` vorhanden/leer/Pfadschutz; Endpunkt-Pin bleibt grün.
+- **Abhängigkeiten:** P1; parallel zu P6 möglich.
+
+## P8 – QMD-Indexpflege und Archiv-Findbarkeit (AK-8; Klarstellung 3)
+
+- **Ziel:** Nach jedem Schreiben (Split oder Archivierung) löst `tagesstart.py` `qmd_wissen.py update` über den Nachbarn im Werkzeugverzeichnis aus (best effort, Timeout); Erfolg → Logzeile, QMD fehlt/Fehler → Hinweiszeile „Index nicht aktualisiert – Master muss nachholen" ohne Abbruch. Voraussetzung im Plan festgehalten: Collection `wissen` mit `pattern: "**/*.md"` deckt `archiv/` ab (Quelle `qmd_wissen.py:209-210`; `.qmd/index.yml` gitignored → vor dem Test per `qmd_wissen.py info`/`status` lesend prüfen).
+- **Dateien:** `tagesstart.py`, `test_tagesstart.py`, `test_qmd_wissen.py` (Integration, Skip ohne QMD).
+- **Testfälle:** **AK-8 als ein Testfall mit zwei Asserts:** nach Split/Archivierung + Index-Update ist ein archivierter Eintrag per `suche` gefunden **und** per `hole` im Inhalt des Archivabschnitts geholt; Update-Aufruf nur nach Schreiben (Monkeypatch), nicht im Trockenlauf; Hinweis bei fehlender CLI.
+- **Abhängigkeiten:** P6.
+
+## P9 – `hole --eintrag` (AK-13; Klarstellung 5 Punkt 2)
+
+- **Ziel:** `qmd_wissen.py hole <dokument> --eintrag <anker>` gibt ausschließlich den Abschnitt mit passendem A38-Anker aus (`--json` kompatibel); ohne `--eintrag` Verhalten wie heute.
+- **Dateien:** `definitions/tools/qmd_wissen.py`, `definitions/tools/tests/test_qmd_wissen.py`.
+- **Testfälle:** Fixture mit drei Einträgen → `--eintrag` des mittleren liefert nur diesen (Texte der anderen fehlen in der Ausgabe); unbekannter Anker → Fehlerhinweis, kein Volltext-Fallback.
+- **Abhängigkeiten:** P1 (Anker-Funktion); parallel zu P6/P8 möglich.
+
+## P10 – Entscheidungslog-Schema und Revision (AK-11, AK-14; Klarstellungen 4/5)
+
+- **Ziel:** `log_schema.py`: `pruefe_eintrag(abschnitt) → list[str]` prüft Überschrift `## YYYY-MM-DD: <Kernsatz>` und die Pflichtfelder `Aufgabe` (Link oder `keine Aufgabe (Projektleitung)`), `Kontext`, `Entscheidung`, `Begründung` (tolerant `Begruendung`), `Auswirkung`; erkennt Revisionen (`Ersetzt:`-Verweis) und die angehängte `Ersetzt durch:`-Statuszeile. Kein Tagesstart-Zwangscheck (Altbestand würde dauerhaft mahnen) – der Parser ist die maschinelle Prüfung für Tests/Review. Kopfkommentar der Vorlage (`definitions/wissen-vorlage/entscheidungen/log.md`) beschreibt Überschrift, fünf Pflichtfelder, Fallback und Revisions-Regel; die aktive `wissen/entscheidungen/log.md` folgt nur im AK-9-Rahmen.
+- **Dateien:** `definitions/tools/log_schema.py` (neu), `definitions/tools/tests/test_log_schema.py` (neu), `definitions/wissen-vorlage/entscheidungen/log.md`.
+- **Testfälle:** genau ein Eintrag je Entscheidung erkannt; fehlendes Pflichtfeld je Feld gemeldet; Fallback `keine Aufgabe (Projektleitung)` gültig; Revision: alter Eintrag hat genau eine `Ersetzt durch:`-Zeile, Kerntext davor byte-identisch, neuer Eintrag enthält Rückverweis; Zählprobe zählt `## YYYY-MM-DD:`-Überschriften (Eintrag mit mehreren Feldern zählt einmal).
+- **Abhängigkeiten:** P1; parallel zu P6–P9 möglich.
+
+## P11 – Regeln und Doku (AK-10; Klarstellungen 2/3/4/5)
+
+- **Ziel:** byte-identisch in `AGENTS.md` + `definitions/AGENTS.md`: Session-Start nur `wissen/index.md` + QMD (Volltext-Lesen/grep der Wissens-Logs untersagt; `rg` nur als Notfall, wenn `qmd status`/`doctor` fehlschlägt); Drei-Log-Rahmen; Session-Log-Archiv-Default; `--rotieren-bis` nur durch Master nach Wellenabschluss; 250 KiB Vorwarnung/300 KiB Hartgrenze; Split ≠ Archivieren; Fundstellen-Prinzip; Entscheidungslog-Schema (Felder, Revision); App-Archive eingeklappt; QMD-Update. Kopfkommentare der aktiven Logs und der Vorlage-Logs (`archiv/log-<YYYY-MM>(-N).md`, Schema); `README.md`/`definitions/README.md` (Tagesstart, QMD-Nutzung) und `wissen/features/session-kommunikation.md` nachziehen.
+- **Dateien:** `AGENTS.md`, `definitions/AGENTS.md`, `wissen/log.md`, `wissen/entscheidungen/log.md`, `definitions/wissen-vorlage/log.md`, `definitions/wissen-vorlage/entscheidungen/log.md`, `README.md`, `definitions/README.md`, `wissen/features/session-kommunikation.md`.
+- **Testfälle:** `cmp AGENTS.md definitions/AGENTS.md` byte-identisch; `definitions/verify.sh`; Doku-Stichproben (Session-Start-QMD, Notfallklausel, 250/300 KiB, Fundstelle, Schema).
+- **Abhängigkeiten:** P6–P10.
+
+## P12 – Erstlauf der Bestandsarchivierung (Dry-Run-Bericht → PL-Freigabe → Ausführung)
+
+- **Ziel:** AK-9: nach bestätigtem Wellenabschluss Trockenlauf-Bericht an die Projektleitung, dann mit `--rotieren-bis <Stichtag>` ausführen; QMD-Aktualisierung gegenprüfen; Archive in der App öffnen (eingeklappt). Session-Log läuft unverändert über A56.
+- **Dateien:** `wissen/log.md`, `wissen/entscheidungen/log.md`, entstehende Archivdateien.
+- **Testfälle:** manuell (Moli/App); Beleg Eintragszahl vorher/nachher und Dateigrößen im Bericht.
+- **Abhängigkeiten:** P11, Wellenabschluss, ausdrückliche PL-Freigabe. **Kein Teil der Umsetzung.**
+
+## P13 – Abschluss
+
+- **Ziel:** Spiegel `definitions/tools/` → `tools/` (Drift-Test T7), Root-Suite und `definitions/verify.sh` zentral, Commit/Push nach Freigaben; PM/documenter pflegen Status, Feature-Doku und Entscheidungslog.
+- **Dateien:** alle geänderten + `tools/log_rotation.py`, `tools/log_schema.py`, `tools/tagesstart.py`, `tools/qmd_wissen.py`.
+- **Testfälle:** vollständige Root-Suite, `definitions/verify.sh`, Drift.
+- **Abhängigkeiten:** P1–P12.
+
+## Datei-Überschneidungen (für die Vergabe)
+
+- P1–P5: `log_rotation.py` + `test_log_rotation.py` → strikt seriell.
+- P6/P8: `tagesstart.py` + `test_tagesstart.py` → seriell zueinander, nach A56.
+- P9: `qmd_wissen.py` + `test_qmd_wissen.py` → parallel zu P6/P8.
+- P10: `log_schema.py` + Test + Vorlage-Log → parallel zu P6–P9.
+- P7: App-Dateien → parallel zu P6/P8/P9.
+- P11: Doku (nach P6–P10); echte Logs berührt auch P12 → P12 nach P11.
+- P13: alles.
+
 # Ergebnisse
 
 - 2026-12-13 — Fragen-Session (PM): Vorschlag erarbeitet und als A58 angelegt. Status `offen`, nicht freigegeben (Freigabe ist Menschen-Recht). Nächster Schritt: `planner` feint die Planung aus, danach wartet die Aufgabe auf die Freigabe der Projektleitung; Umsetzung erst nach Abschluss von A56 (gleiche Dateien) und nach Freigabe.
 - 2026-12-13 — Fragen-Session: Aufgabe auf Weisung der Projektleitung an den Master übergeben (Postfach-Nachricht `20261213T113713412182Z-ses_d91050a25ffePiDJaKGNyS56q8`, Art `auftrag`, zugestellt in die Master-Inbox). Der Master übernimmt die weitere Steuerung: nach A56-Abschluss `planner` beauftragen, dann Freigabe bei der Projektleitung einholen.
+- 2026-12-13 – planner: Feinplanung P1–P13 ergänzt (Split ≠ Archivieren, 250 KiB Vorwarnung/300 KiB Hartgrenze, `--rotieren-bis` nur durch den Master, QMD-only-Regel, Entscheidungslog-Schema, `hole --eintrag`, Ersetzt-Statuszeile, Session-Log-Standardkopf). Umsetzung wartet auf A56-Abschluss und `freigabe: true`; Bestandsarchivierung nur nach PL-Freigabe (AK-9).
+- 2026-12-13 – Worker-Session „A56 – Tagesstart“ (`ses_d9108b143ffeZRKBWkGPRf3DtE`): Gate B bestätigt (`freigabe: true` in dieser Datei, Entscheidungslog-Eintrag vom 2026-12-13, Defaults Session-Log-Archiv + Entscheidungslog-Schema mitbestätigt). Diese Session ist für A58 zuständig, beauftragt aber KEINE Umsetzung und keinen Code, solange Gate A offen ist (Fixture-Fix durch A54 + neuer Zentral-Lauf + Push, PL-Entscheid 1a). Wartet auf Master-Anweisung nach Gate A; kein Push durch diese Session.
+- 2026-12-13 – Master (Chat-Freigabe der Projektleitung über die Fragen-Session, Postfach `20261213T125306221523Z` + Bestätigung `20261213T125335034601Z`, beide quittiert): **Gate B erteilt** — `freigabe: true` gesetzt. Defaults ausdrücklich bestätigt: Session-Log-Vortagsarchivierung bleibt (kein Löschen ohne Archiv), Entscheidungslog-Schema mit Pflichtfeldern Aufgabe/Kontext/Entscheidung/Begründung/Auswirkung. Umsetzung erst nach Gate A (gepushter A56-Stand nach Fixture-Fix via A54 + neuem Zentral-Lauf; PL-Entscheid 1a von 12:52). Zuständige Session: A56 (`ses_d9108b143ffeZRKBWkGPRf3DtE`, seriell über `tagesstart.py`).
