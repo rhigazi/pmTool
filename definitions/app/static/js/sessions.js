@@ -14,6 +14,7 @@ const SPALTEN = [
   "Verzeichnis",
   "Heartbeat",
   "Status",
+  "Arbeitsstand",
   "Sperren",
   "Aktion",
 ];
@@ -22,6 +23,7 @@ const LEER = "Keine Sessions registriert.";
 const LADE_FEHLER = "Sessions konnten nicht geladen werden.";
 const FORMAT_FEHLER = "Sessions haben ein unerwartetes Format.";
 const MARKE_LOESCHEN = "zu löschen markiert";
+const MARKE_AUFFAELLIG = "auffällig";
 const AKTION_MARKIEREN = "Löschen markieren";
 const AKTION_ENTFERNEN = "Markierung entfernen";
 const STATUS_AKTIV = "aktiv";
@@ -137,9 +139,40 @@ function erstelleStatusZelle(eintrag) {
   marke.textContent = status;
   zelle.append(marke);
 
+  // A54/P8: Auffällige Worker (Wache) sind sichtbar markiert.
+  if (eintrag?.auffaellig === true) {
+    const auffaellig = document.createElement("span");
+    auffaellig.classList.add("status", "status--klarung");
+    auffaellig.textContent = MARKE_AUFFAELLIG;
+    const grund = text(eintrag?.auffaellig_grund);
+    if (grund) auffaellig.title = grund;
+    zelle.append(document.createTextNode(" "), auffaellig);
+  }
+
   const hinweis = text(eintrag?.hinweis);
   if (hinweis) zelle.append(document.createTextNode(` (${hinweis})`));
   return zelle;
+}
+
+/**
+ * A54/P8: Arbeitsstand einer Session – Arbeitsstatus, Aufgabe, Tätigkeit,
+ * Subagenten und ungelesene Nachrichten kompakt in einer Zelle.
+ */
+function erstelleArbeitsstandZelle(eintrag) {
+  const teile = [];
+  const arbeitsstatus = text(eintrag?.arbeitsstatus);
+  if (arbeitsstatus) teile.push(arbeitsstatus);
+  const aufgabe = text(eintrag?.aufgabe);
+  if (aufgabe) teile.push(aufgabe);
+  const taetigkeit = text(eintrag?.taetigkeit);
+  if (taetigkeit) teile.push(taetigkeit);
+  const unterAgenten = eintrag?.unter_agenten_anzahl;
+  if (Number.isInteger(unterAgenten) && unterAgenten > 0) {
+    teile.push(`${unterAgenten} Subagent${unterAgenten === 1 ? "" : "en"}`);
+  }
+  const ungelesen = eintrag?.ungelesene_nachrichten;
+  if (Number.isInteger(ungelesen) && ungelesen > 0) teile.push(`${ungelesen} ungelesen`);
+  return erstelleZelle(teile.join(" · ") || KEINE_ANGABE);
 }
 
 function sperrenText(eintrag) {
@@ -191,6 +224,7 @@ export function erstelleTabelle(eintraege) {
       erstelleZelle(text(eintrag?.verzeichnis) || KEINE_ANGABE),
       erstelleHeartbeatZelle(eintrag),
       erstelleStatusZelle(eintrag),
+      erstelleArbeitsstandZelle(eintrag),
       erstelleZelle(sperrenText(eintrag)),
       erstelleAktionZelle(eintrag),
     );

@@ -19,7 +19,16 @@ INDEX_HTML = STATIC_DIR / "index.html"
 APP_JS = STATIC_DIR / "js" / "app.js"
 SESSIONS_JS = STATIC_DIR / "js" / "sessions.js"
 
-SPALTEN = ["Session", "Rolle", "Verzeichnis", "Heartbeat", "Status", "Sperren", "Aktion"]
+SPALTEN = [
+    "Session",
+    "Rolle",
+    "Verzeichnis",
+    "Heartbeat",
+    "Status",
+    "Arbeitsstand",
+    "Sperren",
+    "Aktion",
+]
 MARKE_LOESCHEN = "zu löschen markiert"
 AKTION_MARKIEREN = "Löschen markieren"
 AKTION_ENTFERNEN = "Markierung entfernen"
@@ -57,6 +66,17 @@ MARKIERT = _session("ses_markiert", markiert_loeschen=True)
 BENANNT = _session("ses_nam", name="A55 – Session-Namen", status="aktiv")
 ALT = _session("ses_alt")
 MARKIERT_BENANNT = _session("ses_mark", name="A – Markiert", markiert_loeschen=True)
+AUFFAELLIG = _session(
+    "ses_auff",
+    status="aktiv",
+    auffaellig=True,
+    auffaellig_grund="Heartbeat älter als die Statusfrist",
+    arbeitsstatus="blockiert",
+    aufgabe="a54-master-worker-protokoll",
+    taetigkeit="Warte auf Merge",
+    unter_agenten_anzahl=2,
+    ungelesene_nachrichten=3,
+)
 KAPUTT = _session(
     "ses_kaputt",
     status="unbekannt",
@@ -239,14 +259,34 @@ return {
     # Sperren als Liste, Heartbeat-Alter sichtbar, Status in der Status-Zelle.
     assert zeilen[0]["zellen"][3] == "5 s"
     assert zeilen[0]["zellen"][4] == "aktiv"
-    assert zeilen[0]["zellen"][5] == "a49, a47"
-    assert zeilen[1]["zellen"][5] == "—"
+    assert zeilen[0]["zellen"][6] == "a49, a47"
+    assert zeilen[1]["zellen"][6] == "—"
     # XSS: Payloads bleiben Text, es entstehen keine img/script-Knoten.
     assert SCRIPT_PAYLOAD in zeilen[1]["zellen"][1]
     assert HTML_PAYLOAD in zeilen[1]["zellen"][2]
     assert "img" not in ergebnis["marken"]
     assert "script" not in ergebnis["marken"]
     assert ergebnis["ausfuehrungen"] == []
+
+
+@ohne_node
+def test_a54_p8_arbeitsstand_und_auffaelligkeit_sichtbar():
+    """A54/P8: Arbeitsstand-Spalte und Auffällig-Marke im Sessions-Reiter."""
+    ergebnis = ui_lauf(
+        r"""
+sessions.montiereSessions();
+await sessions.ladeSessionsAnsicht();
+return datenzeilen().map(({ zellen }) => zellen);
+""",
+        [AUFFAELLIG],
+    )
+
+    zeile = ergebnis[0]
+    assert "auffällig" in zeile[4]
+    assert zeile[5] == (
+        "blockiert · a54-master-worker-protokoll · Warte auf Merge"
+        " · 2 Subagenten · 3 ungelesen"
+    )
 
 
 @ohne_node

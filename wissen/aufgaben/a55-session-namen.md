@@ -2,14 +2,15 @@
 type: Task
 title: "A55: Session-Namen in Registry und Sessions-Tabelle"
 description: Die Sessions-Tabelle zeigt nur die technische Session-ID; ohne Namen ist keine Zuordnung möglich. Registry um ein optionales Namensfeld erweitern, Name in API/UI zuerst anzeigen (ID als Zusatz), Fallback auf die ID.
-task_status: offen
-phase: 2 Planung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: mittel
 assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
 aktuell: ""
+freigabe: true
 ---
 
 # Ziel

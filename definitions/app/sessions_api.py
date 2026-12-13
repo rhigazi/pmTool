@@ -54,6 +54,9 @@ STATUS_VERWAIST = "verwaist"
 STATUS_BEENDET = "beendet"
 STATUS_UNBEKANNT = "unbekannt"
 
+# A54/P8: gleiche Statusfrist wie die Wache (10 Minuten).
+STATUS_FRIST_SEKUNDEN = 600
+
 KEINE_ANGABE = "unbekannt"
 MELDUNG_NUR_MENSCH = "Lösch-Markierung ist ein Menschen-Recht."
 MELDUNG_REGISTRY = "Session-Registry ist nur über den Menschen-Kanal änderbar."
@@ -192,6 +195,7 @@ def _eintrag(pfad: Path, probe, jetzt: datetime) -> dict:
     # Feld im Eintrag macht die Session weder anders ansprechbar noch unsichtbar.
     session_id = pfad.stem.removeprefix("s")
     lebendig = _lebendig(eintrag, probe, jetzt)
+    auffaellig, auffaellig_grund = _auffaelligkeit(eintrag, session_id, jetzt)
     return {
         "id": session_id,
         "rolle": str(eintrag.get("rolle") or ""),
@@ -204,6 +208,17 @@ def _eintrag(pfad: Path, probe, jetzt: datetime) -> dict:
         "unter_agenten": _unter_agenten(eintrag),
         "gehaltene_sperren": _gehaltene_sperren(session_id, eintrag),
         "markiert_loeschen": _markiert(eintrag),
+        # A54/P2/P8: Arbeitsstand; Auffälligkeit setzt die Liste (Wache).
+        "aufgabe": str(eintrag.get("aufgabe") or ""),
+        "taetigkeit": str(eintrag.get("taetigkeit") or ""),
+        "arbeitsstatus": str(
+            eintrag.get("arbeitsstatus") or session.STANDARD_ARBEITSSTATUS
+        ),
+        "letzte_antwort": str(eintrag.get("letzte_antwort") or ""),
+        "unter_agenten_anzahl": len(_unter_agenten(eintrag)),
+        "ungelesene_nachrichten": _ungelesene_nachrichten(session_id),
+        "auffaellig": auffaellig,
+        "auffaellig_grund": auffaellig_grund,
     }
 
 
@@ -220,8 +235,58 @@ def _kaputter_eintrag(pfad: Path, fehler: str) -> dict:
         "unter_agenten": [],
         "gehaltene_sperren": [],
         "markiert_loeschen": False,
+        "aufgabe": "",
+        "taetigkeit": "",
+        "arbeitsstatus": "",
+        "letzte_antwort": "",
+        "unter_agenten_anzahl": 0,
+        "ungelesene_nachrichten": 0,
+        "auffaellig": False,
+        "auffaellig_grund": "",
         "hinweis": f"Registry-Datei ist fehlerhaft ({fehler}).",
     }
+
+
+def _ungelesene_nachrichten(session_id: str) -> int:
+    """Anzahl ungelesener Nachrichten im Postfach der Session (App-Bundle)."""
+    inbox = _sessions_verzeichnis() / session_id / session.POSTFACH_INBOX
+    if not inbox.is_dir():
+        return 0
+    return sum(
+        1
+        for pfad in inbox.glob(f"*{session.NACHRICHT_ENDUNG}")
+        if pfad.is_file()
+    )
+
+
+def _auffaelligkeit(
+    eintrag: dict, session_id: str, jetzt: datetime
+) -> tuple[bool, str]:
+    """Auffällig, wenn Heartbeat oder ungelesene Nachricht älter als die Frist ist.
+
+    Bewusst lokal (Registry + Postfach dieser Session), damit die App keine
+    globale Wache braucht und Tests isoliert bleiben (A54/P8).
+    """
+    heartbeat = session._parse_zeit(eintrag.get("heartbeat"))
+    if heartbeat is not None:
+        alter = jetzt - heartbeat
+        if alter.total_seconds() > STATUS_FRIST_SEKUNDEN:
+            return True, f"Heartbeat älter als {session._formatiere_dauer(alter)}"
+
+    inbox = _sessions_verzeichnis() / session_id / session.POSTFACH_INBOX
+    if inbox.is_dir():
+        for pfad in sorted(inbox.glob(f"*{session.NACHRICHT_ENDUNG}")):
+            daten = session._lese_nachricht(pfad)
+            zeit = session._parse_zeit((daten or {}).get("zeit"))
+            if zeit is None:
+                continue
+            alter = jetzt - zeit
+            if alter.total_seconds() > STATUS_FRIST_SEKUNDEN:
+                return (
+                    True,
+                    f"ungelesene Nachricht älter als {session._formatiere_dauer(alter)}",
+                )
+    return False, ""
 
 
 def liste(probe=None, jetzt: datetime | None = None) -> list[dict]:

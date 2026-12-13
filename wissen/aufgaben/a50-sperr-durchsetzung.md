@@ -4,7 +4,7 @@ title: "A50: Sperr-Durchsetzung und Session-Regeln"
 description: Sperren in der Schreib-API durchsetzen (nur für Session-Aufrufer) und die verbindlichen Regeln für Claim, Postfach, Abgleich und Release in AGENTS.md verankern.
 task_status: in Umsetzung
 phase: 4 Umsetzung
-aktuell: "PM: A50 feingeplant (8 Pakete F1-F8), Umsetzung startet"
+aktuell: "coder: Umsetzung F4/F5/F7/F8 (Worktree a50-regeln)"
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md

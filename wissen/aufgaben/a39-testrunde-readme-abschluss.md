@@ -8,7 +8,7 @@ phase: 6 Test
 priority: hoch
 assigned_to: coder
 owner: mensch
-aktuell: "PM: gemeinsame Testrunde mit der Projektleitung gestartet"
+aktuell: "PM: Baseline gruen (App 1773, Tools 241, Session 133) - gemeinsame Runde S1-S16 ausstehend"
 freigabe: true
 ---
 

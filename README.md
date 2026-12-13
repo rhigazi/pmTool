@@ -275,7 +275,52 @@ Der Projektmanager kann Statusmeldungen und Rückfragen per Telegram senden:
 python3 tools/telegram_send.py --config config.json "Nachricht"
 ```
 
-`config.json` (Schlüssel `bot_token`, `chat_id`) ist **gitignored** und wird nicht mitgeklont. Secrets nie committen — in Colab werden sie über die Secrets-Zelle aus [docs/colab-start.md](docs/colab-start.md) erzeugt.
+Für Meldungen mit Handlungsbedarf gibt es das knappe Meldeformat mit direktem Datei-Link (die App-URL kommt aus `config.json`):
+
+```bash
+python3 tools/telegram_send.py --session A54 --problem "…" --stand "…" \
+  --aktion "…" --datei aufgaben/a54-master-worker-protokoll.md
+# [pmTool][A54] Problem: … | Stand: … | Was du tun sollst: … | Datei: <app_url>/#/detail/…
+```
+
+Zum Abschluss einer Session:
+
+```bash
+python3 tools/telegram_send.py --fertig --session A56 --ergebnis "P1–P8 umgesetzt" \
+  --datei aufgaben/a56-tagesstart.md
+# [pmTool][A56] Fertig: P1–P8 umgesetzt | Fenster schliessen | Datei: <app_url>/#/detail/…
+```
+
+Ohne Problem und Aktion (bzw. ohne `--fertig`) wird nichts gesendet. `config.json` (Schlüssel `bot_token`, `chat_id`, `app_url`) ist **gitignored** und wird nicht mitgeklont. Secrets nie committen — in Colab werden sie über die Secrets-Zelle aus [docs/colab-start.md](docs/colab-start.md) erzeugt.
+
+## Fragen-Kanal
+
+Offene Fragen gehören in die Aufgabe statt in Wartezeit: Abschnitt `# Fragen an die Projektleitung` mit `Q1`, `Q2`, … (Kontext, Entscheidung, was bis zur Antwort weitergeht, Default-Annahme). Der Worker meldet sie dem Master:
+
+```bash
+python3 tools/session.py frage melden --aufgabe a57-fragen-kanal
+```
+
+Die Meldung (`art: frage`) trägt Aufgabe, Fragennummern, Anzahl und Detail-Link; `session.py status` zeigt „wartet auf Antwort". Antworten der Projektleitung stehen direkt unter der Frage (`> **Antwort (Mensch, …):**`) oder als Mensch-Nachtrag mit `Q<N>`-Bezug; nach der Umsetzung quittiert der Worker mit `> **Verarbeitet (Worker, …):**`. Die Wache (`session.py wache`) meldet unmeldete Fragen und unverarbeitete Antworten.
+
+## Tagesstart
+
+`python3 tools/tagesstart.py` wertet beim Tagesstart Logs und Session-Registry aus, rotiert das Session-Log, bereinigt die Session-Liste, gibt Startprompts aus und zeigt die Übersicht. Die App-URL wird zentral gesetzt:
+
+```bash
+python3 tools/tagesstart.py --url https://…
+```
+
+## Master-Worker-Protokoll
+
+Der Master steuert Worker-Sessions über das Datei-Postfach (dauerhaft, auditierbar) plus Push. Nachrichten tragen `id`, `art` (`auftrag`, `statusabfrage`, `antwort`, `status`, `frage`), `bezug`, optional `faellig` und `prioritaet`; alte Nachrichten ohne diese Felder bleiben lesbar. Die Wache erkennt hängende Worker und eskaliert bis zur Unterbrechung:
+
+```bash
+python3 tools/session.py push <session-id> --text "Bitte Status melden"   # Hintergrund; --warten wartet
+python3 tools/session.py wache                     # Exit 6 bei Auffälligkeit (10-Minuten-Frist, Sperr-TTL)
+python3 tools/session.py eskaliere <session-id> --stufe 1   # 1 Push, 2 Unterbrechung, 3 Telegram
+python3 tools/session.py automation einrichten     # Kanalprüfung alle 10 min (idempotent)
+```
 
 ## Weiterführendes
 

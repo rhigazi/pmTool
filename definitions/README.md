@@ -11,7 +11,7 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 | `opencode.jsonc` | Projekt-Konfiguration: Hauptagenten-Modell `opencode/subq-savant-1.4-free` |
 | `wissen-vorlage/` | Gerüst der OKF-Wissensdatenbank (Index, Log, Features, Aufgaben, Phasen, …) |
 | `skills/` | Skill-Snapshots: `okf-knowledge-base`, `duckdb-docs`, `qmd-wissenssuche`, `graphify` — werden projektlokal nach `.opencode/skills/` und mit `--global` nach `~/.agents/skills/` verteilt |
-| `tools/` | Werkzeuge der Vorlage: `telegram_send.py`, `neues_projekt.py`, `qmd_wissen.py` (QMD-Suche), `qmd_setup.sh` (QMD-Installation/Index), `graphify_setup.sh` (Code-Graph) + Tests — wird nach `<projekt>/tools/` verteilt (Quelle; `<projekt>/tools/` ist nur die Kopie) |
+| `tools/` | Werkzeuge der Vorlage: `session.py` (Session-Registry), `tagesstart.py` (Tagesstart), `telegram_send.py`, `neues_projekt.py`, `qmd_wissen.py` (QMD-Suche), `qmd_setup.sh` (QMD-Installation/Index), `graphify_setup.sh` (Code-Graph) + Tests — wird nach `<projekt>/tools/` verteilt (Quelle; `<projekt>/tools/` ist nur die Kopie) |
 | `app/` | SPA-App: Flask-Server (`server.py`), Desktop-Start (`desktop.py`, optional mit pywebview), Fachmodule, `static/` und Tests — wird nach `<projekt>/app/` verteilt |
 | `setup.sh` | Installiert alles in ein Projekt / einen Container (inkl. `tools/`, `app/`, `definitions/verify.sh`, `definitions/wissen-vorlage/` und pytest) |
 | `verify.sh` | Setup-Test: prüft Vollständigkeit und Funktion (nach Container-Neustart ausführen) |
@@ -79,6 +79,52 @@ Wurde z. B. `wissen/projekt/phasen.md` im Projekt weiterentwickelt, die Vorlage 
 
 ```sh
 cp /app/wissen/projekt/phasen.md /app/definitions/wissen-vorlage/projekt/phasen.md
+```
+
+## Session-Registry (parallele Sessions)
+
+`tools/session.py` verwaltet die gemeinsame Registry paralleler Arbeitssessions unter `wissen/sessions/` (JSON, kein OKF-Scan; Historie in `wissen/sessions/log.md`). Jede Session hat einen Eintrag `s<id>.json`; das optionale Feld `name` ist ihr Anzeigename. Ohne Namen (Altdaten) zeigen `status` und die App weiterhin nur die technische ID.
+
+```sh
+python3 tools/session.py start --rolle coder --name "A55 – Session-Namen"
+python3 tools/session.py name <session-id> "Neuer Name"   # Name einer registrierten Session setzen
+python3 tools/session.py status                           # Name (ID), Rolle, Verzeichnis, Heartbeat
+```
+
+## Master-Worker-Protokoll (Wache, Push, Eskalation)
+
+Der Master steuert Worker-Sessions über das Datei-Postfach (dauerhaft, auditierbar) plus Push. Nachrichten tragen `id`, `art` (`auftrag`, `statusabfrage`, `antwort`, `status`, `frage`), `bezug`, optional `faellig` und `prioritaet`; alte Nachrichten ohne diese Felder bleiben lesbar.
+
+```sh
+python3 tools/session.py push <session-id> --text "Bitte Status melden"  # opencode run --session <ID> "<Text>" (Hintergrund; --warten wartet)
+python3 tools/session.py arbeitsstatus --status arbeitet|wartet|blockiert|fertig --taetigkeit "…"
+python3 tools/session.py wache                       # Auffälligkeiten (Exit 6): Heartbeat/Nachricht/Statusabfrage älter als 10 min, Sperre über TTL
+python3 tools/session.py wache --frist 300           # Frist überschreiben
+python3 tools/session.py eskaliere <session-id> --stufe 1   # 1 = Push, 2 = Unterbrechung (session.interrupt), 3 = Telegram
+python3 tools/session.py automation einrichten       # Kanalprüfung alle 10 Minuten (idempotent); ende pausiert sie
+```
+
+Bei beschäftigter Session wird die Nachricht eingereiht (`delivery: queue`) statt den laufenden Turn abzubrechen. Eskalationsstufen werden im Session-Log protokolliert; Stufe 3 ohne Telegram-Konfiguration bleibt ein Hinweis in der Ausgabe.
+
+## Fragen-Kanal
+
+Offene Fragen gehören in die Aufgabe, nicht in Wartezeit: Abschnitt `# Fragen an die Projektleitung` mit `Q1`, `Q2`, … (Kontext, Entscheidung, was bis zur Antwort weitergeht, Default-Annahme). Der Worker meldet sie dem Master:
+
+```sh
+python3 tools/session.py frage melden --aufgabe a57-fragen-kanal
+```
+
+Die Meldung (`art: frage`) trägt Aufgabe, Fragennummern, Anzahl und Detail-Link; `session.py status` zeigt „wartet auf Antwort". Antworten der Projektleitung stehen direkt unter der Frage (`> **Antwort (Mensch, …):**`) oder als Mensch-Nachtrag mit `Q<N>`-Bezug; nach der Umsetzung quittiert der Worker mit `> **Verarbeitet (Worker, …):**`. Die Wache (`session.py wache`) meldet unmeldete Fragen und unverarbeitete Antworten.
+
+## Tagesstart
+
+`tools/tagesstart.py` fährt den Tag hoch: Es rotiert das Session-Log nach `wissen/sessions/logs/<datum>.md`, entfernt tote und beendete Sessions (Boot-ID beachten), markiert lebende untätige als `wartet` (ohne sie zu killen), zeigt eine Übersicht (letzte Aktivität, laufende Arbeiten, Aufgaben, offene Freigaben, Postfach, Git) und gibt je benötigter Session einen kopierbaren Startprompt aus.
+
+```sh
+python3 tools/tagesstart.py                 # Startprozedur
+python3 tools/tagesstart.py --url https://… # App-URL zentral setzen
+python3 tools/tagesstart.py --uebersicht    # nur Übersicht
+python3 tools/tagesstart.py --prompts       # nur Startprompts
 ```
 
 ## Wissenssuche (QMD)

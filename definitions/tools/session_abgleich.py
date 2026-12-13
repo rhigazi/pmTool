@@ -107,6 +107,11 @@ def _umgebungsprobe(pid: int) -> Probe:
     )
 
 
+def umgebungsprobe(pid: int) -> Probe:
+    """Öffentliche Umgebungsprobe für aufrufende Werkzeuge (z. B. Tagesstart)."""
+    return _umgebungsprobe(pid)
+
+
 # --- Aufräumen toter Sessions (A46-P2) -------------------------------------
 
 

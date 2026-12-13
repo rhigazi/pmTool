@@ -51,3 +51,4 @@ Testdateien: `definitions/tools/tests/test_datei_locks.py` (neu).
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A51 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
 - 2026-12-13 (PM): Stand bestätigt: geplant und freigegeben (Welle 3), noch nicht in Arbeit. Die Umsetzung wartet auf den A50-Merge (A51-P4 hängt an A50-P1; A50 und A51 ändern dieselben heißen Dateien). Planabgleich und Dokumentation werden vorab erledigt.
+- 2026-12-13 07:36 (PM): Session `ses_d92604f06ffeBlVhFnaOSO5uE3` seit 3 h untätig (Heartbeat 04:29), wartet auf A50-Merge. Auf Wunsch der Projektleitung in der Registry beendet; Fenster kann geschlossen werden. Wiederaufnahme nach dem Merge per neuem Startprompt.

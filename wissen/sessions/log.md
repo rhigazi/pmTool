@@ -13,3 +13,48 @@ Format: `- <ISO-Zeitstempel> <Ereignis>`
 - 2026-12-12T19:24:21.726947+00:00 Start: sses_d957d2e7bffeRh7PY7z9uzRYWJ (PM)
 - 2026-12-12T19:25:01.106419+00:00 Sperre freigegeben: a46-session-abgleich (Halter sses_d957d2e7bffeRh7PY7z9uzRYWJ, Dauer 5 h 33 min, Ergebnis abgeschlossen, Unter-Agenten: keine)
 - 2026-12-12T19:25:01.207938+00:00 Sperre erworben: a50-sperr-durchsetzung (Halter sses_d957d2e7bffeRh7PY7z9uzRYWJ)
+- 2026-12-13T04:22:25.193867+00:00 Start: sses_d925d8779ffeBzIIOgGMOPiiki (PM)
+- 2026-12-13T04:23:04.703559+00:00 Sperre erworben: a51-datei-locks (Halter sses_d925d8779ffeBzIIOgGMOPiiki)
+- 2026-12-13T04:23:21.770879+00:00 Sperre freigegeben: a51-datei-locks (Halter sses_d925d8779ffeBzIIOgGMOPiiki, Dauer 17 s, Ergebnis Testfreigabe durch Master, Unter-Agenten: keine)
+- 2026-12-13T04:24:27.193230+00:00 Sperre erworben: a51-datei-locks (Halter sses_d925d8779ffeBzIIOgGMOPiiki)
+- 2026-12-13T04:24:27.983359+00:00 Sperre freigegeben: a51-datei-locks (Halter sses_d925d8779ffeBzIIOgGMOPiiki, Dauer 0 s, Ergebnis Selbsttest beendet, Unter-Agenten: keine)
+- 2026-12-13T04:24:31.972859+00:00 Start: sses_master-test (tester)
+- 2026-12-13T04:24:32.706827+00:00 Unter-Agent: ses_master-test-kind (reviewer) unter ses_master-test
+- 2026-12-13T04:24:34.346710+00:00 Ende: sses_master-test (tester)
+- 2026-12-13T04:26:05.970822+00:00 Start: sses_d926e7bb6ffea6T9rBrEICFc7u (coder)
+- 2026-12-13T04:26:22.769882+00:00 Sperre freigegeben: a99-dead-test2 (Halter sses_master-dead2)
+- 2026-12-13T04:29:10.454621+00:00 Start: sses_d928d21eeffecXR59HdZ23Fp4n (tester)
+- 2026-12-13T04:29:11.784423+00:00 Start: sses_d92804d4bffeQTqJHfaP4uWc77 (coder)
+- 2026-12-13T04:29:13.126235+00:00 Start: sses_d92604f06ffeBlVhFnaOSO5uE3 (PM)
+- 2026-12-13T04:29:14.584722+00:00 Start: sses_d9268761dffebjIyrjqph5FjGN (PM)
+- 2026-12-13T04:45:33.578046+00:00 Ende: sses_d92804d4bffeQTqJHfaP4uWc77 (coder)
+- 2026-12-13T04:45:34.855680+00:00 Ende: sses_d928d21eeffecXR59HdZ23Fp4n (tester)
+- 2026-12-13T04:53:20.421143+00:00 Sperre erworben: a54-master-worker-protokoll (Halter sses_d925d8779ffeBzIIOgGMOPiiki)
+- 2026-12-13T04:53:51.484787+00:00 Unter-Agent: ses_d92400774ffeu8j1ri1loq9NTw (planner) unter ses_d925d8779ffeBzIIOgGMOPiiki
+- 2026-12-13T04:58:01.058269+00:00 Sperre freigegeben: a54-master-worker-protokoll (Halter sses_d925d8779ffeBzIIOgGMOPiiki, Dauer 4 min 40 s, Ergebnis Planung an neue Session übergeben, Unter-Agenten: keine)
+- 2026-12-13T05:04:25.880178+00:00 Start: sses_d92370a84ffeTQn51g02MOuwk7 (PM)
+- 2026-12-13T05:04:33.316163+00:00 Sperre erworben: a54-master-worker-protokoll (Halter sses_d92370a84ffeTQn51g02MOuwk7)
+- 2026-12-13T05:08:04.611494+00:00 Start: sses_d92331172ffeFcgEayWGwusruJ (coder)
+- 2026-12-13T05:08:19.166360+00:00 Sperre erworben: a55-session-namen (Halter sses_d92331172ffeFcgEayWGwusruJ)
+- 2026-12-13T05:20:21.006118+00:00 Name: sses_d92331172ffeFcgEayWGwusruJ → A55 – Session-Namen
+- 2026-12-13T05:20:21.251681+00:00 Name: sses_d925d8779ffeBzIIOgGMOPiiki → Master
+- 2026-12-13T05:20:21.550671+00:00 Name: sses_d92370a84ffeTQn51g02MOuwk7 → A54 – Master-Worker-Protokoll
+- 2026-12-13T05:20:22.191748+00:00 Name: sses_d926e7bb6ffea6T9rBrEICFc7u → A50 – Sperr-Durchsetzung
+- 2026-12-13T05:34:52.462371+00:00 Start: sses_d921a7f32ffeT8TqkoWY7VWNs5 (coder)
+- 2026-12-13T05:34:54.721966+00:00 Sperre erworben: a56-tagesstart (Halter sses_d921a7f32ffeT8TqkoWY7VWNs5)
+- 2026-12-13T05:43:57.064582+00:00 Start: sses_d9212280dffej0lI8XoA475zok (coder)
+- 2026-12-13T05:43:59.295884+00:00 Sperre erworben: a57-fragen-kanal (Halter sses_d9212280dffej0lI8XoA475zok)
+- 2026-12-13T06:03:52.927433+00:00 Sperre erworben: a50-sperr-durchsetzung (Halter sses_d926e7bb6ffea6T9rBrEICFc7u)
+- 2026-12-13T06:38:04.944549+00:00 Unter-Agent: ses_d91e0a432ffeeOBmkNyY1SCqP0 (reviewer) unter ses_d92370a84ffeTQn51g02MOuwk7
+- 2026-12-13T06:42:29.782151+00:00 Sperre freigegeben: a55-session-namen (Halter sses_d92331172ffeFcgEayWGwusruJ, Dauer 1 h 34 min, Ergebnis P1-P5 umgesetzt (Registry-Feld name, start --name, Befehl name, Status-Anzeige, API-Feld, Sessions-Tabelle Name+ID). A55-Suiten gruen (44/40/21), definitions/verify.sh im sauberen A55-Worktree gruen (Commit b312703)., Unter-Agenten: keine)
+- 2026-12-13T06:43:42.083826+00:00 Ende: sses_d92331172ffeFcgEayWGwusruJ (coder)
+- 2026-12-13T06:47:14.213818Z Aufräumen: sses_d92331172ffeFcgEayWGwusruJ entfernt (Fenster geschlossen)
+- 2026-12-13T06:47:28.440086+00:00 Name: sses_d92604f06ffeBlVhFnaOSO5uE3 → A51 – Datei-Locks
+- 2026-12-13T06:47:28.696503+00:00 Name: sses_d9268761dffebjIyrjqph5FjGN → A53 – Aufgaben wieder öffnen
+- 2026-12-13T07:13:04.093766+00:00 Start: sses_d91c0b9e7ffe4Npznhs1Vi7nbJ (PM)
+- 2026-12-13T07:13:09.716786+00:00 Ende: sses_d925d8779ffeBzIIOgGMOPiiki (PM)
+- 2026-12-13T07:15:00.893156+00:00 Postfach archiviert: ses_d925d8779ffeBzIIOgGMOPiiki -> ses_d925d8779ffeBzIIOgGMOPiiki-20261213T071500893156Z
+- 2026-12-13T07:19:12.909384+00:00 Push an sses_d921a7f32ffeT8TqkoWY7VWNs5: gestartet (PID 899036)
+- 2026-12-13T07:19:13.039439+00:00 Push an sses_d9212280dffej0lI8XoA475zok: gestartet (PID 899043)
+- 2026-12-13T07:31:30.799244+00:00 Ende: sses_d92604f06ffeBlVhFnaOSO5uE3 (PM)
+- 2026-12-13T07:31:30.946111+00:00 Ende: sses_d9268761dffebjIyrjqph5FjGN (PM)
