@@ -8,8 +8,8 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: A53-P1 (meta.setzen Offen)"
-freigabe: true
+aktuell: "PM: pausiert (keine Freigabe) - P1 gesichert (6307c7a)"
+freigabe: false
 ---
 
 # Ziel
