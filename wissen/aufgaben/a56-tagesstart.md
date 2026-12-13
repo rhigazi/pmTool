@@ -9,7 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: Umsetzung Feinplan P1–P8"
+aktuell: "PM: lokaler Commit nur A56-exklusiv, Push wartet auf zentralen Lauf und Master-Freigabe"
 freigabe: true
 ---
 
@@ -134,3 +134,5 @@ Leitplanken: Quelle der Wahrheit ist `definitions/tools/`; `tools/` wird am Ende
 - Die 33 Root-Suite-Fehler stammen aus A54-in-Arbeit-Tests bzw. bekannten Graphify/Skill-Umgebungsfehlern – nicht aus A56-Dateien.
 
 - 2026-12-13 08:12 (PM): Session `ses_d921a7f32ffeT8TqkoWY7VWNs5` geschlossen (pausiert/idle) – Neustart nach dem A50-Merge gemeinsam mit der Projektleitung.
+- 2026-12-13 (Worker `ses_d9108b143ffeZRKBWkGPRf3DtE`, „A56 – Tagesstart“): registriert, Postfach leer, `a56-tagesstart` geclaimt. Tagesstart-Crash reproduziert (`NameError: sys is not defined`, `tools/tagesstart.py:636`); TDD-Fix per coder-Subagent läuft. Statusmeldung an Master (`ses_d91c0b9e7ffe4Npznhs1Vi7nbJ`) per `session.py nachricht` aktuell nicht möglich: Master nicht in Registry registriert („ist nicht registriert“) — Status daher hier dokumentiert, keine Blockade für die Umsetzung.
+- 2026-12-13 (Worker, lokaler Abschluss): TDD-Fix (`import sys` + Subprocess-Regressionstest `test_einstieg_help_ohne_nameerror`, Spiegel byte-identisch) per coder umgesetzt, reviewer ohne kritische/wichtige Befunde, fokussierte Tests je Seite 21 passed (`definitions/tools/tests/test_tagesstart.py` und `tools/tests/test_tagesstart.py` einzeln; kombinierter Aufruf nur Doppel-Modulname-Kollision), `--help` Exit 0. `verify.sh`-Baseline (einmalig zu Ende laufend) Schritt 4 rot: `test_neues_projekt.py::test_verify_nach_reset_ist_gruen` — Fixture kopiert nur `telegram_send.py`+Test, `telegram_send.py:162` importiert `tagesstart` (`ModuleNotFoundError`); vorbestehend seit `c5de91e`, unabhängiger vom `sys`-Fix, gemeinsame Datei = A54-Handover, nicht A56-exklusiv beigelegt. Volle Kette (Root-Suite + verify) läuft nur zentral vor dem Push auf kombiniertem Stand A56+A57; Push erst nach Master-Freigabe — lokaler Commit nur A56-exklusiv, Push zurückgehalten. Fertigmeldung (Hash + fokussierte Testergebnisse) an den Master: directer Postfach-Versand per `session.py nachricht` an `ses_d91c0b9e7ffe4Npznhs1Vi7nbJ` wird mangels Registry-Eintrag des Masters abgelehnt („ist nicht registriert“); fertige Meldung daher im Worker-Kanal an den Master übergeben und hier festgehalten. Nachbar-Tests (Nachbar-Regel, 2026-12-13): `definitions/tools/tests/test_telegram_send.py` 42 passed; `tools/tests/test_neues_projekt.py::test_verify_nach_reset_ist_gruen` 1 failed (13 s, inneres `verify.sh` ✗ – reproduziert den Baseline-Befund: Fixture kopiert `tagesstart` nicht mit, `telegram_send.py` importiert es; vorbestehend seit `c5de91e`, keine Fixes in gemeinsamen Dateien, kein Push).

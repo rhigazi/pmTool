@@ -7,6 +7,7 @@ beschrieben. Zeit, Probe und Boot-ID werden injiziert.
 
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -398,3 +399,21 @@ def test_t5_name_schema():
         == "A56 – Tagesstart"
     )
     assert tagesstart.session_name("Ohne Kennung") == "Ohne Kennung"
+
+
+def test_einstieg_help_ohne_nameerror():
+    """Regression: der Einstieg ``sys.exit(main())`` braucht ``import sys``.
+
+    Ein reiner Import-Test deckt das nicht ab, weil der Fehler erst unter
+    ``__main__`` auftritt; deshalb wird das Skript als Subprocess gestartet.
+    """
+    skript = Path(__file__).resolve().parents[1] / "tagesstart.py"
+    lauf = subprocess.run(
+        [sys.executable, str(skript), "--help"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+    assert lauf.returncode == 0, lauf.stderr
+    assert "usage:" in lauf.stdout
