@@ -44,7 +44,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 
 ## Master-Worker-Koordination
 
-- **Rolle des Masters:** Die Master-Session ist Controller und Dirigent: Sie führt die Session-Registry, kennt den Stand jeder Worker-Session (inklusive `unter_agenten`), prüft alle 5 Minuten Status, Sperren und Postfächer und entscheidet, was an die Projektleitung weitergegeben wird.
+- **Rolle des Masters:** Die Master-Session ist Controller und Dirigent: Sie führt die Session-Registry, kennt den Stand jeder Worker-Session (inklusive `unter_agenten`), prüft alle 2 Minuten Status, Sperren und Postfächer und entscheidet, was an die Projektleitung weitergegeben wird.
 - **Keine eigene Umsetzung:** Der Master setzt keine Aufgaben um. Für anstehende Arbeiten liefert er der Projektleitung einen kopierbaren Startprompt und den Session-Namen; gestartet werden die Sessions von der Projektleitung.
 - **Worker melden an den Master:** Jede Worker-Session berichtet Status, Blockaden, offene Fragen und Abschluss an den Master (`art: status|frage`), nicht direkt an die Projektleitung. Der Master filtert und benachrichtigt nur bei Handlungsbedarf.
 - **Worker-Pflichten:** Jede Worker-Session liest ihr Postfach bei Rundenstart und -ende, nach jedem Subagenten und vor `claim`/`release`; Statusabfragen des Masters werden nie ignoriert. Subagenten trägt sie mit `session.py unter` in den `unter_agenten`-Baum ein. Blockaden meldet sie sofort an den Master, statt stillschweigend weiterzulaufen.
