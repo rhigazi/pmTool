@@ -19,8 +19,8 @@ SPIEGEL = DEFINITIONS.parent / "AGENTS.md"
 TITEL = "Session-Koordination"
 
 pytestmark = pytest.mark.skipif(
-    not QUELLE.is_file(),
-    reason="AGENTS.md wird nur im Definitions-Repo geprüft",
+    not (QUELLE.is_file() and SPIEGEL.is_file()),
+    reason="AGENTS.md-Paar (definitions/ + Projektwurzel) nur im Definitions-Repo prüfbar",
 )
 
 DATEIEN = pytest.mark.parametrize(
