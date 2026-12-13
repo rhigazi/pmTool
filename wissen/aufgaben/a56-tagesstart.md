@@ -1,9 +1,9 @@
 ---
 type: Task
 title: "A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin"
-description: Beim Tagesstart zuerst die Master-Session aufrufen lassen: Logs auswerten, Session-Liste bereinigen, Startprompts ausgeben, App-URL zentral setzen und Telegram-Meldungen auf echte Handlungsbedarfe mit direktem Datei-Link beschränken.
-task_status: offen
-phase: 2 Planung
+description: "Beim Tagesstart zuerst die Master-Session aufrufen lassen: Logs auswerten, Session-Liste bereinigen, Startprompts ausgeben, App-URL zentral setzen und Telegram-Meldungen auf echte Handlungsbedarfe mit direktem Datei-Link beschränken."
+task_status: geplant
+phase: 3b Freigabe
 priority: hoch
 assigned_to: planner
 feature: /features/session-kommunikation.md
@@ -65,3 +65,63 @@ Testdateien: neu `definitions/tools/tests/test_tagesstart.py`, `definitions/tool
 - **A55:** liefert lesbare Session-Namen.
 - **A45/A46:** Registry und Abgleich.
 - Die Tunnel-URL wechselt pro Start; die Startprozedur bekommt sie von der Projektleitung und schreibt sie in `/content/config.json`.
+
+# Feinplanung (TDD)
+
+Leitplanken: Quelle der Wahrheit ist `definitions/tools/`; `tools/` wird am Ende gespiegelt (Drift-Test T7 aus `test_verteilung.py`). Alle neuen Tests liegen unter `definitions/tools/tests/` mit eindeutigem Basisnamen. Keine neuen Abhängigkeiten (nur stdlib + pytest).
+
+## P1 – Tagesstart-Gerüst, App-URL und Detail-Links
+
+- **Ziel:** `tagesstart.py` als CLI (argparse, `main(argv)`), Bundle-Erkennung (`--bundle`, Default über `session.bundle_root()`), `--config` (Default: `config.json` im CWD, produktiv `/content/config.json`). `setze_app_url(pfad, url)` liest die bestehende JSON-Konfiguration, ändert nur `app_url` und schreibt atomar; `detail_link(app_url, relpfad)` baut `<base>/#/detail/<urlencodierter Pfad>` (Pfad relativ zum Bundle).
+- **Dateien:** `definitions/tools/tagesstart.py` (neu), `definitions/tools/tests/test_tagesstart.py` (neu).
+- **Testfälle:** T6 (`--url` setzt `app_url`, `bot_token`/`chat_id`/fremde Schlüssel bleiben erhalten; abschließender Slash und Leerzeichen werden normalisiert); T7 (`aufgaben/a56-tagesstart.md` → korrekt urlencodiert, Unicode/Sonderzeichen; absoluter Pfad außerhalb des Bundles wird relativiert); `--help` → Exit 0.
+- **Abhängigkeiten:** keine.
+
+## P2 – Log-Rotation und getrennte Log-Ströme
+
+- **Ziel:** `rotiere_log(pfad, archiv_verzeichnis, jetzt)`: fehlt die Datei oder ist sie leer, passiert nichts; sonst wird der Inhalt an `wissen/sessions/logs/<datum>.md` angehängt (bestehende Archivdatei desselben Tages wird fortgeschrieben, Trenner nur bei nicht-leerer Datei) und das aktuelle Log geleert. Getrennte Ströme: `logs/<datum>-telegram.md` und `logs/<datum>-tagesstart.md` über einen Helfer `log_zeile(pfad, text)`; das Session-Log bleibt sauber.
+- **Dateien:** `definitions/tools/tagesstart.py`, `definitions/tools/tests/test_tagesstart.py`.
+- **Testfälle:** T1 (Rotation nach `logs/<datum>.md`, aktuelles Log leer; zweiter Start am selben Tag hängt an statt zu überschreiben; keine doppelten Zeilen); leerer Start rotiert nichts.
+- **Abhängigkeiten:** P1.
+
+## P3 – Session-Bereinigung
+
+- **Ziel:** `bereinige_sessions(bundle, jetzt, probe=None, eigene_id=None)`: nutzt `session_abgleich.aufraeumen` (tote/beendete Einträge samt Sperren weg, Boot-ID-Mismatch = tot) und markiert danach lebende, aber untätige Sessions (Heartbeat älter als `UNTATIG_NACH`, z. B. 30 min) als `wartet` mit `wartet_seit`; eigene Session, aktive Sessions und Sessions mit Sperren bleiben unberührt. Lebende Sessions werden nie gekillt.
+- **Dateien:** `definitions/tools/tagesstart.py`, `definitions/tools/session.py` (`STATUS_WARTET = "wartet"`), `definitions/tools/tests/test_tagesstart.py`, ggf. `definitions/tools/tests/test_session.py`.
+- **Testfälle:** T2 (tote und beendete Einträge weg, lebend-untätige markiert, lebend-aktive unverändert, nichts gekillt); T3 (Eintrag mit anderer Boot-ID gilt als tot, auch wenn die PID zufällig existiert).
+- **Abhängigkeiten:** P1.
+
+## P4 – Tagesübersicht
+
+- **Ziel:** `erzeuge_uebersicht(bundle, jetzt)`: letzte Aktivität aus `wissen/log.md` und Session-Log, laufende Arbeiten (Registry + Sperren), abgebrochene/verwaiste Sessions, Aufgaben fertig/offen, wer auf Freigabe wartet (Aufgabe ohne `freigabe: true` bzw. Welle ohne Freigabe), ungelesene Postfächer je Session, `git log -5 --oneline`. Kompakte Textausgabe.
+- **Dateien:** `definitions/tools/tagesstart.py`, `definitions/tools/tests/test_tagesstart.py`.
+- **Testfälle:** T4 (Fixture-Bundle mit Logs, Registry, Sperre, Postfach und einer Aufgabe, die auf Freigabe wartet → Übersicht nennt letzte Aktivität, laufende Arbeit, wartende Freigabe und ungelesene Nachrichten); leeres Bundle endet ohne Fehler.
+- **Abhängigkeiten:** P2, P3.
+
+## P5 – Startprompts
+
+- **Ziel:** `startprompt(name, aufgabe=None, …)` erzeugt einen kopierbaren Prompt: Name nach Schema `<A-NN> – <Kurztitel>` bzw. `Master – Session-Koordination`, Registrierung (`session.py start`), Claim, Freigabe-Gate (Aufgabe UND Welle), Postfach-Pflicht, Berichtsformat an den Master. Ausgabe für den Master und für jede offene Aufgabe ohne lebende Session.
+- **Dateien:** `definitions/tools/tagesstart.py`, `definitions/tools/tests/test_tagesstart.py`.
+- **Testfälle:** T5 (A56-Prompt enthält Name, Registrierung, Claim, Gate und Postfach-Pflicht); Master-Prompt mit Koordinationsnamen.
+- **Abhängigkeiten:** P3, P4.
+
+## P6 – Telegram-Disziplin
+
+- **Ziel:** `telegram_send.py` um strukturierte Meldungen erweitern: `--projekt`, `--session`, `--problem`, `--stand`, `--aktion`, `--datei` (relativ → Link über `app_url` aus der Konfiguration). Format: `[pmTool][A54] Problem: … | Stand: … | Was du tun sollst: … | Datei: <Link>`. Ohne Handlungsbedarf (kein Problem/keine Aktion) wird nichts gesendet (Exit 0, Hinweis). Freier Text bleibt abwärtskompatibel.
+- **Dateien:** `definitions/tools/telegram_send.py`, `definitions/tools/tests/test_telegram_send.py`, `definitions/tools/tagesstart.py` (nutzt das Format).
+- **Testfälle:** T8 (Format enthält Projekt, Session, Problem, Stand, Aktion und Link; ohne Handlungsbedarf kein API-Aufruf; bestehende Tests bleiben grün).
+- **Abhängigkeiten:** P1.
+
+## P7 – Regeln, Doku und Wissen
+
+- **Ziel:** Startprozedur byte-identisch in `AGENTS.md` und `definitions/AGENTS.md` (Master zuerst, Logs auswerten, bereinigen, Startprompts, `--url` setzen, Telegram nur bei Handlungsbedarf, Berichtskette über den Master); `README.md`/`definitions/README.md` um `tagesstart.py`; `wissen/features/session-kommunikation.md` Zugehörige Aufgaben; `wissen/aufgaben/index.md` Stand.
+- **Dateien:** `AGENTS.md`, `definitions/AGENTS.md`, `README.md`, `definitions/README.md`, `wissen/features/session-kommunikation.md`, `wissen/aufgaben/index.md`.
+- **Testfälle:** `cmp` byte-identisch, `definitions/verify.sh`.
+- **Abhängigkeiten:** P1–P6.
+
+## P8 – Abschluss
+
+- **Ziel:** Spiegel `definitions/tools/` → `tools/` erzeugen (Drift-Test T7), Root-Suite `python3 -m pytest` grün, `bash definitions/verify.sh` grün, Doku aktualisiert, Stand committed und gepusht.
+- **Dateien:** alle geänderten.
+- **Testfälle:** T1–T8, T7-Drift, verify.sh.
+- **Abhängigkeiten:** P1–P7.
