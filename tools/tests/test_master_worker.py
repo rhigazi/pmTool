@@ -364,6 +364,63 @@ def test_a54_p5_ungueltige_stufe(bundle, tmp_path):
     )
 
 
+def test_a54_p5_t7d_doppelte_stufe1_ohne_zweiten_push(
+    bundle, tmp_path, monkeypatch, capsys
+):
+    assert _start(tmp_path, "abc") == session.EXIT_OK
+    log = _fake_opencode(tmp_path, monkeypatch)
+    befehl = ["eskaliere", "abc", "--stufe", "1", "--text", "Bitte melden"]
+
+    assert session.main(befehl) == session.EXIT_OK
+    assert _warte_auf(log).splitlines() == [
+        "run",
+        "--session",
+        "abc",
+        "Bitte melden",
+    ]
+
+    assert session.main(befehl) == session.EXIT_OK
+
+    assert log.read_text(encoding="utf-8").splitlines() == [
+        "run",
+        "--session",
+        "abc",
+        "Bitte melden",
+    ]
+    assert _log(bundle).count("Eskalation Stufe 1") == 1
+    assert "übersprungen" in capsys.readouterr().out
+
+
+def test_a54_p5_t7d_stufe2_nach_stufe1_ohne_erneuten_push(
+    bundle, tmp_path, monkeypatch
+):
+    assert _start(tmp_path, "abc") == session.EXIT_OK
+    log = _fake_opencode(tmp_path, monkeypatch)
+
+    assert (
+        session.main(
+            ["eskaliere", "abc", "--stufe", "1", "--text", "Bitte melden"]
+        )
+        == session.EXIT_OK
+    )
+    assert _warte_auf(log).splitlines() == [
+        "run",
+        "--session",
+        "abc",
+        "Bitte melden",
+    ]
+
+    assert session.main(["eskaliere", "abc", "--stufe", "2"]) == session.EXIT_OK
+    # Stufe 1 ist erreichbar gewesen: ein erneuter Stufe-1-Lauf pusht nicht.
+    assert session.main(["eskaliere", "abc", "--stufe", "1"]) == session.EXIT_OK
+
+    zeilen = log.read_text(encoding="utf-8").splitlines()
+    assert zeilen.count("run") == 1
+    assert zeilen[-4:] == ["api", "session.interrupt", "--param", "sessionID=abc"]
+    assert _log(bundle).count("Eskalation Stufe 1") == 1
+    assert _log(bundle).count("Eskalation Stufe 2") == 1
+
+
 # --- P6: Automationen -----------------------------------------------------
 
 

@@ -367,31 +367,74 @@ def sende_telegram(text: str) -> str:
     return "Telegram-Nachricht gesendet."
 
 
+ESKALATION_DATEI = "eskalation.json"
+
+
+def _eskalation_marker(session_id: str) -> Path:
+    return session.sessions_verzeichnis() / session_id / ESKALATION_DATEI
+
+
+def erreichte_stufe(session_id: str) -> int:
+    """Höchste bereits ausgeführte Eskalationsstufe (0 = noch keine)."""
+    marker = _eskalation_marker(session_id)
+    if not marker.is_file():
+        return 0
+    try:
+        daten = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    stufe = daten.get("stufe") if isinstance(daten, dict) else None
+    if isinstance(stufe, bool) or not isinstance(stufe, int):
+        return 0
+    return stufe if stufe in (1, 2, 3) else 0
+
+
+def _merke_eskalation(session_id: str, stufe: int) -> None:
+    marker = _eskalation_marker(session_id)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(json.dumps({"stufe": stufe}), encoding="utf-8")
+
+
 def eskaliere(
     session_id: str,
     stufe: int,
     text: str = "",
 ) -> int:
-    """Führt eine Eskalationsstufe aus und protokolliert sie im Session-Log."""
+    """Führt eine Eskalationsstufe aus und protokolliert sie im Session-Log.
+
+    Bereits erreichte Stufen werden übersprungen: eine angeforderte Stufe
+    kleiner oder gleich der höchsten erreichten Stufe löst keine Aktion und
+    keinen weiteren Log-Eintrag aus.
+    """
     session._pruefe_session_id(session_id)
     if stufe not in (1, 2, 3):
         raise session.EingabeFehler(f"Eskalationsstufe ist unzulässig: {stufe!r}.")
+    erreicht = erreichte_stufe(session_id)
+    if stufe <= erreicht:
+        print(
+            f"Eskalation Stufe {stufe} für s{session_id} bereits erreicht "
+            f"(Stufe {erreicht}) – übersprungen."
+        )
+        return session.EXIT_OK
     if stufe == 1:
         code = push_anstossen(
             session_id, text or "Bitte Status melden (Eskalation Stufe 1)."
         )
         session.log_zeile(f"Eskalation Stufe 1 (Push) an s{session_id}: Exit {code}")
+        _merke_eskalation(session_id, stufe)
         return code
     if stufe == 2:
         code = unterbreche_session(session_id)
         session.log_zeile(
             f"Eskalation Stufe 2 (Unterbrechung) an s{session_id}: Exit {code}"
         )
+        _merke_eskalation(session_id, stufe)
         return code
     ergebnis = sende_telegram(
         text or f"Eskalation Stufe 3: Session s{session_id} reagiert nicht."
     )
     session.log_zeile(f"Eskalation Stufe 3 (Telegram) für s{session_id}: {ergebnis}")
+    _merke_eskalation(session_id, stufe)
     print(ergebnis)
     return session.EXIT_OK
 
