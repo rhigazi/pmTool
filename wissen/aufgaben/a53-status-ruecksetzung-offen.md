@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "reviewer: A53-P2 (Review 1ee51fa)"
+aktuell: "coder: A53-P2 Nachbesserung Testschärfe (K1-K3)"
 freigabe: true
 ---
 
