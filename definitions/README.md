@@ -104,7 +104,7 @@ python3 tools/session.py eskaliere <session-id> --stufe 1   # 1 = Push, 2 = Unte
 python3 tools/session.py automation einrichten       # Kanalprüfung alle 10 Minuten (idempotent); ende pausiert sie
 ```
 
-Bei beschäftigter Session wird die Nachricht eingereiht (`delivery: queue`) statt den laufenden Turn abzubrechen. Eskalationsstufen werden im Session-Log protokolliert; Stufe 3 ohne Telegram-Konfiguration bleibt ein Hinweis in der Ausgabe.
+`push` übergibt positional an `opencode run --session <ID> "<Text>"` – einen `delivery`-Parameter gibt es dort nicht. Bei beschäftigter Session bleibt die Nachricht in der Inbox, bis der laufende Turn abgeschlossen ist, und wird danach zugestellt; der laufende Turn wird nicht abgebrochen. Die API-Operation `session.prompt` kennt dafür `delivery: queue` (nach Turn-Ende) bzw. `steer` (vor dem nächsten Modellaufruf, Default). Eskalationsstufen werden im Session-Log protokolliert; Stufe 3 ohne Telegram-Konfiguration bleibt ein Hinweis in der Ausgabe.
 
 ## Fragen-Kanal
 
