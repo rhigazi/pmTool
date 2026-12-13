@@ -523,3 +523,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** A51-P4 (Commit-Barriere) hängt an A50-P1 (API-Durchsetzung); A50 und A51 ändern dieselben heißen Dateien (`session.py`, `server.py`, `README.md`). Parallele Umsetzung würde Merge-Konflikte und doppelte Arbeit erzeugen.
 
 **Auswirkung:** A51 bleibt bis zum A50-Merge in `geplant`; eine Sitzung bereitet Plan und Doku vor, die Umsetzung folgt nach dem Merge.
+
+## 2026-12-13: A54 Master-Worker-Protokoll beschlossen
+
+**Entscheidung:** Master-Sessions dürfen Worker-Sessions nativ anstoßen (`opencode run --session <ID> -p …`) und hängende Worker unterbrechen. Die Statusfrist beträgt 10 Minuten (Parameter, bei Bedarf anpassbar), die automatische Kanalprüfung läuft alle 10 Minuten. Subagenten bleiben im `unter_agenten`-Baum ihres Workers. Das wird als eigene Aufgabe A54 geplant, nicht in A50 integriert.
+
+**Begründung:** Regeln allein garantieren keinen Kanal-Check: Das Datei-Postfach wird von einem Worker mitten im Lauf nicht gelesen. Push, Automation und eine Master-Wache sichern die Zusammenarbeit; das Postfach bleibt der auditierbare Kanal. Die Projektleitung hat diese Eckpunkte am 2026-12-13 bestätigt.
+
+**Auswirkung:** Neue Aufgabe A54 in Welle 3; A50-Abschnitt „Session-Koordination" wird um die Master-Worker-Pflichten erweitert statt doppelt angelegt. Umsetzung erst nach Freigabe der Projektleitung.
