@@ -195,6 +195,8 @@ def _eintrag(pfad: Path, probe, jetzt: datetime) -> dict:
     return {
         "id": session_id,
         "rolle": str(eintrag.get("rolle") or ""),
+        # A55: Anzeigename ist optional – Altdaten fallen auf die ID zurück.
+        "name": str(eintrag.get("name") or ""),
         "verzeichnis": str(eintrag.get("verzeichnis") or ""),
         "heartbeat": str(eintrag.get("heartbeat") or ""),
         "heartbeat_alter": _heartbeat_alter(eintrag, jetzt),
@@ -210,6 +212,7 @@ def _kaputter_eintrag(pfad: Path, fehler: str) -> dict:
     return {
         "id": pfad.stem.removeprefix("s"),
         "rolle": "",
+        "name": "",
         "verzeichnis": "",
         "heartbeat": "",
         "heartbeat_alter": KEINE_ANGABE,
@@ -293,6 +296,7 @@ def _log_zeile(text: str, zeit: datetime) -> None:
 def _ergebnis(session_id: str, eintrag: dict, lebendig: bool) -> dict:
     return {
         "id": session_id,
+        "name": str(eintrag.get("name") or ""),
         "lebt": lebendig,
         "status": _status(eintrag, lebendig),
         "markiert_loeschen": _markiert(eintrag),

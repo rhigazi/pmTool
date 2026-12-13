@@ -26,6 +26,7 @@ JETZT = datetime(2026, 12, 12, 10, 0, 0, tzinfo=timezone.utc)
 FELDER = {
     "id",
     "rolle",
+    "name",
     "verzeichnis",
     "heartbeat",
     "heartbeat_alter",
@@ -106,7 +107,13 @@ def test_t1_liste_zwei_eintraege_sortiert_und_mit_feldern(client, bundle, monkey
     unter = [{"id": "ses_u", "rolle": "coder", "seit": _zeit(30)}]
     _schreibe_session(
         bundle,
-        _session_eintrag("ses_b", rolle="tester", heartbeat=_zeit(60), unter_agenten=unter),
+        _session_eintrag(
+            "ses_b",
+            rolle="tester",
+            heartbeat=_zeit(60),
+            unter_agenten=unter,
+            name="B – Tester",
+        ),
     )
     _schreibe_session(bundle, _session_eintrag("ses_a", heartbeat=_zeit(120)))
     _schreibe_sperre(bundle, "a49", "ses_a")
@@ -120,6 +127,7 @@ def test_t1_liste_zwei_eintraege_sortiert_und_mit_feldern(client, bundle, monkey
     a, b = daten
     assert FELDER <= set(a)
     assert a["rolle"] == "coder"
+    assert a["name"] == ""
     assert a["verzeichnis"] == "/content/pmTool"
     assert a["heartbeat"] == _zeit(120)
     assert a["heartbeat_alter"] == "2 min 0 s"
@@ -127,6 +135,7 @@ def test_t1_liste_zwei_eintraege_sortiert_und_mit_feldern(client, bundle, monkey
     assert a["gehaltene_sperren"] == ["a49"]
     assert a["markiert_loeschen"] is False
     assert b["heartbeat_alter"] == "1 min 0 s"
+    assert b["name"] == "B – Tester"
     assert b["unter_agenten"] == unter
     assert b["gehaltene_sperren"] == []
 
@@ -152,6 +161,20 @@ def test_t1_tote_session_ist_verwaist_beendete_bleibt_beendet(
 
     assert daten["ses_tot"]["status"] == "verwaist"
     assert daten["ses_ende"]["status"] == "beendet"
+
+
+def test_t5_name_mit_fallback_auf_leeren_string(client, bundle, monkeypatch):
+    """A55: benannte Einträge liefern den Namen, Altdaten ohne Feld ``""``."""
+    _setze_umgebung(monkeypatch, lebendig=False)
+    _schreibe_session(bundle, _session_eintrag("ses_nam", name="A55 – Session-Namen"))
+    _schreibe_session(bundle, _session_eintrag("ses_alt"))
+
+    daten = {eintrag["id"]: eintrag for eintrag in client.get("/api/sessions").get_json()}
+
+    assert daten["ses_nam"]["name"] == "A55 – Session-Namen"
+    assert daten["ses_alt"]["name"] == ""
+    # id bleibt unverändert enthalten.
+    assert set(daten) == {"ses_nam", "ses_alt"}
 
 
 def test_h2_id_stammt_aus_dem_dateinamen(client, bundle, monkeypatch):
@@ -191,6 +214,7 @@ def test_t2_kaputte_datei_ist_eintrag_mit_hinweis(client, bundle, monkeypatch, i
     assert [eintrag["id"] for eintrag in daten] == ["kaputt", "ses_a"]
     kaputt = daten[0]
     assert kaputt["hinweis"]
+    assert kaputt["name"] == ""
     assert kaputt["markiert_loeschen"] is False
     assert kaputt["status"] == "unbekannt"
     assert kaputt["gehaltene_sperren"] == []
@@ -214,13 +238,14 @@ def test_t2_nicht_utf8_datei_ist_eintrag_mit_hinweis(client, bundle, monkeypatch
 
 def test_t3_tote_session_markieren_schreibt_datei_und_log(client, bundle, monkeypatch):
     _setze_umgebung(monkeypatch, lebendig=False)
-    pfad = _schreibe_session(bundle, _session_eintrag("ses_a"))
+    pfad = _schreibe_session(bundle, _session_eintrag("ses_a", name="A – Test"))
 
     antwort = client.post("/api/session/loeschen-markieren", json={"id": "ses_a"})
 
     assert antwort.status_code == 200
     daten = antwort.get_json()
     assert daten["id"] == "ses_a"
+    assert daten["name"] == "A – Test"
     assert daten["lebt"] is False
     assert daten["markiert_loeschen"] is True
 
@@ -230,6 +255,7 @@ def test_t3_tote_session_markieren_schreibt_datei_und_log(client, bundle, monkey
     assert gespeichert["markiert_loeschen_herkunft"] == "mensch"
     # Nur die Markierung kommt hinzu; der Rest bleibt unverändert.
     assert gespeichert["rolle"] == "coder"
+    assert gespeichert["name"] == "A – Test"
     assert gespeichert["sperren"] == []
 
     log = (bundle / "sessions" / "log.md").read_text(encoding="utf-8")

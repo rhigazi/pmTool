@@ -54,6 +54,9 @@ LEBT = _session(
 TOT = _session("ses_tot", rolle=SCRIPT_PAYLOAD, verzeichnis=HTML_PAYLOAD)
 ENDE = _session("ses_ende", status="beendet")
 MARKIERT = _session("ses_markiert", markiert_loeschen=True)
+BENANNT = _session("ses_nam", name="A55 – Session-Namen", status="aktiv")
+ALT = _session("ses_alt")
+MARKIERT_BENANNT = _session("ses_mark", name="A – Markiert", markiert_loeschen=True)
 KAPUTT = _session(
     "ses_kaputt",
     status="unbekannt",
@@ -244,6 +247,62 @@ return {
     assert "img" not in ergebnis["marken"]
     assert "script" not in ergebnis["marken"]
     assert ergebnis["ausfuehrungen"] == []
+
+
+@ohne_node
+def test_t6_session_spalte_zeigt_name_und_id():
+    """A55: Name als Haupttext, ID als Zusatz; Altdaten zeigen nur die ID."""
+    ergebnis = ui_lauf(
+        r"""
+sessions.montiereSessions();
+await sessions.ladeSessionsAnsicht();
+const zeilen = sammle(bei("tabelle-sessions"))
+  .filter((knoten) => knoten.marke === "tr" && knoten.kinder.some((kind) => kind.marke === "td"));
+const ersteZelle = (index) => zeilen[index].kinder[0];
+const zusatz = (index) =>
+  ersteZelle(index).kinder
+    .filter((knoten) => knoten.classList.contains("session-id"))
+    .map((knoten) => knoten.textContent);
+return {
+  namen: [0, 1, 2].map((index) => ersteZelle(index).textContent),
+  zusaetze: [0, 1, 2].map(zusatz),
+  marken: marken(bei("tabelle-sessions")),
+};
+""",
+        [BENANNT, ALT, MARKIERT_BENANNT],
+    )
+
+    namen, alt, markiert = ergebnis["namen"]
+    assert namen.startswith("A55 – Session-Namen")
+    assert "ses_nam" in namen
+    # Altdaten ohne Namen: nur die ID, kein Zusatz-Element.
+    assert alt == "ses_alt"
+    assert ergebnis["zusaetze"] == [["ses_nam"], [], ["ses_mark"]]
+    # Die Markierung bleibt neben Name und ID sichtbar.
+    assert markiert.startswith("A – Markiert")
+    assert MARKE_LOESCHEN in markiert
+    assert "img" not in ergebnis["marken"]
+    assert "script" not in ergebnis["marken"]
+
+
+@ohne_node
+def test_t7_unicode_und_html_name_bleiben_text():
+    """A55/T7: Sonderzeichen überleben; HTML-Payload wird nicht zu Knoten."""
+    ergebnis = ui_lauf(
+        r"""
+sessions.montiereSessions();
+await sessions.ladeSessionsAnsicht();
+const zelle = sammle(bei("tabelle-sessions"))
+  .filter((knoten) => knoten.marke === "tr" && knoten.kinder.some((kind) => kind.marke === "td"))[0]
+  .kinder[0];
+return { text: zelle.textContent, marken: marken(bei("tabelle-sessions")) };
+""",
+        [_session("ses_x", name=f"äöü – {HTML_PAYLOAD}")],
+    )
+
+    assert "äöü – " in ergebnis["text"]
+    assert HTML_PAYLOAD in ergebnis["text"]
+    assert "img" not in ergebnis["marken"]
 
 
 @ohne_node

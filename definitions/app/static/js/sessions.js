@@ -99,15 +99,24 @@ function erstelleZelle(inhalt) {
 function erstelleSessionZelle(eintrag) {
   const zelle = document.createElement("td");
   const sessionId = text(eintrag?.id) || KEINE_ANGABE;
-  if (eintrag?.markiert_loeschen !== true) {
-    zelle.textContent = sessionId;
-    return zelle;
+  const name = text(eintrag?.name);
+
+  // A55: Name ist der Haupttext, die technische ID steht klein daneben.
+  // Ohne Namen (Altdaten) bleibt die ID wie bisher der einzige Inhalt.
+  zelle.append(document.createTextNode(name || sessionId));
+  if (name) {
+    const idZusatz = document.createElement("span");
+    idZusatz.classList.add("session-id");
+    idZusatz.textContent = sessionId;
+    zelle.append(document.createTextNode(" "), idZusatz);
   }
 
-  const marke = document.createElement("span");
-  marke.classList.add("status", "status--klarung");
-  marke.textContent = MARKE_LOESCHEN;
-  zelle.append(document.createTextNode(sessionId), document.createTextNode(" "), marke);
+  if (eintrag?.markiert_loeschen === true) {
+    const marke = document.createElement("span");
+    marke.classList.add("status", "status--klarung");
+    marke.textContent = MARKE_LOESCHEN;
+    zelle.append(document.createTextNode(" "), marke);
+  }
   return zelle;
 }
 

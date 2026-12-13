@@ -6,11 +6,16 @@ Jede Arbeitssession (Top-Level-Prozess) hat genau einen Eintrag
 bekommen keine eigene Datei. Laufzeitdateien sind JSON (kein OKF-Scan); die
 Historie steht im getrackten ``wissen/sessions/log.md``.
 
+Das optionale Feld ``name`` ist der Anzeigename einer Session (gesetzt über
+``start --name`` oder ``name ID NAME``). ``status`` und die App zeigen ihn vor
+der technischen ID; fehlt er (Altdaten), wird nur die ID angezeigt.
+
 Aufruf:
-    python3 session.py start [--session ID] [--rolle PM] [--verzeichnis DIR] [--dry-run]
+    python3 session.py start [--session ID] [--rolle PM] [--name NAME] [--verzeichnis DIR] [--dry-run]
     python3 session.py heartbeat [--session ID]
     python3 session.py ende [--session ID]
     python3 session.py status [--session ID]
+    python3 session.py name ID NAME
     python3 session.py unter ELTERN-ID [--session KIND-ID] [--rolle ROLLE]
     python3 session.py claim AUFGABE [--unter ROLLE] [--erneuern] [--ttl SEKUNDEN]
     python3 session.py release AUFGABE [--ergebnis TEXT]
@@ -50,10 +55,12 @@ EXIT_BELEGT = 3
 EXIT_KONFLIKT = 4
 EXIT_FREMDE_SPERRE = 5
 
-# Zwölf Felder je Registry-Eintrag (Reihenfolge = Dokumentation, JSON sortiert).
+# Dreizehn Felder je Registry-Eintrag (Reihenfolge = Dokumentation, JSON sortiert).
+# ``name`` ist optional: Altdaten ohne das Feld bleiben gültig (Fallback: id).
 REGISTRY_FELDER = (
     "id",
     "rolle",
+    "name",
     "verzeichnis",
     "pid",
     "prozess_start",
@@ -407,16 +414,25 @@ def _pruefe_session_id(session_id: str | None) -> str:
     return session_id
 
 
+def _pruefe_name(name) -> str:
+    """Anzeigename: getrimmt und nie leer (leer ist ein Eingabefehler)."""
+    wert = str(name or "").strip()
+    if not wert:
+        raise EingabeFehler("Name darf nicht leer sein.")
+    return wert
+
+
 # --- Befehle ---------------------------------------------------------------
 
 
 def _standard_eintrag(
     session_id: str, rolle: str, verzeichnis: str, zeit: datetime
 ) -> dict:
-    """Vollständiger Registry-Eintrag mit allen zwölf Feldern."""
+    """Vollständiger Registry-Eintrag mit allen dreizehn Feldern."""
     return {
         "id": session_id,
         "rolle": rolle,
+        "name": "",
         "verzeichnis": normalisiere_pfad(verzeichnis),
         **_halter_identitaet(),
         "gestartet": _zeitstempel(zeit),
@@ -468,6 +484,10 @@ def cmd_start(args) -> int:
     else:
         eintrag = standard
         neu = True
+    # A55: Nur ein ausdrücklich übergebenes --name ändert den Namen; ohne
+    # Angabe bleibt ein vorhandener Name erhalten.
+    if args.name is not None:
+        eintrag["name"] = _pruefe_name(args.name)
     # Idempotent: nur Heartbeat/Status auffrischen, alles andere bleibt.
     eintrag["heartbeat"] = _zeitstempel(zeit)
     eintrag["status"] = STATUS_AKTIV
@@ -506,6 +526,25 @@ def _lade_registrierten_eintrag(session_id: str | None) -> tuple[str, dict]:
     if not eintrag or eintrag.get("id") != geprueft:
         raise EingabeFehler(f"Session s{geprueft} ist nicht registriert.")
     return geprueft, eintrag
+
+
+def cmd_name(args) -> int:
+    """Setzt den Anzeigenamen einer registrierten Session (A55).
+
+    Leerer Name ist ein Eingabefehler; eine unbekannte Session wird nicht
+    angelegt. Geschrieben wird atomar, geloggt nur bei echter Änderung.
+    """
+    session_id, eintrag = _lade_registrierten_eintrag(args.session_id)
+    name = _pruefe_name(args.name)
+
+    if eintrag.get("name") != name:
+        eintrag = dict(eintrag)
+        eintrag["name"] = name
+        schreibe_registry(eintrag)
+        log_zeile(f"Name: s{session_id} → {name}")
+
+    print(f"Session s{session_id}: Name {name!r}.")
+    return EXIT_OK
 
 
 def cmd_heartbeat(args) -> int:
@@ -608,9 +647,13 @@ def cmd_status(args) -> int:
         if eintrag is None:
             print(f"{pfad.name}: nicht registriert")
             continue
+        session_id = str(eintrag.get("id") or "?")
+        name = str(eintrag.get("name") or "").strip()
+        # A55: Name zuerst, ID als Zusatz; ohne Namen bleibt die ID allein.
+        anzeige = f"{name} ({session_id})" if name else session_id
         print(
-            "s{id}: {status} · Rolle {rolle} · Verzeichnis {verzeichnis} · Heartbeat {heartbeat}".format(
-                id=eintrag.get("id", "?"),
+            "{anzeige}: {status} · Rolle {rolle} · Verzeichnis {verzeichnis} · Heartbeat {heartbeat}".format(
+                anzeige=anzeige,
                 status=eintrag.get("status", "?"),
                 rolle=eintrag.get("rolle", "?"),
                 verzeichnis=eintrag.get("verzeichnis", "?"),
@@ -1439,6 +1482,7 @@ def erstelle_parser() -> argparse.ArgumentParser:
     p_start = befehle.add_parser("start", help="Session registrieren bzw. auffrischen")
     p_start.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
     p_start.add_argument("--rolle", default=STANDARD_ROLLE, help="Rolle (Default: PM)")
+    p_start.add_argument("--name", help="Anzeigename (optional; leerer Name ist unzulässig)")
     p_start.add_argument("--verzeichnis", help="Arbeitsverzeichnis (Default: CWD)")
     p_start.add_argument(
         "--dry-run",
@@ -1458,6 +1502,11 @@ def erstelle_parser() -> argparse.ArgumentParser:
     p_status = befehle.add_parser("status", help="Registry-Status anzeigen")
     p_status.add_argument("--session", help="Nur diese Session anzeigen")
     p_status.set_defaults(func=cmd_status)
+
+    p_name = befehle.add_parser("name", help="Anzeigenamen einer Session setzen")
+    p_name.add_argument("session_id", help="Session-ID")
+    p_name.add_argument("name", help="Neuer Anzeigename (nicht leer)")
+    p_name.set_defaults(func=cmd_name)
 
     p_unter = befehle.add_parser(
         "unter", help="Unter-Agenten in die Eltern-Registry eintragen"

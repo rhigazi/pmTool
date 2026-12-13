@@ -269,6 +269,13 @@ tbody tr.klickbar:hover {
   color: var(--farbe-text-schwach);
 }
 
+/* A55: technische Session-ID als kleiner Zusatz neben dem Anzeigenamen. */
+.session-id {
+  font-size: 0.8rem;
+  color: var(--farbe-text-schwach);
+  word-break: break-all;
+}
+
 .leer {
   padding: var(--abstand);
   color: var(--farbe-text-schwach);
