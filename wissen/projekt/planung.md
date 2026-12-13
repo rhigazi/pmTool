@@ -418,7 +418,7 @@ A7 ─► A16        A1+A7+A10 ─► A15        alle ─► A17
 
 | # | Punkt | Entscheidung |
 |---|---|---|
-| R1 | Schreibrecht `task_status` | App darf ausschließlich `in Klärung` und `abgeschlossen` setzen (Teilmenge); alles andere 403. **Bestätigt** (siehe Entscheidungslog). |
+| R1 | Schreibrecht `task_status` | App darf `in Klärung`, `abgeschlossen` und `offen` setzen (Teilmenge; bei `offen` zusätzlich `phase: 2 Planung`); alles andere 403. **Bestätigt, 2026-12-13 um `offen` erweitert** (siehe Entscheidungslog). |
 | R2 | ID-/Slug-Konvention | ASCII-Slug aus Titel, max. 60 Zeichen, Kollision `-2`/`-3`. **Entschieden.** |
 | R3 | `owner` fehlt in Bestandsdateien | Anzeige „—", Filteroption „ohne owner"; **keine** automatische Migration. |
 | R4 | Overview-Umfang | Alle nicht-reservierten `.md` (`type` als `typ`), `index.md`/`log.md` ausgeschlossen. |
@@ -936,3 +936,323 @@ A45-P1 ─┬─► A45-P2 ─► A45-P3
 **A51 in dieser Welle zurückstellen.** Begründung: A51 ist laut Aufgabe ausdrücklich Ausbaustufe (`priority: niedrig`), setzt A45–A50 vollständig voraus und bringt als einziger Teil eine **globale** Commit-Barriere, die bei einer hängenden Sperre alle Sessions blockiert (R-W3-10). Der Nutzen (feingranulare Datei-Sperren) entsteht erst, wenn sich die groben Aufgaben-Sperren aus A47 im Mehr-Session-Betrieb bewährt haben.
 
 **Empfehlung:** Welle 3 mit A45–A50 abschließen und abnehmen; A51 danach als eigene Ausbaustufe entscheiden. Falls doch benötigt, zuerst nur A51-P1/P2 (Datei-Claims + Kopplung) umsetzen und den Commit-Hook A51-P4 erst nach einer Beobachtungsphase freigeben.
+
+# Feinplanung A50: Sperr-Durchsetzung und Session-Regeln
+
+> Feinplanung des `planner` (2026-12-13) zu [A50](/aufgaben/a50-sperr-durchsetzung.md), aufbauend auf der Welle-3-Planung oben (A50-P1…P3) und dem Folgeauftrag aus dem A47-Review (W2/H10). Ändert **keine** Aufgaben-Metadaten (`task_status`, `phase`, `freigabe`, `owner`) und keine Wellen-Freigabe.
+
+## Ausgangslage & Festlegungen
+
+- **Freigabe geprüft:** A50 trägt `freigabe: true`; Welle W3 ([wellen/w3.md](/wellen/w3.md)) trägt `freigabe: true` — beide Gates sind offen.
+- **Abhängigkeiten umgesetzt:** A45–A49, A46-W und A52 sind abgeschlossen. Der Claim liegt in `definitions/tools/session.py` (`belege_aufgabe`, `gib_aufgabe_frei`, `sperr_pfad` → `wissen/aufgaben/.sperren/<aufgabe>.lock`); `sessions_api.py` liest die Registry bereits tolerant.
+- **AK-6 (Abschluss):** kein eigenes Paket — nach F1–F8 ist die Root-Suite grün (`python3 -m pytest definitions/tools/tests definitions/app/tests -q`), der Spiegel `tools/` bzw. `app/` erzeugt und der Stand durch den Projektmanager committed und gepusht.
+- **Testregeln:** Es gelten die „Verbindlichen Testregeln für alle W3-Pakete" oben (nur `tmp_path`-Bundles, injizierte Zeit/PID/Probe, keine echten Prozesse, danach Spiegel erzeugen und Suite laufen lassen).
+- **Paket-Namen:** `A50-F1…F8` sind die feingranulare Zerlegung; F1–F3 verfeinern das Grobpaket A50-P1, F4 verfeinert A50-P2, F5/F6 verfeinern A50-P3, F7/F8 sind Ergänzungen aus dem A47-Review bzw. der A52-Lücke.
+
+| Feinpaket | verfeinert | Inhalt |
+|---|---|---|
+| A50-F1 | A50-P1 | Sperr-Lese-/Prüf-Helfer in `sessions_api` |
+| A50-F2 | A50-P1 | Durchsetzung in den vier Schreib-Endpunkten + 409 + `sperre` in `/api/file` |
+| A50-F3 | A50-P1 | UI-Warnung in `detail.js` |
+| A50-F4 | A50-P2 | verbindliche Regeln in beiden `AGENTS.md` |
+| A50-F5 | A50-P3 | Start-Abgleich in `start.sh` |
+| A50-F6 | A50-P3 | README-Doku zu Sperr-Semantik, Lease, Menschen-Kanal, Postfach |
+| A50-F7 | neu (A47-Review W2/H10) | Abgleich sammelt A47-Sperren (`wissen/aufgaben/.sperren/`) ein |
+| A50-F8 | neu (A52-Lücke) | `setup.sh` verteilt `wissen/aufgaben/.sperren/` in Zielprojekte |
+
+**Festlegungen (Standardentscheidungen, in „Offene Punkte" bestätigbar):**
+
+1. **Helfer-Ort:** Die Sperrprüfung wohnt in `definitions/app/sessions_api.py` (dort liegen bereits `session`-Import, Bundle-Wurzel und das A47-Sperrverzeichnis). `server.py` bleibt reine Verdrahtung; keine zweite Kopie der Pfadlogik.
+2. **Datentransport zur UI:** `GET /api/file` liefert top-level ein neues Feld `sperre` (`{aufgabe, halter, rolle, unter_agenten, dateien, seit, erneuert}` oder `null`). Das ist die einzige Datenquelle der Warnung — kein neuer Endpunkt, kein Polling.
+3. **AK-1 für Anlege-Endpunkte:** Der Guard wird in allen vier Endpunkten aufgerufen, kann aber nur bestehende Ziele sperren. `/api/task` prüft die `parent`-Aufgabe (falls angegeben), `/api/welle` den ersten Kandidatenpfad `wellen/<kuerzel>.md`. Das Anlegen einer wirklich neuen Datei wird nie blockiert.
+4. **Menschen-Kanäle bleiben ausgenommen:** `/api/freigabe` und `/api/session/loeschen-markieren` sind nicht Teil der vier Endpunkte aus AK-1. Ein `X-Session-Id`-Kopf ändert daran nichts; sie bleiben erlaubt.
+5. **Legacy-Sperren:** F7 sammelt A47-Sperren ein und liest das alte Verzeichnis `wissen/sessions/sperren/` weiter, damit beim Upgrade keine vorhandene Sperre stehen bleibt.
+6. **`setup.sh`-Muster:** `wissen/aufgaben/.sperren/` kommt in den bestehenden A52-Block (F8). A52 ist abgeschlossen, verteilt aber nur die drei Session-Muster.
+
+## Aufgabenliste (TDD-Pakete)
+
+### A50-F1: Sperr-Lese-/Prüf-Helfer in `sessions_api`
+
+- **Priorität:** hoch · **Abhängigkeiten:** keine (A47 abgeschlossen) · **Konfliktgruppen:** G-SESSAPI, G-T50
+- **Dateien:** `definitions/app/sessions_api.py`, `definitions/app/tests/test_sperr_durchsetzung.py` (neu)
+- **Ziel:** `sperre_fuer_pfad(pfad) -> dict | None` liest die A47-Sperre tolerant und liefert die UI-/Meldungsfelder. `pruefe_schreibsperre(pfad, session_id)` wirft `SperreFehler` (neue Domänen-Exception) nur bei fremdem Halter und vorhandener Session-ID. Pfade werden über `okf_bundle.resolve_path` normalisiert; Aufgabenschlüssel ist der Dateistamm.
+- **AK-Bezug:** AK-1 (Grundlage), AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Sperre vorhanden | Lock `aufgaben/.sperren/a1.lock` mit `halter: "s1"`, `dateien: ["definitions/app/server.py"]`; `sperre_fuer_pfad("aufgaben/a1.md")` | Dict mit `halter == "s1"` und der Datei; keine Ausnahme |
+| 2 | Keine Sperre | keine Lock-Datei | `None` |
+| 3 | Kaputte Sperrdatei | ungültiges JSON in `a1.lock` | `None`, keine Ausnahme (kein 500er) |
+| 4 | Pfad-Varianten | `aufgaben/a1.md`, `./aufgaben/a1.md`, absoluter Pfad unter Bundle-Root | identische Sperre (Normalisierung) |
+| 5 | Fremder Halter | `pruefe_schreibsperre("aufgaben/a1.md", "s2")` | `SperreFehler`; Meldung enthält `s1` **und** die gehaltene Datei |
+| 6 | Eigener Halter | gleiche Sperre, `session_id="s1"` | keine Ausnahme |
+| 7 | Ohne Session-ID (Mensch) | gleiche Sperre, `session_id=None` | keine Ausnahme |
+| 8 | Pfad-Ausbruch | `"../fremd.md"` | `okf_bundle.BundlePfadFehler`; keine Sperrdatei wird gelesen |
+| 9 | Wellen-Pfad | `aufgaben/.sperren/w3.lock`, dann `sperre_fuer_pfad("wellen/w3.md")` | erkennt den Stamm `w3` (gleiche Funktion für Wellen-Dateien) |
+
+### A50-F2: API-Durchsetzung, 409-Mapping und `sperre` in `/api/file`
+
+- **Priorität:** hoch · **Abhängigkeiten:** A50-F1 · **Konfliktgruppen:** G-SRV, G-T50 (seriell nach F1, gleiche Testdatei)
+- **Dateien:** `definitions/app/server.py`, `definitions/app/tests/test_sperr_durchsetzung.py`
+- **Ziel:** `SperreFehler` → HTTP 409 in `_domaenen_fehler`; `X-Session-Id` (getrimmt, leer = Mensch) auslesen; Guard in `/api/nachtrag`, `/api/task` (parent), `/api/welle` (Kandidat) und `/api/meta`; `/api/file` ergänzt `sperre`. In `/api/meta` bleibt der 403 für `freigabe` vorrangig.
+- **AK-Bezug:** AK-1, AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | T1 fremde Halterin | POST `/api/meta` mit `X-Session-Id: s2` auf von `s1` gesperrte Aufgabe | 409; JSON-`error` nennt `s1` und die Dateien; Datei-Hash unverändert |
+| 2 | T2 Halterin selbst | gleiche Anfrage mit `X-Session-Id: s1` | 200; Änderung geschrieben |
+| 3 | T3 ohne Kopf (Mensch) | gleiche Anfrage ohne Kopf | 200; kein 409 |
+| 4 | T4 Aufgabe ohne Sperre | Kopf `s2`, keine Lock-Datei | 200 |
+| 5 | Leerer Kopf | `X-Session-Id: "   "` | wie Mensch (200) |
+| 6 | `/api/nachtrag` fremd | gesperrte Aufgabe, fremder Kopf | 409; Body-Hash unverändert |
+| 7 | `/api/task` mit gesperrtem parent | `parent` zeigt auf fremd gesperrte Aufgabe | 409; keine neue Aufgaben-Datei |
+| 8 | `/api/task` ohne parent | fremder Kopf | 200; Datei entsteht |
+| 9 | `/api/welle` Kandidat gesperrt | Lock `aufgaben/.sperren/<kuerzel>.lock`, fremder Kopf | 409; keine Welle |
+| 10 | `/api/welle` frei | fremder Kopf, kein Lock | 200; Welle entsteht |
+| 11 | `/api/file` gesperrt | GET auf gesperrte Aufgabe | 200; top-level `sperre` mit Halter/Dateien |
+| 12 | `/api/file` ungesperrt | GET | 200; `sperre is null` |
+| 13 | 403 vor 409 | gesperrte Aufgabe, `freigabe` im Meta-Body, fremder Kopf | 403 (Menschen-Recht), Datei unverändert |
+| 14 | Fehlerformat | 409-Antwort | JSON `{error: …}`, kein Traceback, deutsch |
+| 15 | Nur Lesen | GET `/api/file` zweimal | Sperrdatei-Hash/mtime unverändert |
+
+### A50-F3: UI-Warnung bei gesperrter Aufgabe (`detail.js`)
+
+- **Priorität:** hoch · **Abhängigkeiten:** A50-F2 (Feld `sperre`) · **Konfliktgruppen:** G-UI3, G-TUI50
+- **Dateien:** `definitions/app/static/js/detail.js`, `definitions/app/tests/test_sperr_ui.py` (neu)
+- **Ziel:** `erstelleSessionSperrHinweis(daten)` wird in `erstelleKopf` eingehängt, wenn `daten.sperre` gesetzt ist. Element-ID `detail-session-sperre-hinweis`, `role="status"`, Text über `textContent` (XSS-sicher): Halter, ggf. Dateien. Schreibaktionen werden nicht verändert (die Warnung informiert nur; der Server bleibt die Barriere).
+- **AK-Bezug:** AK-1 (UI-Teil), AK-5; Testfall T7
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Warnung sichtbar | DOM-Harness, `/api/file`-Daten mit `sperre: {halter: "s123", dateien: ["a.md"]}` | `#detail-session-sperre-hinweis` vorhanden; Text enthält `s123` und `a.md` |
+| 2 | Keine Warnung ohne Sperre | `sperre: null` bzw. Feld fehlt | kein Element mit dieser ID |
+| 3 | XSS-sicher | `halter: "<script>alert(1)</script>"` | als Text sichtbar, kein `script`-Element, keine Ausführung |
+| 4 | Keine Aktionsänderung | gesperrt vs. ungesperrt | gleiche Status-/Owner-/Nachtrag-Aktionen wie vorher |
+| 5 | Eindeutig | wiederholtes Rendern | genau ein Hinweis-Element |
+
+**Moli-Szenarien (tester):** S1 Aufgabe mit fremder Sperre öffnen → Warnung mit Halter, keine JS-Konsole-Fehler · S2 Aufgabe ohne Sperre → keine Warnung · S3 Sperre mit Sonderzeichen im Halter → Anzeige als Text, keine Ausführung. Test-Bundle `/tmp/opencode/moli-bundle`, nie `/content/pmTool/wissen`.
+
+### A50-F4: Verbindliche Regeln in beiden `AGENTS.md`
+
+- **Priorität:** hoch · **Abhängigkeiten:** keine (Semantik aus A47/A48/A49 liegt vor) · **Konfliktgruppen:** G-RULE, G-TRULE
+- **Dateien:** `AGENTS.md`, `definitions/AGENTS.md`, `definitions/app/tests/test_agents_regel_session.py` (neu)
+- **Ziel:** Beide Dateien enthalten byte-identisch den Abschnitt „Session-Koordination": Start-Abgleich, Claim vor jeder Beauftragung, Halter = Arbeitssession (Unter-Agenten verliehen), Postfach bei jedem Rundenwechsel, Release nach Abschluss, fremde Sperren nie brechen (nur Abgleich/Menschen-Kanal), Reiter „Sessions". Der Test überspringt sich in verteilten Zielprojekten, wenn `definitions/AGENTS.md` fehlt.
+- **AK-Bezug:** AK-2, AK-5; Testfall T5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Abschnitt vorhanden | beide Dateien lesen | Überschrift „Session-Koordination" in beiden |
+| 2 | Byte-identisch | `sha256` beider Dateien | gleich |
+| 3 | Inhalt vollständig | Regex-Checkliste über den Abschnitt | Claim, Postfach, Release, „nie brechen", „Sessions" treffen zu |
+| 4 | Bestand erhalten | bekannte Überschriften (z. B. „Code-Stil & Technik") | weiterhin vorhanden; Abschnitt ist der letzte |
+| 5 | Keine Duplikate | zweiter Lauf/Textprüfung | genau ein Abschnitt je Datei |
+
+### A50-F5: Start-Abgleich in `start.sh`
+
+- **Priorität:** mittel · **Abhängigkeiten:** A46 (`aufraeumen` vorhanden) · **Konfliktgruppen:** G-START, G-TSTART
+- **Dateien:** `start.sh`, `definitions/app/tests/test_start_skript.py`
+- **Ziel:** Neue Funktion `session_abgleich_start` als Schritt „6c" nach dem Code-Graph (6b) und vor „7) App starten": ruft `BUNDLE_ROOT="$BUNDLE_ROOT" python3 "$PROJEKT/tools/session.py" aufraeumen`. Schutz bei `--dry-run` und gesetztem `PYTEST_CURRENT_TEST`; best effort (Exit ignoriert, Warnung); fehlendes Werkzeug ist eine Warnung, kein Abbruch.
+- **AK-Bezug:** AK-3, AK-5; Testfall T6
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Wird aufgerufen | Mini-Projekt mit Stub `tools/session.py`, der `$*` protokolliert; `PYTEST_CURRENT_TEST` entfernt | Protokoll enthält `aufraeumen`; Ausgabe „Session-Abgleich"; Reihenfolge nach „Code-Graph" und vor „App starten" |
+| 2 | `--dry-run` | Start mit `--dry-run` | Stub nicht aufgerufen |
+| 3 | Testschutz | `PYTEST_CURRENT_TEST` gesetzt | Stub nicht aufgerufen |
+| 4 | Best effort | Stub endet mit Exit 1 | `start.sh` endet 0; Warnung; Serverstart läuft |
+| 5 | Werkzeug fehlt | kein `tools/session.py` | Warnung; Start läuft weiter |
+| 6 | Bundle-Wurzel durchgereicht | Stub protokolliert `BUNDLE_ROOT` | entspricht dem Start-Wert |
+| 7 | Erfolg ohne Warnung | Stub Exit 0 | keine Fehlerwarnung in der Ausgabe |
+
+### A50-F6: Doku zu Sperr-Semantik, Lease, Menschen-Kanal und Postfach
+
+- **Priorität:** mittel · **Abhängigkeiten:** A50-F1…F5, F7 (Semantik steht) · **Konfliktgruppen:** G-DOC, G-TDOKU
+- **Dateien:** `README.md`, `definitions/README.md`, `definitions/app/tests/test_session_doku.py` (neu)
+- **Ziel:** Ein Abschnitt „Session-Koordination" in `README.md` (und ein Kurzverweis mit denselben Stichworten in `definitions/README.md`) beschreibt: Aufgabe claimen → arbeiten → freigeben, `X-Session-Id` und 409, Lease/TTL nur weich (Lebendigkeit entscheidet), Menschen-Kanal (App ohne Kopf; Freigabe/Lösch-Markierung nur Projektleitung), Postfach bei Rundenwechsel, Start-Abgleich, Reiter „Sessions". Keine Secrets, keine absoluten Pfade.
+- **AK-Bezug:** AK-4, AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | README-Inhalt | Textprüfung | Abschnitt mit `Sperre`, `Lease`, `X-Session-Id`, `Postfach`, `Menschen-Kanal` |
+| 2 | Definitions-README | Textprüfung | Kurzabschnitt/Verweis mit denselben Stichworten |
+| 3 | Keine sensiblen Daten | Regex auf Tokens/Passwörter/absolute Pfade | keine Treffer |
+| 4 | Bestand erhalten | bekannte README-Überschriften | weiterhin vorhanden |
+
+### A50-F7: Abgleich sammelt A47-Sperren ein (A47-Review W2/H10)
+
+- **Priorität:** hoch · **Abhängigkeiten:** A46-P2, A47 (abgeschlossen) · **Konfliktgruppe:** G-A
+- **Dateien:** `definitions/tools/session_abgleich.py`, `definitions/tools/tests/test_session_abgleich.py`, Spiegel `tools/session_abgleich.py` + `tools/tests/test_session_abgleich.py`
+- **Ziel:** `_sperrdateien_der_session` liest primär `session.aufgaben_sperren_verzeichnis()` (`*.lock`, JSON mit `halter`/`aufgabe`): Treffer über `halter` oder Registry-Name `aufgabe:<stamm>`. Das Legacy-Verzeichnis `session.sperren_verzeichnis()` (`wissen/sessions/sperren/`) bleibt zweite Quelle für Alt-Sperren/Datei-Sperren. Dedupe nach Pfad, damit nie doppelt gelöscht/geloggt wird.
+- **AK-Bezug:** AK-3 (Feature-Regel „keine stehenbleibende Sperre"), AK-5; Folgeauftrag aus A47-Review
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | A47-Sperre über Halter | Registry `s1` tot, `wissen/aufgaben/.sperren/a45.lock` mit `halter: s1` | Sperre weg, Registry weg, eine Log-Zeile |
+| 2 | A47-Sperre über Registry-Namen | Registry-Liste `aufgabe:a45`, Lock-Halter abweichend/unlesbar | Sperre wird über den Stamm `a45` gefunden und freigegeben |
+| 3 | Lebende Halterin | Probe lebendig | Lock und Registry bleiben; keine Log-Zeile |
+| 4 | Legacy bleibt | Lock unter `wissen/sessions/sperren/alt.lock`, Halter `s1` | weiterhin freigegeben |
+| 5 | Dedupe | gleiche Aufgabe als Registry-Name **und** A47-Lock **und** Legacy-Lock | genau eine Log-Zeile, kein doppeltes `unlink` |
+| 6 | Kaputtes A47-Lock | ungültiges JSON, Halter unlesbar, nicht registriert | kein Absturz, keine Freigabe |
+| 7 | Idempotenz | zweiter Abgleich | keine Änderung, keine doppelten Log-Zeilen (bestehende Tests bleiben grün) |
+
+### A50-F8: `setup.sh` verteilt `wissen/aufgaben/.sperren/`
+
+- **Priorität:** mittel · **Abhängigkeiten:** A52 (abgeschlossen) · **Konfliktgruppen:** G-SETUP, G-TSETUP
+- **Dateien:** `definitions/setup.sh`, `definitions/tools/tests/test_verteilung.py`
+- **Ziel:** `GITIGNORE_SESSION_MUSTER` um `wissen/aufgaben/.sperren/` erweitern (gleicher Blockmarker, idempotent, `--force` schreibt nur den Block). Aufgaben-`.md` bleibt nicht ignoriert.
+- **AK-Bezug:** A50-Kontext (A52-Lücke), AK-5
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Erstinstallation | `setup.sh` in leeres Ziel | `.gitignore` enthält das vierte Muster im Block |
+| 2 | Idempotenz | zweiter Lauf | Datei byte-identisch (bestehende A52-Tests greifen automatisch) |
+| 3 | `git check-ignore` | Zielprojekt | `wissen/aufgaben/.sperren/a50.lock` Exit 0 (ignoriert); `wissen/aufgaben/a50.md` Exit 1 |
+| 4 | `--force` | vorhandener Block | nur der Block wird neu geschrieben; Fremdinhalt bleibt (bestehender H6-Test) |
+| 5 | Fremdinhalt | `.gitignore` mit eigenen Zeilen | eigene Zeilen unverändert |
+
+## Reihenfolge & Abhängigkeiten (A50)
+
+```
+A50-F1 ─► A50-F2 ─► A50-F3 ─┐
+A50-F4 ─────────────────────┤
+A50-F5 ─────────────────────┤
+A50-F7 ─────────────────────┼─► A50-F6 (Doku zuletzt)
+A50-F8 ─────────────────────┘
+```
+
+**Empfohlene Bearbeitungsreihenfolge (Priorität + Abhängigkeit):**
+
+1. **A50-F4** (Regeln, sofort; eigene Dateigruppe)
+2. **A50-F1** → 3. **A50-F2** → 4. **A50-F3** (Server-Kette, gleiche Testdatei F1/F2)
+5. **A50-F7** (Abgleich-Format, parallel zu 1–4 möglich)
+6. **A50-F5** (Start, parallel zu 1–4 möglich)
+7. **A50-F8** (Setup-Muster, parallel zu 1–4 möglich)
+8. **A50-F6** (Doku, zuletzt)
+
+**Parallelisierbar:** F4 ‖ F7 ‖ F5 ‖ F8 gleichzeitig; die Kette F1 → F2 → F3 läuft parallel dazu. F6 erst, wenn die Semantik aus F1–F5/F7 feststeht.
+
+## Konfliktmatrix (A50)
+
+| Gruppe | Dateien | Pakete (strikt nacheinander) |
+|---|---|---|
+| G-SESSAPI | `definitions/app/sessions_api.py` | A50-F1 |
+| G-T50 | `definitions/app/tests/test_sperr_durchsetzung.py` | A50-F1 → A50-F2 |
+| G-SRV | `definitions/app/server.py` | A50-F2 |
+| G-UI3 | `definitions/app/static/js/detail.js` | A50-F3 |
+| G-TUI50 | `definitions/app/tests/test_sperr_ui.py` | A50-F3 |
+| G-RULE | `AGENTS.md`, `definitions/AGENTS.md` | A50-F4 (byte-identisch in einem Schritt) |
+| G-TRULE | `definitions/app/tests/test_agents_regel_session.py` | A50-F4 |
+| G-START | `start.sh` | A50-F5 |
+| G-TSTART | `definitions/app/tests/test_start_skript.py` | A50-F5 |
+| G-DOC | `README.md`, `definitions/README.md` | A50-F6 |
+| G-TDOKU | `definitions/app/tests/test_session_doku.py` | A50-F6 |
+| G-A | `definitions/tools/session_abgleich.py`, `definitions/tools/tests/test_session_abgleich.py` | A50-F7 |
+| G-SETUP | `definitions/setup.sh` | A50-F8 |
+| G-TSETUP | `definitions/tools/tests/test_verteilung.py` | A50-F8 |
+
+Außer G-T50 (F1/F2) hat jedes Paket eine eigene Dateigruppe; alle anderen Pakete sind dateidisjunkt.
+
+## Offene Punkte / Fragen an die Projektleitung
+
+1. **AK-1 bei Anlege-Endpunkten:** Soll `/api/task` nur `parent` und `/api/welle` den ersten Kandidatenpfad prüfen (Default), oder gilt die Sperrprüfung ausdrücklich nur für die pfadbasierten Endpunkte `/api/nachtrag` und `/api/meta`?
+2. **Neues Feld `sperre` in `/api/file`:** Es ist nicht in `wissen/projekt/technische-spec.md` (A50s betroffene Dateien nennen sie nicht). Nachziehen in F6 oder als Folgeaufgabe?
+3. **Legacy-Verzeichnis:** Soll F7 `wissen/sessions/sperren/` weiter einsammeln (Default: ja, keine stehenbleibende Sperre) oder nach dem A47-Umstieg endgültig aufgeben?
+4. **A52-Lücke:** F8 unter A50 führen (Default) oder als neue Aufgabe im Wellen-3-Kontext anlegen?
+5. **UI-Reichweite:** Die Warnung erscheint nur im Detail (AK-1/T7). Auch in der Liste/Übersicht anzeigen (Default: nein, kein neuer Scope)?
+
+## A53: Status-Rücksetzung auf Offen (Priorität hoch)
+
+Konfliktgruppen: **G-META** (`meta.py` + `test_meta.py`), **G-APIW** (`test_api_schreiben.py`), **G-UI3** (`detail.js`, geteilt mit A50-P1/A50-F3) + **G-DT** (`test_detail.py`), **G-UIN** (`test_unteraufgabe_ui.py`, `test_schreibschuetzt_ui.py`).
+
+**Grundlagen (Fundstellen, 2026-12-13 geprüft)**
+
+- `definitions/app/meta.py`: `STATUS_WERTE = ("Klarung", "Geschlossen")`, `TASK_STATUS_ZIELE = {"Klarung": "in Klärung", "Geschlossen": "abgeschlossen"}`, `_pruefe_status` mit R1-Fehlermeldung; `setzen` schreibt `task_status` nur bei vorhandenem `task_status` (sonst `status`), `owner` nur bei Übergabe, `freigabe` immer als `RechteFehler`.
+- `definitions/app/server.py` (`/api/meta`, Z. 152–170): reicht `owner`/`status`/`welle` bereits durch, enthält keine eigene Status-Whitelist → **voraussichtlich keine Änderung**.
+- `definitions/app/static/js/detail.js`: `STATUS_KNOEPFE` (Z. 81) steuert Rendering und die gemeinsame Sperrlogik in `erstelleAktionen`; `speichereMeta` ist generisch → ein zusätzlicher Eintrag genügt, keine Verzweigung nötig. `style.css` unverändert (wiederverwendete `.knopf`-Klassen).
+- Kein `app/`-Spiegel im Projektroot (nur `tools/`): maßgeblich ist ausschließlich `definitions/app/`.
+- Bestehende R1-Tests, die **bewusst** angepasst werden: `test_meta.py::test_t7_pipeline_status_verboten` (enthält `Offen`), `test_api_schreiben.py::test_t8_meta_pipeline_status_ist_403` (parametrisiert mit `Offen`), `test_detail.py::test_status_knoepfe_sind_genau_klarung_und_geschlossen` + `test_status_knoepfe_ohne_pipeline_status` + `test_a12_2_doppelklick_status_schreibt_nur_einmal` (Sperrliste), `test_unteraufgabe_ui.py::test_t32_knopf_sichtbarkeit`, `test_schreibschuetzt_ui.py::test_t4_ohne_exaktes_signal_bleibt_die_ui_bedienbar` (`statusKnoepfe == 2`).
+- Baseline vor A53: relevante Teilmenge (`test_meta`, `test_api_schreiben`, `test_detail`, `test_unteraufgabe_ui`, `test_schreibschuetzt_ui`, `test_status`) 341 Tests grün. Testbefehl: `python3 -m pytest definitions/app/tests -q`.
+- Der R1-Entscheid ist bereits im Entscheidungslog (2026-12-13, „App darf Status ‚Offen' setzen") festgehalten; `wissen/features.md`/Feature-Datei pflegt nach der Umsetzung PM/documenter.
+
+**Entscheidungen (revisierbar)**
+
+- **E1:** Der Knopf `Offen` wird wie die beiden bestehenden immer gerendert (Reihenfolge `Klarung, Geschlossen, Offen`). AK-5 verlangt Bedienbarkeit bei `Klarung`/`Geschlossen`, schließt andere Zustände nicht aus; eine Sichtbarkeits-Sonderregel wäre Zusatzlogik. Alternative (nur bei `Klarung`/`Geschlossen` anzeigen) wäre ein eigener Testfall.
+- **E2:** `phase: 2 Planung` wird nur geschrieben, wenn der `phase`-Schlüssel vorhanden ist (wortgetreu AK-2). Wellen haben kein `phase` und bekommen keins.
+- **E3:** `owner` bleibt unverändert, weil die Rücksetzung ihn nie an `meta.setzen` übergibt.
+- **E4:** Bei Dateien mit `task_status` führt dieser (bestehende `_hat_task_status`-Regel); ein daneben vorhandenes `status`-Feld bleibt unberührt.
+- **E5:** `freigabe` bleibt fail-closed 403 (auch bei `false`), geprüft vor allen anderen Schritten.
+
+### A53-P1: `meta.setzen` um Zielstatus `Offen` erweitern
+
+- **Priorität:** hoch · **Abhängigkeiten:** keine · **Dateien:** `definitions/app/meta.py`, `definitions/app/tests/test_meta.py`
+- **Ziel:** `STATUS_WERTE = ("Klarung", "Geschlossen", "Offen")`; `TASK_STATUS_ZIELE["Offen"] = "offen"`; bei Zielstatus `Offen` zusätzlich `phase: 2 Planung`, wenn `phase` vorhanden; `_pruefe_status`-Meldung und Modul-Docstring nennen alle drei erlaubten Werte (R1 erweitert).
+- **AK-Bezug:** AK-1, AK-2, AK-3, AK-4
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Offen auf Aufgabe aus Klärung | Datei `task_status: zur Abnahme`, `phase: 5 Abnahme`, `owner: mensch`, `freigabe: true`; `meta.setzen(AUFGABE, status="Offen")` | `task_status: offen`, `phase: 2 Planung`, `owner: mensch`, `freigabe: true`, kein `status`-Feld, Body-Hash identisch |
+| 2 | Offen auf Welle ohne task_status | `WELLE` mit `status: Geschlossen`, kein `phase`; `meta.setzen(WELLE, status="Offen")` | `status: Offen`, kein `task_status`, kein `phase`, Body-Hash identisch |
+| 3 | Fehlendes phase-Feld | Aufgabe `task_status: abgeschlossen` ohne `phase`; `status="Offen"` | `task_status: offen`, `phase` wird **nicht** angelegt |
+| 4 | owner bleibt unverändert | Aufgabe `owner: mensch`; nur `status="Offen"` | `owner: mensch` (weder geändert noch entfernt) |
+| 5 | freigabe kombiniert | `meta.setzen(AUFGABE, status="Offen", freigabe=True)` bzw. `False` | `RechteFehler`, `okf_bundle.set_meta` nicht aufgerufen, Datei-Hash unverändert |
+| 6 | task_status führt | Datei mit `task_status: abgeschlossen` **und** `status: Geschlossen` | nur `task_status: offen` geschrieben, `status: Geschlossen` bleibt |
+| 7 | R1-Test angepasst (bewusst) | `test_t7_pipeline_status_verboten` | `Offen` aus der Verbotsliste entfernt; `In Arbeit`, `Testing`, `Dokumentation` weiterhin `RechteFehler` |
+| 8 | Rohe task_status-Werte bleiben verboten | `status` = `in Klärung`, `zur Abnahme`, `abgeschlossen`, `pausiert` | `RechteFehler`, Datei unverändert |
+| 9 | Regression Mapping-Konsistenz | `test_task_status_ziele_passen_zum_status_mapping` (unverändert) | grün: `Offen → offen`, `status.TASK_STATUS_MAPPING["offen"][0] == "Offen"` |
+
+Regressionen: `test_t4`/`test_t5`/`test_t6` (Klarung/Geschlossen), `test_t10_kombiniert_ein_schreibvorgang`, Reserviert-/Pfadschutz-Tests bleiben unverändert grün.
+
+### A53-P2: API-Pfad `POST /api/meta` absichern
+
+- **Priorität:** hoch · **Abhängigkeiten:** A53-P1 · **Dateien:** `definitions/app/tests/test_api_schreiben.py`, `definitions/app/server.py` (nur Prüfung, voraussichtlich unverändert)
+- **Ziel:** `POST /api/meta` mit `status: "Offen"` liefert 200 und das neue Frontmatter; der bestehende 403-Pfad für `freigabe` und unbekannte Statuswerte bleibt.
+- **AK-Bezug:** AK-1, AK-3, AK-4, AK-6
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Offen auf Aufgabe | Datei `zur Abnahme`/`phase: 5 Abnahme`; POST `{path, status: "Offen"}` | 200, `frontmatter.task_status == "offen"`, `frontmatter.phase == "2 Planung"`, Datei enthält beide Zeilen |
+| 2 | Offen auf Welle | POST `{path: WELLE, status: "Offen"}` | 200, `status: Offen`, kein `phase`/`task_status` in der Datei |
+| 3 | owner unverändert | Datei `owner: mensch`; POST nur `status: "Offen"` | 200, `owner: mensch` |
+| 4 | freigabe weiter 403 | `{status: "Offen", freigabe: true}` und `freigabe: false` | 403, Datei-Hash unverändert |
+| 5 | R1-Test angepasst (bewusst) | `test_t8_meta_pipeline_status_ist_403` | `Offen` aus der Parametrisierung entfernt (`Testing`, `In Arbeit`, `Dokumentation` bleiben 403) |
+| 6 | Unbekannte Zielwerte | POST `status` = `in Klärung`, `zur Abnahme`, `abgeschlossen`, `pausiert` | 403, Datei unverändert |
+| 7 | Reserviertes Ziel | POST `{path: "index.md", status: "Offen"}` | 400/403, Datei unverändert |
+
+Regressionen: `test_n2_verbotener_status_vor_fehlender_datei_ist_403`, `test_k2_meta_*`, `test_a28_*` bleiben unverändert grün; `test_t12_kein_teilzustand` deckt die Kombinationsfälle weiter ab.
+
+### A53-P3: Detailansicht – dritter Status-Knopf `Offen`
+
+- **Priorität:** hoch · **Abhängigkeiten:** A53-P1 · **Dateien:** `definitions/app/static/js/detail.js`, `definitions/app/tests/test_detail.py`
+- **Ziel:** `STATUS_KNOEPFE = ["Klarung", "Geschlossen", "Offen"]`; der gemeinsame Klick-Handler schreibt `{path, status: "Offen"}` über `/api/meta`, sperrt währenddessen **alle** Status-Knöpfe und lädt nach Erfolg die Detailansicht neu; Fehlerpfad unverändert (kein Zustandswechsel).
+- **AK-Bezug:** AK-5, AK-6
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Konstante angepasst (bewusst) | `detail.STATUS_KNOEPFE` | `["Klarung", "Geschlossen", "Offen"]` |
+| 2 | Kein Pipeline-Status (bewusst angepasst) | Parametrisierung `In Arbeit`, `Testing`, `Dokumentation` | weiterhin nicht enthalten; `Offen` aus der Liste gestrichen |
+| 3 | Klick aus Klärung | Datei `task_status: in Klärung`; Offen-Knopf klicken (Node-DOM-Lauf gegen echten Server) | genau ein POST `/api/meta` mit `{path, status: "Offen"}`; Erfolgsmeldung „Status gespeichert."; danach Statusmarke `Offen`, aktiver Knopf nur `Offen` |
+| 4 | Klick aus Geschlossen | Datei `task_status: abgeschlossen` | gleiches Ergebnis |
+| 5 | Doppelklick auf Offen | zwei überlappende Klicks ohne Browser-Deduplizierung | genau ein POST; währenddessen `gesperrt.status == [true, true, true]`, danach `[false, false, false]` |
+| 6 | 403-Fehlerpfad für Offen | Fetch-Proxy ersetzt den gesendeten Status durch `In Arbeit`; Proxy zeichnet zusätzlich `urspruenglicherStatus` (`Offen`) auf | POST-Status 403; Fehler sichtbar, keine Erfolgsmeldung; Statusmarke bleibt `Klarung`; Datei unverändert; genau eine Dateiladung |
+| 7 | Bestehenden Doppelklick-Test anpassen (bewusst) | `test_a12_2_doppelklick_status_schreibt_nur_einmal` | Sperrlisten jetzt dreibuchtig `[True, True, True]` / `[False, False, False]` |
+
+Regression: `test_t10_verbotener_status_403_...` (Klarung-Knopf, `In Arbeit`) bleibt grün. **Achtung:** `detail.js` ist G-UI3 und wird auch von A50-P1/A50-F3 berührt → A53-P3 erst danach auf `detail.js` vergeben.
+
+### A53-P4: Nachbar-UI-Tests nachziehen (Test-only)
+
+- **Priorität:** mittel · **Abhängigkeiten:** A53-P3 · **Dateien:** `definitions/app/tests/test_unteraufgabe_ui.py`, `definitions/app/tests/test_schreibschuetzt_ui.py`
+- **Ziel:** Die durch P3 rot gewordenen Zähl-/Listen-Annahmen bewusst aufziehen; keine Produktivdateien. Danach ist die gesamte Suite grün.
+- **AK-Bezug:** AK-5, AK-6
+
+| # | Testfall | Ausführung | Erwartetes Ergebnis |
+|---|---|---|---|
+| 1 | Unteraufgaben-Sicht | `test_t32_knopf_sichtbarkeit` | erwartete Status-Knöpfe `["Klarung", "Geschlossen", "Offen"]` |
+| 2 | Schreibschutz los | `test_t4_ohne_exaktes_signal_bleibt_die_ui_bedienbar` | `statusKnoepfe == 3` |
+| 3 | Schreibschutz fest | bestehende Schreibschutz-Tests | weiterhin `0` Status-Knöpfe (Regression) |
+| 4 | Gesamtlauf | `python3 -m pytest definitions/app/tests -q` | alle Tests grün; `rg -n '"Offen"' definitions/app/tests` enthält keine verbliebene Altannahme „Offen ist verboten" |
+
+**Moli-Szenarien (tester):** S1 Aufgabe in Klärung → Detail → „Offen" → Status Offen, `phase: 2 Planung`, `owner` unverändert · S2 Aufgabe abgeschlossen → „Offen" → wieder weiterführbar · S3 Welle in Klärung → „Offen" → `status: Offen`, kein `phase` · S4 Doppelklick auf „Offen" → genau eine Schreibung · S5 Fehlerfall (API 403/500) → Fehlermeldung, kein Zustandswechsel · S6 `freigabe`-Feld bleibt unverändert. Test-Bundle `/tmp/opencode/moli-bundle`, nie `/content/pmTool/wissen`.
+
+### Reihenfolge A53
+
+A53-P1 → (A53-P2 ‖ A53-P3, disjunkte Testdateien) → A53-P4. A53-P3 teilt `detail.js` mit A50-P1/A50-F3 und wird erst nach deren Abschluss vergeben.

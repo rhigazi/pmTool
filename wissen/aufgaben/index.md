@@ -1,21 +1,16 @@
 # Aufgaben
 
-Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-11-16 (Abend): A1–A38, A40–A42 abgeschlossen** — inkl. der Welle „alles frei" (A21, A22, A35–A38, A40–A42; je mit Review/Mutantenproben/Rücklauf). Offen: **A39** (Test-Befunde der Projektleitung + Abschluss), Restvermerk Fenster-Smoke A21 (Abnahme), K-Klammern (Lückenliste).
+Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-13: A1–A38, A40–A49 und A52 abgeschlossen** (inkl. A21 Desktop-Modus, A22 E2E-Regression, A43 QMD-Wissenssuche, A44 Graphify und der Welle-3-Aufgaben A45–A49). **Laufend:** A39 (gemeinsame Testrunde mit der Projektleitung, README-Abschluss), A50 (Sperr-Durchsetzung) und A53 (Status-Rücksetzung, geplant, wartet auf Freigabe). **Geplant/freigegeben:** A51 (Datei-Locks, Ausbaustufe).
 
 # Laufende Aufgaben
 
-* [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detailansicht kann „Offen“ setzen (aus Klärung/Geschlossen), owner bleibt unverändert, phase → Planung; damit der Agent die Aufgabe weiterführt — **offen** (2026-12-13 von der Projektleitung gemeldet)
-* [A43: QMD-Wissenssuche-Integration abschließen](a43-qmd-wissenssuche-integration.md) - QMD einrichten, Index/Embeddings bauen, Suche end-to-end belegen, Verteilung/Verify prüfen, dokumentieren und pushen — **in Umsetzung** (2026-12-12 von der Projektleitung direkt beauftragt; Ziel: gezielte Wissenssuche statt Volltext-Lesen des Bundles, weniger Token)
-* [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **offen** (Vorgabe der Projektleitung 2026-11-15; Start nach A28–A38 + A33-Batches; `owner: mensch`)
+* [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **in Umsetzung** (Phase 6 Test; `owner: mensch`; gemeinsame Testrunde gestartet)
+* [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **in Umsetzung** (Welle 3; `planner`: Feinplanung TDD-Pakete)
+* [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detailansicht kann „Offen“ setzen (aus Klärung/Geschlossen), owner bleibt unverändert, phase → Planung; damit der Agent die Aufgabe weiterführt — **geplant** (2026-12-13 von der Projektleitung gemeldet; wartet auf Freigabe)
 
 
 # Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)
 
-* [A45: Session-Registry und Heartbeat](a45-session-registry.md) - Gemeinsame Registry aller Arbeitssessions (JSON im Bundle, Unter-Agenten als Kinder, Session-Log) als Grundlage für Sperren und Abgleich — **geplant** (Welle 3; freigegeben)
-* [A47: Aufgaben-Claim und Release](a47-aufgaben-claim.md) - Aufgabe per `O_EXCL` sperren, Datei-Überschneidungen erkennen, Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen — **geplant** (Welle 3; freigegeben)
-* [A48: Session-Postfach und Übergabe](a48-session-postfach.md) - Nachrichten zwischen Sessions (append-only, gelesen bei Rundenwechsel) und strukturierter Übergabe-Abschnitt — **geplant** (Welle 3; freigegeben)
-* [A49: App-Reiter Sessions mit Lösch-Markierung](a49-sessions-reiter.md) - Sessions im PM-System sehen und falsche Einträge über den Menschen-Kanal zum Löschen markieren — **geplant** (Welle 3; freigegeben)
-* [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **geplant** (Welle 3; freigegeben)
 * [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](a51-datei-locks.md) - Feingranulare Datei-Sperren und Commit-Barriere für heiße Dateien — **geplant** (Welle 3; freigegeben)
 
 # Abgeschlossene Aufgaben
@@ -57,6 +52,12 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A44: Graphify-Code-Navigation im PM-Tool](a44-graphify-code-navigation.md) - Graphify beim Projekt-Setup installieren, Code-Graph bauen und den Graphify-Skill in die AI-Verarbeitung einbinden, damit die KI gezielt im Programmiercode navigiert statt breit zu suchen — **abgeschlossen** (2026-12-12; `verify.sh` Exit 0, Graphify-Tests grün, Stand gepusht; **abgenommen durch die Projektleitung**)
 * [A46: Lebendigkeitsprüfung und Start-Abgleich](a46-session-abgleich.md) - Tote Sessions über PID + Startzeit + Boot-ID erkennen, ihre Sperren beim Start/vor jedem Claim/periodisch freigeben — **abgeschlossen** (2026-12-12: Review FREIGEGEBEN, Testphase BESTANDEN; Halter-PID = langlebiger Ahne, Selbstschutz beim Aufräumen, Reaper-Lock, Server-Automatik; Root-Suite 1994 passed, 1 umgebungsbedingter `test_t8`)
 * [A52: Session-Laufzeitdateien in Zielprojekten ignorieren](a52-session-ignore-verteilung.md) - setup.sh übernimmt die Session-Ignore-Muster idempotent in Zielprojekte; `wissen/sessions/log.md` bleibt getrackt — **abgeschlossen** (Welle 3; 6/6 Tests grün, Review freigegeben, Commit `3b913ed`)
+* [A22: E2E-Regressionstest (test_e2e.py)](a22-e2e-regression.md) - T1/T2/T7-Kette aus dem A17-Abnahmelauf als dauerhaften E2E-Test überführen — **abgeschlossen** (Review FREIGEGEBEN; 2026-11-16)
+* [A43: QMD-Wissenssuche-Integration abschließen](a43-qmd-wissenssuche-integration.md) - QMD einrichten, Index/Embeddings bauen, Suche end-to-end belegen, Verteilung/Verify prüfen, dokumentieren und pushen — **abgeschlossen** (2026-12-12 von der Projektleitung direkt beauftragt; Ziel: gezielte Wissenssuche statt Volltext-Lesen des Bundles, weniger Token)
+* [A45: Session-Registry und Heartbeat](a45-session-registry.md) - Gemeinsame Registry aller Arbeitssessions (JSON im Bundle, Unter-Agenten als Kinder, Session-Log) als Grundlage für Sperren und Abgleich — **abgeschlossen** (Welle 3)
+* [A47: Aufgaben-Claim und Release](a47-aufgaben-claim.md) - Aufgabe per `O_EXCL` sperren, Datei-Überschneidungen erkennen, Unter-Agenten unter der Sperre der Arbeitssession arbeiten lassen — **abgeschlossen** (Welle 3)
+* [A48: Session-Postfach und Übergabe](a48-session-postfach.md) - Nachrichten zwischen Sessions (append-only, gelesen bei Rundenwechsel) und strukturierter Übergabe-Abschnitt — **abgeschlossen** (Welle 3; Branch `a48-session-postfach` von der Projektleitung abgenommen)
+* [A49: App-Reiter Sessions mit Lösch-Markierung](a49-sessions-reiter.md) - Sessions im PM-System sehen und falsche Einträge über den Menschen-Kanal zum Löschen markieren — **abgeschlossen** (Welle 3)
 
 * [A32: Neues-Projekt-Flow — start.sh --neu + Erststart-Hinweis](a32-neues-projekt-flow.md) - Nach Repo-Pull erkennt `start.sh` pmTool-Projektdaten in `wissen/` und schlägt interaktiv den Reset vor (mit Backup); zusätzlich Flag `--neu` — **abgeschlossen** (2026-11-15, Entscheidung der Projektleitung; Reset-Logik nur über A24-Werkzeug, keine zweite Lösch-Implementierung)
 
@@ -72,5 +73,4 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 
 # Offene Aufgaben (Post-MVP)
 
-* [A22: E2E-Regressionstest (test_e2e.py)](a22-e2e-regression.md) - T1/T2/T7-Kette aus dem A17-Abnahmelauf als dauerhaften E2E-Test überführen — **offen** (Post-MVP)
-* **A21 „Desktop-Modus/Lokal-Betrieb"** — **vorgemerkt** (Nummer reserviert, noch keine Aufgaben-Datei); pywebview-Desktop-Modus nach MVP (Entscheidung der Projektleitung 2026-11-14, siehe [features.md](/features.md))
+* Derzeit keine offenen Post-MVP-Aufgaben. A21 (Desktop-Modus) und A22 (E2E-Regression) sind inzwischen abgeschlossen (siehe oben).

@@ -507,3 +507,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Die App unterstützt die Kommunikation, definiert den Workflow nicht neu.
 
 **Auswirkung:** `definitions/AGENTS.md` bleibt Maßstab; App-Erweiterungen kommen als zusätzliche Funktionalitäten in `definitions/` dazu.
+
+## 2026-12-13: App darf Status „Offen“ setzen (R1 erweitert)
+
+**Entscheidung:** Die App darf zusätzlich zu `Klarung` und `Geschlossen` den Status `Offen` setzen. Bei Aufgaben werden dabei `task_status: offen` und `phase: 2 Planung` geschrieben; `owner` und `freigabe` bleiben unverändert. Bei Elementen ohne `task_status` (z. B. Wellen) wird `status: Offen` gesetzt.
+
+**Begründung:** Die Projektleitung muss Aufgaben nach nachgetragenen Informationen oder einer nicht möglichen Abnahme wieder an den Agenten zurückgeben können. Bisher war nur der Weg in die Klärung möglich, nicht zurück. `owner` bleibt bewusst separat umschaltbar; `phase` geht auf Planung zurück, damit keine offene Aufgabe in einer späten Phase hängt.
+
+**Auswirkung:** R1 in `wissen/projekt/planung.md` wird um `Offen` erweitert; `meta.py`, die Detailansicht und die zugehörigen Tests werden über A53 angepasst.

@@ -2,7 +2,7 @@
 type: Task
 title: "A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen"
 description: In der Detailansicht einer Aufgabe „Offen“ setzen können, wenn Informationen nachgetragen wurden oder eine Abnahme nicht möglich ist; owner bleibt unverändert, phase geht auf Planung zurück, damit der Agent die Aufgabe weiterführt.
-task_status: offen
+task_status: geplant
 phase: 2 Planung
 priority: hoch
 assigned_to: coder
