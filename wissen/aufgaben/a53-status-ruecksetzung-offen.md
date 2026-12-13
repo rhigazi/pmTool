@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: A53-P2 Nachbesserung Testschärfe (K1-K3)"
+aktuell: "PM: P2 abgeschlossen (148 Tests grün); P3 wartet auf A50-Merge"
 freigabe: true
 ---
 

@@ -868,6 +868,17 @@ def test_a53_api_offen_aufgabe_setzt_status_und_phase(client, bundle):
 
 
 def test_a53_api_offen_auf_welle_ohne_phase(client, bundle):
+    (bundle / WELLE).write_text(
+        "---\n"
+        "type: Welle\n"
+        'title: "Welle 1: Fixture"\n'
+        "status: Geschlossen\n"
+        "---\n\n"
+        "# Ziel\n\nFixture-Ziel der Welle.\n",
+        encoding="utf-8",
+    )
+    body_vorher = _body_hash(bundle, WELLE)
+
     antwort = client.post("/api/meta", json={"path": WELLE, "status": "Offen"})
 
     assert antwort.status_code == 200
@@ -876,6 +887,7 @@ def test_a53_api_offen_auf_welle_ohne_phase(client, bundle):
     assert "status: Offen" in inhalt
     assert "phase" not in inhalt
     assert "task_status" not in inhalt
+    assert _body_hash(bundle, WELLE) == body_vorher
 
 
 def test_a53_api_offen_laesst_owner_unveraendert(client, bundle):
@@ -891,7 +903,21 @@ def test_a53_api_offen_laesst_owner_unveraendert(client, bundle):
 
     assert antwort.status_code == 200
     assert antwort.get_json()["frontmatter"]["owner"] == "mensch"
-    assert "owner: mensch" in _lies(bundle, AUFGABE)
+    assert antwort.get_json()["frontmatter"]["task_status"] == "offen"
+    inhalt = _lies(bundle, AUFGABE)
+    assert "owner: mensch" in inhalt
+    assert "task_status: offen" in inhalt
+
+
+@pytest.mark.parametrize(
+    ("status", "ziel"), [("Klarung", "in Klärung"), ("Geschlossen", "abgeschlossen")]
+)
+def test_a53_api_klarung_und_geschlossen_bleiben(client, bundle, status, ziel):
+    antwort = client.post("/api/meta", json={"path": AUFGABE, "status": status})
+
+    assert antwort.status_code == 200
+    assert antwort.get_json()["frontmatter"]["task_status"] == ziel
+    assert f"task_status: {ziel}" in _lies(bundle, AUFGABE)
 
 
 @pytest.mark.parametrize("wert", [True, False])
