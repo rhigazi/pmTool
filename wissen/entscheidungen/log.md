@@ -531,3 +531,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Regeln allein garantieren keinen Kanal-Check: Das Datei-Postfach wird von einem Worker mitten im Lauf nicht gelesen. Push, Automation und eine Master-Wache sichern die Zusammenarbeit; das Postfach bleibt der auditierbare Kanal. Die Projektleitung hat diese Eckpunkte am 2026-12-13 bestätigt.
 
 **Auswirkung:** Neue Aufgabe A54 in Welle 3; A50-Abschnitt „Session-Koordination" wird um die Master-Worker-Pflichten erweitert statt doppelt angelegt. Umsetzung erst nach Freigabe der Projektleitung.
+
+## 2026-12-13: Session-Namen kommen aus der Registry
+
+**Entscheidung:** Der Anzeigename einer Session wird als optionales Feld `name` in der Registry gespeichert (`wissen/sessions/s<id>.json`). Die Sessions-Tabelle zeigt Name und ID; fehlt der Name, gilt die ID. Die App liest dafür nicht die OpenCode-Session-Datenbank.
+
+**Begründung:** Die Tabelle zeigte nur technische IDs, wodurch keine Zuordnung möglich war. Die Registry ist der stabile, dokumentierte Datenweg der App; ein Zugriff auf OpenCode-Interna würde die App an die Session-Datenbank koppeln.
+
+**Auswirkung:** Neue Aufgabe A55; `session.py` erhält `--name`/`name`, die API liefert das Feld, der Sessions-Reiter zeigt es. Bestehende Einträge ohne Namen bleiben gültig.
