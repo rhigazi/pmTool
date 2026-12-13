@@ -8,7 +8,7 @@ priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: A58 P2 lokal committet, Pause vor P3 bis Master bestaetigt Zentral-Lauf (A54) sauber abgeschlossen"
+aktuell: "coder: A58 P3 Archivieren nach Stichtag (AK-12 Archiv-Teil) TDD"
 freigabe: true
 ---
 

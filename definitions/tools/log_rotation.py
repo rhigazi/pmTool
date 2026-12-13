@@ -61,12 +61,14 @@ def _zaun_zustand(zeile, offen):
 
     Ein Zaun öffnet mit einer Zeile, die mit ``` oder ~~~ beginnt, und schließt
     nur mit einer Zeile derselben Markerart, die ausschließlich aus Markern
-    besteht. Alles dazwischen ist Code – auch ``## Datum``-Zeilen.
+    besteht. Ein Backtick-Zaun öffnet nicht, wenn nach dem Marker-Lauf noch ein
+    Backtick folgt (CommonMark: kein Backtick im Info-String) – `` ```code``` ``
+    ist Inline-Code. Alles zwischen Zaun-Zeilen ist Code – auch ``## Datum``.
     """
     gestrippt = zeile.strip()
     if offen is None:
         if gestrippt.startswith("```"):
-            return "```"
+            return None if "`" in gestrippt.lstrip("`") else "```"
         if gestrippt.startswith("~~~"):
             return "~~~"
         return None
@@ -177,17 +179,24 @@ def _bytes(text):
 
 
 def _verbinde(links, rechts):
-    """Hängt Textstücke an; fehlt links der Zeilenumbruch am Ende, wird er ergänzt."""
+    """Hängt Textstücke an; fehlt links der Zeilenumbruch am Ende, wird er ergänzt.
+
+    Der Trenner übernimmt die Zeilenenden des linken Textes (CRLF bleibt CRLF).
+    """
     if not links or not rechts or links.endswith("\n"):
         return links + rechts
-    return links + "\n" + rechts
+    trenner = "\r\n" if "\r\n" in links else "\n"
+    return links + trenner + rechts
 
 
 def _familie(pfad):
-    """Basisdatei (Teil 1) und alle vorhandenen Teile der Familie, Teil 1 zuerst.
+    """Basisdatei, vorhandene Teile (Teil 1 zuerst) und Familienfehler.
 
     Eine Fortsetzung ``log-2.md`` gehört zur Familie ``log.md``; Lücken in der
     Nummerierung werden übersprungen, aber nie eine Fremddatei aufgenommen.
+    Kollidieren zwei Namen auf derselben Teilnummer (``log-2.md`` und
+    ``log-02.md``), gewinnt deterministisch der lexikografisch erste Name und
+    die Kollision wird als Fehler gemeldet – statt sie still zu überschreiben.
     """
     pfad = Path(pfad)
     treffer = _FORTSETZUNG.match(pfad.name)
@@ -196,19 +205,27 @@ def _familie(pfad):
     elif pfad.name.endswith(".md"):
         stamm = pfad.name[:-3]
     else:
-        return pfad, [pfad] if pfad.is_file() else []
+        return pfad, ([pfad] if pfad.is_file() else []), []
     basis = pfad.with_name(f"{stamm}.md")
     muster = re.compile(r"^" + re.escape(stamm) + r"(?:-(?P<nummer>\d+))?\.md$")
     gefunden = {}
+    fehler = []
     if pfad.parent.is_dir():
-        for kind in pfad.parent.iterdir():
+        for kind in sorted(pfad.parent.iterdir()):
             if not kind.is_file():
                 continue
             passt = muster.match(kind.name)
-            if passt:
-                nummer = int(passt["nummer"]) if passt["nummer"] else 1
-                gefunden[nummer] = kind
-    return basis, [gefunden[nummer] for nummer in sorted(gefunden)]
+            if not passt:
+                continue
+            nummer = int(passt["nummer"]) if passt["nummer"] else 1
+            if nummer in gefunden:
+                fehler.append(
+                    f"Teil {nummer} doppelt vergeben: "
+                    f"{gefunden[nummer].name} und {kind.name}"
+                )
+                continue
+            gefunden[nummer] = kind
+    return basis, [gefunden[nummer] for nummer in sorted(gefunden)], fehler
 
 
 def _lese(pfad):
@@ -282,7 +299,7 @@ def splitte(pfad, jetzt=None, schreibe=None):
     zusammengeführten Bestand.
     """
     pfad = Path(pfad)
-    basis, teil_dateien = _familie(pfad)
+    basis, teil_dateien, familienfehler = _familie(pfad)
     bericht = {
         "datei": str(pfad),
         "basis": str(basis),
@@ -291,10 +308,11 @@ def splitte(pfad, jetzt=None, schreibe=None):
         "eintraege_vorher": 0,
         "eintraege_nachher": 0,
         "geschrieben": False,
-        "fehler": [],
+        "fehler": list(familienfehler),
     }
     if not pfad.is_file():
         bericht["fehler"].append(f"{pfad}: Datei fehlt")
+    if bericht["fehler"]:
         return bericht
 
     alt_texte = {}
@@ -326,6 +344,10 @@ def splitte(pfad, jetzt=None, schreibe=None):
             abschnitte.append(abschnitt)
     abschnitte.sort(key=lambda abschnitt: abschnitt["datum"], reverse=True)
     bericht["eintraege_nachher"] = len(abschnitte)
+    # Jeder Fehler bis hier (lesen, Kopfkonflikt) bricht ab, bevor geschrieben
+    # oder gelöscht wird.
+    if bericht["fehler"]:
+        return bericht
 
     verteilung, verteilfehler = _verteile(kopf, abschnitte, HARTE_GRENZE_BYTES)
     if verteilfehler:

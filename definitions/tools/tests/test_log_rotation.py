@@ -456,3 +456,78 @@ def test_stichtag_filter_erhaelt_gemischte_dateireihenfolge():
     gefiltert = log_rotation.stichtag_filter(abschnitte, "2026-12-01")
 
     assert [a["datum"] for a in gefiltert] == ["2026-11-14", "2026-12-01"]
+
+
+# --- Rücklauf Review P2: Fehlerpfade, CRLF-Trenner, Inline-Code, Kollision ---
+
+
+def test_abweichender_kopf_in_fortsetzung_ohne_schreiben(tmp_path):
+    teil1 = tmp_path / "log.md"
+    teil2 = tmp_path / "log-2.md"
+    teil1.write_text(
+        "# Projekt-Log\n\n## 2026-12-12\n- A\n", encoding="utf-8"
+    )
+    teil2.write_text(
+        "# ANDERER Kopf\n\n## 2026-12-13\n- B\n", encoding="utf-8"
+    )
+    vorher = {teil1: teil1.read_bytes(), teil2: teil2.read_bytes()}
+
+    bericht = log_rotation.splitte(teil1)
+
+    assert bericht["fehler"]
+    assert bericht["geschrieben"] is False
+    assert teil2.exists()
+    assert {teil1: teil1.read_bytes(), teil2: teil2.read_bytes()} == vorher
+
+
+def test_splitte_crlf_trenner_bei_fehlendem_umbruch(tmp_path):
+    pfad = tmp_path / "log.md"
+    eintraege = []
+    for nummer in range(40):
+        datum = (date(2026, 1, 1) + timedelta(days=nummer)).isoformat()
+        eintraege.append(
+            f"## {datum}\r\n- Eintrag {nummer}\r\n" + "x" * 8000 + "\r\n"
+        )
+    # Letzter (jüngster) Eintrag ohne finalen Umbruch: nach der Sortierung steht
+    # er vorn und braucht einen Trenner – der muss CRLF sein.
+    text = ("# Projekt-Log\r\n\r\n" + "".join(eintraege))[:-2]
+    pfad.write_bytes(text.encode("utf-8"))
+
+    bericht = log_rotation.splitte(pfad)
+
+    assert bericht["fehler"] == []
+    teile = _aktive_teile(tmp_path)
+    assert len(teile) > 1
+    assert all(teil.stat().st_size <= log_rotation.HARTE_GRENZE_BYTES for teil in teile)
+    for teil in teile:
+        roh = teil.read_bytes()
+        assert b"\r\n" in roh
+        assert b"\n" not in roh.replace(b"\r\n", b"")  # kein nacktes LF
+    assert log_rotation.splitte(pfad)["geschrieben"] is False
+
+
+def test_inline_code_oeffnet_keinen_zaun():
+    text = (
+        "## 2026-12-01: A\n"
+        "```code```\n"
+        "## 2026-12-02: B\n"
+    )
+
+    _, abschnitte = log_rotation.zerlege_log(text)
+
+    assert [a["datum"] for a in abschnitte] == ["2026-12-01", "2026-12-02"]
+
+
+def test_familie_kollision_ist_fehler(tmp_path):
+    (tmp_path / "log.md").write_text(
+        "# Log\n\n## 2026-12-01\n- A\n", encoding="utf-8"
+    )
+    (tmp_path / "log-2.md").write_text("## 2026-12-02\n- B\n", encoding="utf-8")
+    (tmp_path / "log-02.md").write_text("## 2026-12-03\n- C\n", encoding="utf-8")
+
+    bericht = log_rotation.splitte(tmp_path / "log.md")
+
+    assert any("doppelt" in fehler for fehler in bericht["fehler"])
+    assert bericht["geschrieben"] is False
+    assert (tmp_path / "log-2.md").exists()
+    assert (tmp_path / "log-02.md").exists()
