@@ -11,6 +11,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A55: Session-Namen in Registry und Sessions-Tabelle](a55-session-namen.md) - Registry-Feld `name`, Anzeige Name + ID in Tabelle/Status, Fallback auf ID bei Altdaten — **in Planung** (Welle 3)
 * [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](a56-tagesstart.md) - Startprozedur mit Log-Auswertung und -Rotation, Session-Bereinigung nach Startdatum/Boot-ID, Startprompts, zentrale App-URL und Telegram nur bei Handlungsbedarf mit Datei-Link — **in Planung** (Welle 3)
 * [A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken](a57-fragen-kanal.md) - Worker legen Fragen in die Aufgabe und arbeiten weiter; Master meldet per Telegram mit direktem Datei-Link; Antworten per Markierung oder Mensch-Nachtrag — **in Planung** (Welle 3)
+* [A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen](a58-log-archivierung.md) - Session-Log rotiert schon täglich (A56); Projekt- und Entscheidungslog werden bei Wellenabschluss monatsweise in Archivdateien überführt, Ausführung beim Tagesstart, App zeigt weiterhin alles — **offen** (Phase 2 Planung; Vorschlag der Fragen-Session 2026-12-13, nicht freigegeben)
 
 
 # Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)

@@ -44,3 +44,4 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 - [A55: Lesbare Session-Namen](/aufgaben/a55-session-namen.md)
 - [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](/aufgaben/a56-tagesstart.md)
 - [A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken](/aufgaben/a57-fragen-kanal.md)
+- [A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen](/aufgaben/a58-log-archivierung.md)
