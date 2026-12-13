@@ -8,7 +8,7 @@ priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: Vorschlag der Fragen-Session angelegt, wartet auf Planung und Freigabe"
+aktuell: "PM: A58 an Master übergeben (Postfach-Auftrag 2026-12-13), wartet auf Planung nach A56-Abschluss"
 freigabe: false
 ---
 
@@ -91,3 +91,4 @@ Testdateien: neu `definitions/tools/tests/test_log_rotation.py` (oder in `test_t
 # Ergebnisse
 
 - 2026-12-13 — Fragen-Session (PM): Vorschlag erarbeitet und als A58 angelegt. Status `offen`, nicht freigegeben (Freigabe ist Menschen-Recht). Nächster Schritt: `planner` feint die Planung aus, danach wartet die Aufgabe auf die Freigabe der Projektleitung; Umsetzung erst nach Abschluss von A56 (gleiche Dateien) und nach Freigabe.
+- 2026-12-13 — Fragen-Session: Aufgabe auf Weisung der Projektleitung an den Master übergeben (Postfach-Nachricht `20261213T113713412182Z-ses_d91050a25ffePiDJaKGNyS56q8`, Art `auftrag`, zugestellt in die Master-Inbox). Der Master übernimmt die weitere Steuerung: nach A56-Abschluss `planner` beauftragen, dann Freigabe bei der Projektleitung einholen.
