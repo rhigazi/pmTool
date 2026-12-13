@@ -515,3 +515,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Die Projektleitung muss Aufgaben nach nachgetragenen Informationen oder einer nicht möglichen Abnahme wieder an den Agenten zurückgeben können. Bisher war nur der Weg in die Klärung möglich, nicht zurück. `owner` bleibt bewusst separat umschaltbar; `phase` geht auf Planung zurück, damit keine offene Aufgabe in einer späten Phase hängt.
 
 **Auswirkung:** R1 in `wissen/projekt/planung.md` wird um `Offen` erweitert; `meta.py`, die Detailansicht und die zugehörigen Tests werden über A53 angepasst.
+
+## 2026-12-13: A51 wartet auf A50-Merge; Planung/Doku laufen vorab
+
+**Entscheidung:** A51 (Datei-Locks) bleibt in Welle 3 freigegeben, die Umsetzung startet aber erst nach dem Merge von A50. Vorab werden der Planabgleich mit dem aktuellen Code-Stand und die Dokumentation auf der Feature-Seite erledigt.
+
+**Begründung:** A51-P4 (Commit-Barriere) hängt an A50-P1 (API-Durchsetzung); A50 und A51 ändern dieselben heißen Dateien (`session.py`, `server.py`, `README.md`). Parallele Umsetzung würde Merge-Konflikte und doppelte Arbeit erzeugen.
+
+**Auswirkung:** A51 bleibt bis zum A50-Merge in `geplant`; eine Sitzung bereitet Plan und Doku vor, die Umsetzung folgt nach dem Merge.

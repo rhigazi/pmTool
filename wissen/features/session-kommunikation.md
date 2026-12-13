@@ -19,6 +19,7 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 - **Postfach & Übergabe:** JSON-Nachrichten je Session, gelesen bei Rundenwechsel; validierter `# Übergabe`-Abschnitt in der Aufgabe.
 - **App-Reiter „Sessions":** Liste mit Status und Sperren; Lösch-Markierung ist ein Menschen-Kanal (mit Bestätigung, wenn die Session noch lebt).
 - **Durchsetzung:** API-Prüfung für Session-Aufrufer, verbindliche Regeln in `AGENTS.md`/`definitions/AGENTS.md`, Aufräumen in `start.sh`.
+- **Datei-Sperren & Commit-Barriere (A51, Ausbaustufe):** Feingranulare Sperren je gemeinsam genutzter Datei (Halter, Aufgabe, Lease); Kopplung an den Aufgaben-Claim (atomar, alles oder nichts) inkl. Freigabe beim Release; Aufräumen toter Datei-Sperren über den Abgleich; `pre-commit`-Barriere gegen Änderungen an fremd gesperrten Dateien; Notfall-Ausnahme `--force` nur über den Menschen-Kanal mit Vermerk. Umsetzung erst nach dem A50-Merge (Entscheidung der Projektleitung 2026-12-13).
 
 # Akzeptanzkriterien
 
@@ -28,6 +29,7 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 - Die Projektleitung sieht alle Sessions im eigenen Reiter und kann falsche Einträge zum Löschen markieren.
 - Ein Unter-Agent kann die Sperre seiner Arbeitssession nicht verwaisen lassen.
 - Bestehende OKF-Ansichten und der Bundle-Scan bleiben unverändert (Laufzeitdateien sind kein `.md`).
+- Ein Commit, der fremd gesperrte Dateien ändert, wird blockiert; `--force` ist nur über den Menschen-Kanal mit Vermerk möglich (A51).
 
 # Zugehörige Aufgaben
 

@@ -464,6 +464,8 @@ Damit die Pakete echt parallel laufen können, wird `session.py` nicht zur Monol
 | `definitions/tools/session_postfach.py` | Postfach (senden/lesen/quittieren) und Übergabe | A48 |
 | `definitions/tools/pruefe_sperren.py` | Commit-Barriere | A51 |
 
+> **Stand 2026-12-13:** Der Split in `session_sperren.py`/`session_postfach.py` wurde in A47/A48 nicht umgesetzt – Claim/Release samt Sperr-Helfern und Postfach liegen in `session.py`. A51 erweitert daher ebenfalls `session.py`; ein späterer Split wäre eine eigene Aufgabe (siehe A51-Abschnitt).
+
 Gemeinsame Helfer aus A45, die alle Module nutzen (stabil halten):
 
 - `bundle_root() -> Path` (Env `BUNDLE_ROOT`, sonst Projekt-/CWD-Erkennung), `jetzt() -> datetime` (UTC, injizierbar),
@@ -810,22 +812,29 @@ Konfliktgruppen: **G-SRV**, **G-RULE** (`AGENTS.md` + `definitions/AGENTS.md`), 
 
 ### A51: Datei-Locks und harte Durchsetzung (Priorität niedrig, Ausbaustufe)
 
-Konfliktgruppen: **G-C**, **G-HOOK** (`git-hooks/pre-commit`, `pruefe_sperren.py`), **G-IGN**.
+**Ausgangslage (Abgleich mit dem Code-Stand, 2026-12-13):**
+
+- **Freigabe:** Aufgabe A51 und Welle 3 tragen `freigabe: true` – beide Gates sind erfüllt. Die Wartezeit ist rein technisch (Abhängigkeit), kein Freigabe-Gate.
+- **Umsetzung erst nach dem A50-Merge:** Die Projektleitung hat angeordnet, dass die **gesamte** A51-Umsetzung erst nach dem Merge von A50 startet (Entscheidungslog 2026-12-13). Grund (Entscheidungslog): A51-P4 hängt an A50-P1; A50 und A51 ändern dieselben heißen Dateien (`session.py`, `session_abgleich.py` durch A50-F7/A51-P3, laut Entscheidungslog auch `server.py` und `README.md`). A50 ist in Arbeit (Worktree `a50-regeln`, u. a. F4/F5/F7 umgesetzt); **A50-P1 ist noch nicht umgesetzt**. P1 wäre technisch startklar (A47-P5 abgeschlossen), wird aber nach dieser Anordnung ebenfalls erst nach dem A50-Merge begonnen. Planung und Doku laufen vorab.
+- **Kein Modul-Split:** `session_sperren.py` existiert nicht. A47 hat Claim/Release samt Sperr-Helfern direkt in `definitions/tools/session.py` umgesetzt (A47 „Betroffene Dateien": `session.py` erweitern), Postfach (A48) ebenfalls; der Abgleich liegt in `session_abgleich.py`. Ein beschlossener Split ist nicht dokumentiert – A51 erweitert daher `session.py`. Ein späterer Split wäre eine eigene Aufgabe/Entscheidung, nicht Teil von A51.
+- **Sperr-Ablage:** `wissen/aufgaben/.sperren/` ist bereits in `.gitignore` erfasst (A47); Datei-Sperren unter `…/.sperren/dateien/` brauchen keine neue Zeile.
+
+Konfliktgruppen: **G-S1** (`session.py`), **G-A** (`session_abgleich.py`), **G-HOOK** (`git-hooks/pre-commit`, `pruefe_sperren.py`). Die Konfliktmatrix führt A51-P1…P4 zusätzlich unter G-C – das stammt aus der ursprünglich geplanten Modulaufteilung (`session_sperren.py`) und ist mit dem obigen Stand zu lesen.
 
 #### A51-P1: Datei-Claim
 
-- **Priorität:** niedrig · **Abhängigkeiten:** A47-P5 · **Dateien:** `session_sperren.py`, `definitions/tools/tests/test_datei_locks.py` (neu)
+- **Priorität:** niedrig · **Abhängigkeiten:** A47-P5 (abgeschlossen) · **Dateien:** `definitions/tools/session.py` (erweitern), `definitions/tools/tests/test_datei_locks.py` (neu)
 - **AK-Bezug:** AK-1
 
 | # | Testfall | Ausführung | Erwartetes Ergebnis |
 |---|---|---|---|
-| 1 | erster Datei-Claim | `datei claim <pfad>` | Exit 0, Datei `.sperren/dateien/<sha256(normalisiert)>.json` mit Halter, Aufgabe, Lease |
+| 1 | erster Datei-Claim | `datei claim <pfad>` | Exit 0, Datei `wissen/aufgaben/.sperren/dateien/<sha256(normalisiert)>.json` mit Halter, Aufgabe, Lease |
 | 2 | zweiter durch andere Session | | Exit 4, Meldung mit Halter und Aufgabe |
 | 3 | Normalisierung | `./x` vs. `x` | dieselbe Sperre |
 
 #### A51-P2: Kopplung Aufgabe → Dateien (atomar) und Release
 
-- **Priorität:** niedrig · **Abhängigkeiten:** A51-P1 · **Dateien:** `session_sperren.py`, `test_datei_locks.py`
+- **Priorität:** niedrig · **Abhängigkeiten:** A51-P1 · **Dateien:** `definitions/tools/session.py` (erweitern), `test_datei_locks.py`
 - **AK-Bezug:** AK-2
 
 | # | Testfall | Ausführung | Erwartetes Ergebnis |
@@ -836,8 +845,9 @@ Konfliktgruppen: **G-C**, **G-HOOK** (`git-hooks/pre-commit`, `pruefe_sperren.py
 
 #### A51-P3: Reaper für tote Datei-Sperren
 
-- **Priorität:** niedrig · **Abhängigkeiten:** A46-P2, A51-P1 · **Dateien:** `session_abgleich.py`, `test_datei_locks.py`
+- **Priorität:** niedrig · **Abhängigkeiten:** A46-P2 (abgeschlossen), A51-P1 · **Dateien:** `definitions/tools/session_abgleich.py`, `test_datei_locks.py`
 - **AK-Bezug:** AK-4
+- **Hinweis:** A50-F7 ändert `session_abgleich.py` im laufenden A50 – daher ebenfalls erst nach dem A50-Merge.
 
 | # | Testfall | Ausführung | Erwartetes Ergebnis |
 |---|---|---|---|
@@ -846,7 +856,7 @@ Konfliktgruppen: **G-C**, **G-HOOK** (`git-hooks/pre-commit`, `pruefe_sperren.py
 
 #### A51-P4: Commit-Barriere
 
-- **Priorität:** niedrig · **Abhängigkeiten:** A51-P2, A50-P1 · **Dateien:** `definitions/tools/pruefe_sperren.py` (neu), `definitions/git-hooks/pre-commit` (neu), `test_datei_locks.py`
+- **Priorität:** niedrig · **Abhängigkeiten:** A51-P2, A50-P1 – **Umsetzung erst nach dem A50-Merge** (A50-P1 ist noch nicht umgesetzt; Anordnung der Projektleitung) · **Dateien:** `definitions/tools/pruefe_sperren.py` (neu), `definitions/git-hooks/pre-commit` (neu), `test_datei_locks.py`
 - **AK-Bezug:** AK-3
 
 | # | Testfall | Ausführung | Erwartetes Ergebnis |
