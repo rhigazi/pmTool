@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: P2 verifiziert (146 Tests grün); P3 wartet auf A50-Merge"
+aktuell: "reviewer: A53-P2 (Review 1ee51fa)"
 freigabe: true
 ---
 
