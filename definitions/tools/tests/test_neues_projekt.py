@@ -705,7 +705,9 @@ def verify_kopie_bauen(root):
         shutil.copy2(quelle, agenten / quelle.name)
 
     (root / "tools" / "tests").mkdir(parents=True)
-    shutil.copy2(REPO_ROOT / "tools" / "telegram_send.py", root / "tools" / "telegram_send.py")
+    # telegram_send importiert für Detail-Links tagesstart, tagesstart importiert session.
+    for modul in ("telegram_send", "tagesstart", "session"):
+        shutil.copy2(REPO_ROOT / "tools" / f"{modul}.py", root / "tools" / f"{modul}.py")
     shutil.copy2(
         REPO_ROOT / "tools" / "tests" / "test_telegram_send.py",
         root / "tools" / "tests" / "test_telegram_send.py",
