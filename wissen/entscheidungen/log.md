@@ -555,3 +555,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Die Aufgabe ist der gemeinsame Kommunikationskanal; Fragen gehen dort nicht verloren und sind im richtigen Kontext beantwortbar. Worker müssen nicht untätig warten, und die Projektleitung bekommt genau eine handlungsorientierte Nachricht mit Link statt vieler unklarer Zwischenmeldungen.
 
 **Auswirkung:** Neue Aufgabe A57 (Welle 3), abhängig von A54 (Protokoll/Wache) und A56 (App-URL/Link-Bau/Telegram-Format).
+
+## 2026-12-13: Abschluss-Meldung – Session-Fenster schließen
+
+**Entscheidung:** Sobald eine Worker-Session fertig ist (Status `fertig`/`beendet`, Aufgabe abgeschlossen und Sperre freigegeben), schickt der Master der Projektleitung eine Telegram-Nachricht mit Session, Ergebnis und dem Hinweis, das Fenster zu schließen. Solange noch Arbeit läuft, kommt keine solche Meldung.
+
+**Begründung:** Die Projektleitung soll offene Session-Fenster erst schließen, wenn die Arbeit wirklich abgeschlossen ist – und nicht selbst raten müssen, wann eine Session fertig ist.
+
+**Auswirkung:** A56 ergänzt das Telegram-Format um die Abschluss-Meldung, A54 den Status `fertig`; die 5-Minuten-Kontrolle des Masters prüft es laufend.
