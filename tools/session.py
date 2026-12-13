@@ -1668,12 +1668,14 @@ def cmd_nachricht_senden(args) -> int:
 
 
 def _master_session() -> str:
-    """ID der Master-Session (Rolle PM, Name „Master")."""
+    """ID der Master-Session (Rolle PM, Name „Master“, nicht beendet)."""
     verzeichnis = sessions_verzeichnis()
     dateien = sorted(verzeichnis.glob(f"s*{REGISTRY_ENDUNG}")) if verzeichnis.is_dir() else []
     for pfad in dateien:
         eintrag, _fehler = _lese_registry_datei(pfad)
-        if not eintrag or str(eintrag.get("rolle") or "") != "PM":
+        if not eintrag or str(eintrag.get("status") or "") == STATUS_BEENDET:
+            continue
+        if str(eintrag.get("rolle") or "") != "PM":
             continue
         if str(eintrag.get("name") or "").strip().lower() != "master":
             continue
@@ -1691,28 +1693,39 @@ def _kurzfassung(offen: list[dict]) -> str:
     return f"{anzahl} {wort} ({nummern})"
 
 
+def _merke_fragen_stand(session_id: str, aufgabe: str, anzahl: int) -> None:
+    """Schreibt Aufgabe und Anzahl offener Fragen in die Registry."""
+    _, eintrag = _lade_registrierten_eintrag(session_id)
+    eintrag = dict(eintrag)
+    eintrag["aufgabe"] = aufgabe
+    eintrag["offene_fragen"] = anzahl
+    schreibe_registry(eintrag)
+
+
 def cmd_frage_melden(args) -> int:
     """Meldet offene Fragen einer Aufgabe an den Master und pflegt den Status.
 
     A57/P2: liest den Fragen-Abschnitt der Aufgabe, aktualisiert in der
     Registry ``aufgabe`` und ``offene_fragen`` und sendet bei offenen Fragen
     eine Nachricht ``art: frage`` mit Aufgabe, Nummern, Anzahl und Detail-Link.
+    Die Registry wird erst nach erfolgreichem Versand fortgeschrieben.
     """
     import fragen as fragen_modul
 
     session_id = _pruefe_session_id(ermittle_session_id(args.session))
     aufgabe = _pruefe_aufgabe(args.aufgabe)
     pfad = _finde_aufgaben_datei(aufgabe)
-    fragen_liste = fragen_modul.parse_fragen(pfad.read_text(encoding="utf-8"))
+    try:
+        inhalt = pfad.read_text(encoding="utf-8")
+    except UnicodeDecodeError as fehler:
+        raise EingabeFehler(
+            f"Aufgaben-Datei {aufgabe} ist nicht als UTF-8 lesbar ({pfad})."
+        ) from fehler
+    fragen_liste = fragen_modul.parse_fragen(inhalt)
     offen = fragen_modul.offene_fragen(fragen_liste)
 
-    _, eintrag = _lade_registrierten_eintrag(session_id)
-    eintrag = dict(eintrag)
-    eintrag["aufgabe"] = aufgabe
-    eintrag["offene_fragen"] = len(offen)
-    schreibe_registry(eintrag)
-
     if not offen:
+        _merke_fragen_stand(session_id, aufgabe, 0)
         print(f"Keine offenen Fragen in {aufgabe} – nichts gemeldet.")
         return EXIT_OK
 
@@ -1720,14 +1733,14 @@ def cmd_frage_melden(args) -> int:
     link = detail_link(f"aufgaben/{aufgabe}.md")
     kurz = args.text or _kurzfassung(offen)
     nummern = [frage["nummer"] for frage in offen]
-    text = (
+    nachricht = (
         f"{aufgabe}: {kurz} | Datei: {link}\n"
         "Bitte in der Aufgabe unter „Fragen an die Projektleitung“ antworten."
     )
     sende_nachricht(
         an=an,
         von=session_id,
-        text=text,
+        text=nachricht,
         betreff=f"Fragen offen: {aufgabe}",
         art="frage",
         zusatz={
@@ -1737,6 +1750,7 @@ def cmd_frage_melden(args) -> int:
             "link": link,
         },
     )
+    _merke_fragen_stand(session_id, aufgabe, len(offen))
     print(f"Fragen gemeldet an s{an}: {aufgabe} ({kurz}) | Datei: {link}")
     return EXIT_OK
 

@@ -22,11 +22,13 @@ from pathlib import Path
 FRAGEN_TITEL = "Fragen an die Projektleitung"
 NACHTRAEGE_TITEL = "Nachträge"
 
-_UEBERSCHRIFT = re.compile(r"^(?P<raute>#+)\s+(?P<titel>.*?)\s*$")
+_UEBERSCHRIFT = re.compile(r"^\s*(?P<raute>#+)\s+(?P<titel>.*?)\s*$")
 _FRAGE = re.compile(r"^\s*(?:[-*]+\s*)?Q(?P<nummer>\d+)\b(?P<rest>.*)$", re.IGNORECASE)
+# Autor-Teil bewusst tolerant: Datum (ISO oder nicht) und Doppelpunkt dürfen
+# innerhalb oder außerhalb der Fettschrift stehen.
 _MARKER = re.compile(
     r"^\s*>\s*\*\*(?P<art>Antwort|Verarbeitet|Nachtrag)\s*"
-    r"\((?P<autor>[^,)]+?)(?:,\s*(?P<datum>\d{4}-\d{2}-\d{2}))?\):\*\*\s*"
+    r"\((?P<autor>[^)]*)\)\s*:?\s*\*\*\s*:?\s*"
     r"(?P<text>.*)$",
     re.IGNORECASE,
 )
@@ -55,8 +57,8 @@ def _titel_text(rest: str) -> str:
     return rest.strip().lstrip("*:.)–-").strip().strip("*").strip()
 
 
-def _marker_bloecke(zeilen: list[str]) -> list[tuple[str, str, str | None, str]]:
-    """Alle Marker-Blöcke als ``(art, autor, datum, text)``.
+def _marker_bloecke(zeilen: list[str]) -> list[tuple[str, str]]:
+    """Alle Marker-Blöcke als ``(art, text)``.
 
     Folgezeilen eines Blockquotes (``> …``) gehören zum Marker, bis ein neuer
     Marker, ein Nicht-Zitat oder das Abschnittsende kommt.
@@ -79,15 +81,24 @@ def _marker_bloecke(zeilen: list[str]) -> list[tuple[str, str, str | None, str]]
             inhalt.append(zitat.group("text"))
             index += 1
         text = "\n".join(teil.strip() for teil in inhalt).strip()
-        bloecke.append(
-            (
-                treffer.group("art").lower(),
-                treffer.group("autor").strip(),
-                treffer.group("datum"),
-                text,
-            )
-        )
+        bloecke.append((treffer.group("art").lower(), text))
     return bloecke
+
+
+def _merke_antwort(frage: dict, inhalt: str, quelle: str) -> None:
+    """Übernimmt die Antwort und öffnet die Verarbeitung wieder."""
+    frage["antwort"] = inhalt
+    frage["quelle"] = quelle
+    frage["verarbeitet"] = False
+
+
+def _wende_nachtrag_an(fragen: list[dict], inhalt: str) -> None:
+    """Ordnet einen Nachtrag über seinen ``Q<N>``-Bezug den Fragen zu."""
+    for treffer in _Q_BEZUG.finditer(inhalt):
+        nummer = int(treffer.group("nummer"))
+        for frage in fragen:
+            if frage["nummer"] == nummer:
+                _merke_antwort(frage, inhalt, "nachtrag")
 
 
 def parse_fragen(text: str) -> list[dict]:
@@ -120,25 +131,20 @@ def parse_fragen(text: str) -> list[dict]:
         if aktuell is not None:
             aktuell["zeilen"].append(zeile)
 
+    # Marker in Dateireihenfolge: die letzte Antwort gewinnt, ``Verarbeitet``
+    # zählt nur, wenn bereits eine Antwort vorliegt.
     for frage in fragen:
-        for art, _autor, _datum, inhalt in _marker_bloecke(frage["zeilen"]):
-            if art == "antwort" and frage["antwort"] is None:
-                frage["antwort"] = inhalt
-                frage["quelle"] = "antwort"
-            elif art == "verarbeitet":
+        for art, inhalt in _marker_bloecke(frage["zeilen"]):
+            if art == "antwort":
+                _merke_antwort(frage, inhalt, "antwort")
+            elif art == "nachtrag":
+                _wende_nachtrag_an(fragen, inhalt)
+            elif art == "verarbeitet" and frage["antwort"] is not None:
                 frage["verarbeitet"] = True
 
-    for art, _autor, _datum, inhalt in _marker_bloecke(
-        _abschnitt(zeilen, NACHTRAEGE_TITEL)
-    ):
-        if art != "nachtrag":
-            continue
-        for treffer in _Q_BEZUG.finditer(inhalt):
-            nummer = int(treffer.group("nummer"))
-            for frage in fragen:
-                if frage["nummer"] == nummer and frage["antwort"] is None:
-                    frage["antwort"] = inhalt
-                    frage["quelle"] = "nachtrag"
+    for art, inhalt in _marker_bloecke(_abschnitt(zeilen, NACHTRAEGE_TITEL)):
+        if art == "nachtrag":
+            _wende_nachtrag_an(fragen, inhalt)
     return fragen
 
 
@@ -160,6 +166,8 @@ def lies_fragen(pfad: str | Path) -> list[dict]:
     """Fragen einer Aufgaben-Datei (fehlt die Datei → leere Liste)."""
     try:
         text = Path(pfad).read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, UnicodeDecodeError):
+        # Wache-Schutz: fehlende oder nicht UTF-8 lesbare Dateien dürfen die
+        # Statuskontrolle nicht abbrechen.
         return []
     return parse_fragen(text)
