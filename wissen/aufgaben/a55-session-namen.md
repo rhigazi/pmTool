@@ -53,3 +53,114 @@ Testdateien: `definitions/tools/tests/test_session.py`, `definitions/app/tests/t
 
 - Baut auf A49 (Sessions-Reiter) und A45 (Registry) auf.
 - Kein OpenCode-Datenbankzugriff: Der Name ist Registry-Daten.
+
+# Feinplanung (TDD)
+
+## P1: Registry-Feld `name` und CLI (`session.py`)
+
+**Ziel:** Optionales Feld `name` im Registry-Eintrag; `start --name`, Befehl `name`,
+Status-Anzeige Name + ID, Fallback auf die ID bei Altdaten.
+
+**Dateien:** `definitions/tools/session.py`, `definitions/tools/tests/test_session.py`
+
+**Testfälle (zuerst, rot):**
+- **T1a:** `start --name "A55 – Session-Namen"` → Registry-JSON enthält `name`.
+- **T1b:** zweites `start` ohne `--name` → vorhandener Name bleibt unverändert.
+- **T1c:** `start --name "Neu"` erneut → Name wird aktualisiert.
+- **T2a:** `name abc "Neuer Name"` → Registry enthält den neuen Namen.
+- **T2b:** `name abc ""` und `name abc "   "` → Exit 2, Datei unverändert.
+- **T2c:** `name unbekannt "X"` → Exit 2, keine Datei angelegt.
+- **T3:** Altdaten-JSON ohne `name` → `status` zeigt die ID wie bisher, kein Fehler.
+- **T4:** `status` mit Namen → Ausgabe enthält Name und ID (z. B.
+  `A55 – Session-Namen (sabc): …`).
+- **T7:** Unicode (`–`, `ä`, `ö`) überlebt `start`/`name`/`status` (JSON mit
+  `ensure_ascii=False`).
+
+**Umsetzung:**
+- `REGISTRY_FELDER` um `name` erweitern (13 Felder); `_standard_eintrag` setzt
+  `name: ""`.
+- `cmd_start`: `--name` validieren (getrimmt nicht leer, sonst `EingabeFehler` →
+  Exit 2) und setzen; ohne `--name` bleibt ein vorhandener Name erhalten.
+- Neuer Befehl `name <session-id> "<Name>"` (`cmd_name` + Parser): nur für
+  registrierte Sessions, leerer Name = EingabeFehler, Schreiben über
+  `schreibe_registry` (atomar).
+- `cmd_status`: bei vorhandenem Namen `{name} (s{id}): …`, sonst `s{id}: …`
+  (bestehendes Format).
+- Bestehenden Test `test_start_legt_registry_an` an 13 Felder anpassen.
+
+**Abhängigkeiten:** keine.
+
+## P2: API-Feld `name` (`sessions_api.py`)
+
+**Ziel:** `/api/sessions` liefert `name` je Eintrag (`""` bei Altdaten), `id`
+bleibt unverändert; auch das Ergebnis von `markiere` enthält den Namen.
+
+**Dateien:** `definitions/app/sessions_api.py`,
+`definitions/app/tests/test_sessions_api.py`
+
+**Testfälle (zuerst, rot):**
+- **T5a:** Registry-Eintrag mit `name` → API-Eintrag enthält `name`, `id`
+  unverändert.
+- **T5b:** Eintrag ohne `name` → `name == ""` (Fallback).
+- **T5c:** kaputte Registry-Datei → Hinweis-Eintrag mit `name == ""`.
+- **T5d:** `FELDER`-Set der API-Tests um `name` erweitern; `markiere`-Antwort
+  enthält `name`.
+
+**Umsetzung:** `_eintrag`, `_kaputter_eintrag` und `_ergebnis` um
+`"name": str(eintrag.get("name") or "")` ergänzen.
+
+**Abhängigkeiten:** P1 (Registry-Format; das Lesen reicht `name` durch).
+
+## P3: Sessions-Tabelle (`sessions.js`, `style.css`)
+
+**Ziel:** Erste Spalte zeigt den Namen als Haupttext und die ID als kleinen
+Zusatz; ohne Namen weiterhin nur die ID; Markierung „zu löschen markiert"
+bleibt sichtbar.
+
+**Dateien:** `definitions/app/static/js/sessions.js`,
+`definitions/app/static/style.css`, `definitions/app/tests/test_sessions_ui.py`
+
+**Testfälle (zuerst, rot):**
+- **T6a:** benannter Eintrag → erste Zelle beginnt mit dem Namen und enthält die
+  ID als Zusatz (eigenes Element mit Klasse `session-id`).
+- **T6b:** Eintrag ohne Namen → erste Zelle zeigt nur die ID (bestehende Tests
+  bleiben grün).
+- **T6c:** markierter benannter Eintrag → Marke „zu löschen markiert" bleibt in
+  der ersten Zelle.
+- **T7 (UI):** Name mit `–`, `ä`, `ö` und HTML-Payload wird als Text gerendert
+  (kein `img`/`script`-Knoten).
+
+**Umsetzung:** `erstelleSessionZelle` erweitern; CSS-Klasse `.session-id`
+(klein, gedämpft). Spaltenreihenfolge und Aktionen unverändert.
+
+**Abhängigkeiten:** P2 (API-Feld `name`).
+
+## P4: Spiegel, Doku und Verifikation
+
+**Ziel:** `tools/session.py` (installierter Spiegel) ist inhaltsgleich zur Quelle,
+Doku beschreibt Feld und Befehle, `definitions/verify.sh` ist grün.
+
+**Dateien:** `tools/session.py` (Spiegel), `README.md` bzw.
+`definitions/README.md` (Session-Registry: `start --name`, `name`, Feld `name`),
+ggf. `wissen/features/session-kommunikation.md` (Zugehörige Aufgaben).
+
+**Tests:** `test_verteilung.py` (Spiegel-Drift) grün; Root-Suite
+(`python3 -m pytest -q`) und `bash definitions/verify.sh .` grün.
+
+**Abhängigkeiten:** P1–P3.
+
+## P5: Bestandsdaten (AK-6)
+
+**Ziel:** Vorhandene Sessions über `session.py name` sprechend benennen, soweit
+eindeutig zuordenbar: Master (PM), A50, A54, A55. Nicht zuordenbare
+Alt-Einträge (zwei PM-Sessions ohne Heartbeat) bleiben unbenannt und werden im
+Abschlussbericht gemeldet.
+
+**Dateien:** `wissen/sessions/*.json` (Laufzeitdaten, gitignored)
+
+**Abhängigkeiten:** P1.
+
+## Reihenfolge
+
+P1 → P2 → P3 → P4 → P5 (jeweils Red → Green → Refactor; P2/P3 können nach P1
+parallelisiert werden).
