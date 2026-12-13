@@ -4,6 +4,8 @@
 
 ## 2026-12-13
 
+* **Update** (PM) – **[A53](/aufgaben/a53-status-ruecksetzung-offen.md) wieder aufgenommen:** Freigabe der Projektleitung liegt vor. P1 (`meta.setzen` kann `Offen`, `phase → 2 Planung`) ist in `6307c7a` gesichert; P2 (API-Pfad `POST /api/meta`) wurde an den `coder` vergeben. P3 (`detail.js`) wartet weiter auf A50-F3 (geteilte Datei).
+
 * **Update** (PM/documenter) – Aufgaben-Index gegen die Aufgaben-Dateien abgeglichen: Stand auf 2026-12-13 gesetzt; [A43](/aufgaben/a43-qmd-wissenssuche-integration.md), [A45](/aufgaben/a45-session-registry.md)–[A49](/aufgaben/a49-sessions-reiter.md) und [A52](/aufgaben/a52-session-ignore-verteilung.md) als abgeschlossen einsortiert; [A50](/aufgaben/a50-sperr-durchsetzung.md) laufend (in Umsetzung), [A51](/aufgaben/a51-datei-locks.md) freigegeben, [A39](/aufgaben/a39-testrunde-readme-abschluss.md) laufend; A21/A22 aus „Post-MVP" entfernt (abgeschlossen).
 
 ## 2026-12-12
