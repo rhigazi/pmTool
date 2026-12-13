@@ -2,6 +2,10 @@
 
 <!-- Einträge neueste zuerst; Format: ## YYYY-MM-DD (ISO-Datum), darunter Stichpunkte mit **Update**/**Creation**/**Deprecation** -->
 
+## 2026-12-13
+
+* **Update** (PM/documenter) – Aufgaben-Index gegen die Aufgaben-Dateien abgeglichen: Stand auf 2026-12-13 gesetzt; [A43](/aufgaben/a43-qmd-wissenssuche-integration.md), [A45](/aufgaben/a45-session-registry.md)–[A49](/aufgaben/a49-sessions-reiter.md) und [A52](/aufgaben/a52-session-ignore-verteilung.md) als abgeschlossen einsortiert; [A50](/aufgaben/a50-sperr-durchsetzung.md) laufend (in Umsetzung), [A51](/aufgaben/a51-datei-locks.md) freigegeben, [A39](/aufgaben/a39-testrunde-readme-abschluss.md) laufend; A21/A22 aus „Post-MVP" entfernt (abgeschlossen).
+
 ## 2026-12-12
 
 * **Update** (PM) — **[A46](/aufgaben/a46-session-abgleich.md) abgeschlossen (Lebendigkeitsprüfung und Start-Abgleich):** Tote Sessions werden über PID + Startzeit + Boot-ID erkannt; der Abgleich läuft bei `start`, vor jedem `claim` und periodisch im Server (Default 60 s), gibt die Sperren toter Sessions frei und übernimmt verwaiste Reaper-Locks nur nach Lebendigkeitsprüfung. Im Review FREIGEGEBEN; die K1–K4-Befunde wurden behoben. Die Testphase hat in S9 einen echten Designfehler aufgedeckt (die Registry hielt die kurzlebige CLI-PID → `claim` entfernte die eigene Session und endete mit „Eintrag ohne id"); Fix: Halter ist der langlebige Ahne (opencode-pty), `aufraeumen` schützt den eigenen Eintrag, Heartbeat wird bei start/claim/release erneuert. Nachprüfung S1–S10 **BESTANDEN**, 132 fokussierte Tests grün, Root-Suite **1994 passed** (1 umgebungsbedingter `test_t8` durch einen fremden `pmTool/`-Checkout), `verify.sh` Exit 0. Commits `65376ce`, `1b4ac17`, `d0d235e`, `3bfaa07`, `8e46439`, `5d37a53` (gepusht).

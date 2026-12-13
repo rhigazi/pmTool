@@ -4,4 +4,12 @@
   // Subagenten (planner, coder, reviewer, tester, documenter) nutzen
   // opencode/subq-savant-1.4-free — definiert in agents/*.md.
   "model": "opencode/subq-savant-1.4-free",
+  // Berechtigungen: alles ohne Rückfrage erlauben.
+  // .env-Dateien sind gesperrt (letzter Treffer gewinnt).
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+  ],
 }
