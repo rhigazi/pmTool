@@ -42,16 +42,6 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt.
 - **Telegram nur bei Handlungsbedarf:** Einzelne, fokussierte Nachrichten statt Sammel-Digests: `python3 tools/telegram_send.py --session A54 --problem … --stand … --aktion … --datei aufgaben/….md`. Ohne Handlungsbedarf wird nichts gesendet.
 - **Berichtskette:** Alle Sessions berichten an den Master; der Master entscheidet, was an die Projektleitung weitergegeben wird.
 
-## Master-Worker-Koordination
-
-- **Rolle des Masters:** Die Master-Session ist Controller und Dirigent: Sie führt die Session-Registry, kennt den Stand jeder Worker-Session (inklusive `unter_agenten`), prüft alle 2 Minuten Status, Sperren und Postfächer und entscheidet, was an die Projektleitung weitergegeben wird.
-- **Keine eigene Umsetzung:** Der Master setzt keine Aufgaben um. Für anstehende Arbeiten liefert er der Projektleitung einen kopierbaren Startprompt und den Session-Namen; gestartet werden die Sessions von der Projektleitung.
-- **Worker melden an den Master:** Jede Worker-Session berichtet Status, Blockaden, offene Fragen und Abschluss an den Master (`art: status|frage`), nicht direkt an die Projektleitung. Der Master filtert und benachrichtigt nur bei Handlungsbedarf.
-- **Worker-Pflichten:** Jede Worker-Session liest ihr Postfach bei Rundenstart und -ende, nach jedem Subagenten und vor `claim`/`release`; Statusabfragen des Masters werden nie ignoriert. Subagenten trägt sie mit `session.py unter` in den `unter_agenten`-Baum ein. Blockaden meldet sie sofort an den Master, statt stillschweigend weiterzulaufen.
-- **Anstoßen und Unterbrechen:** Der Master darf hängende Worker nativ anstoßen (`opencode run --session <ID> "<Text>"`) und nach erfolgloser Wiederholung unterbrechen. Frist: 10 Minuten ohne Reaktion, bei Bedarf anpassbar.
-- **Subagenten:** Sie bleiben im `unter_agenten`-Baum des Workers; der Worker hält diesen Baum aktuell.
-- **Abschluss:** Ist eine Worker-Session fertig (Aufgabe abgeschlossen, Sperre frei), sendet der Master der Projektleitung eine Telegram-Nachricht mit Session, Ergebnis und dem Hinweis, das Fenster zu schließen.
-
 ## Kommunikation & Sprache
 
 - Antworte immer auf Deutsch — auch Erklärungen, Zwischenstände und Rückfragen.
@@ -98,12 +88,18 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 - Nach Änderungen Typcheck bzw. Tests ausführen, sofern im Projekt vorhanden.
 - Generierte Dateien nicht manuell bearbeiten.
 
-## Session-Koordination
+## Session- & Master-Worker-Koordination
 
+- **Rolle des Masters:** Die Master-Session ist Controller und Dirigent: Sie führt die Session-Registry, kennt den Stand jeder Worker-Session (inklusive `unter_agenten`), prüft alle 2 Minuten Status, Sperren und Postfächer und entscheidet, was an die Projektleitung weitergegeben wird.
+- **Keine eigene Umsetzung:** Der Master setzt keine Aufgaben um. Für anstehende Arbeiten liefert er der Projektleitung einen kopierbaren Startprompt und den Session-Namen; gestartet werden die Sessions von der Projektleitung.
+- **Worker melden an den Master:** Jede Worker-Session berichtet Status, Blockaden, offene Fragen und Abschluss an den Master (`art: status|frage`), nicht direkt an die Projektleitung. Der Master filtert und benachrichtigt nur bei Handlungsbedarf.
+- **Worker-Pflichten:** Jede Worker-Session liest ihr Postfach bei Rundenstart und -ende, nach jedem Subagenten und vor `claim`/`release` (`tools/session.py postfach`) und quittiert Nachrichten der Projektleitung; Statusabfragen des Masters werden nie ignoriert. Subagenten trägt sie mit `session.py unter` in den `unter_agenten`-Baum ein. Blockaden meldet sie sofort an den Master, statt stillschweigend weiterzulaufen.
+- **Anstoßen und Unterbrechen:** Der Master darf hängende Worker nativ anstoßen (`opencode run --session <ID> "<Text>"`) und nach erfolgloser Wiederholung unterbrechen. Frist: 10 Minuten ohne Reaktion, bei Bedarf anpassbar.
+- **Subagenten:** Sie bleiben im `unter_agenten`-Baum des Workers; der Worker hält diesen Baum aktuell.
+- **Abschluss:** Ist eine Worker-Session fertig (Aufgabe abgeschlossen, Sperre frei), sendet der Master der Projektleitung eine Telegram-Nachricht mit Session, Ergebnis und dem Hinweis, das Fenster zu schließen.
 - **Start-Abgleich:** `start.sh` räumt beim Start (Schritt 6c) über `tools/session.py aufraeumen` tote Sessions und ihre Sperren auf.
 - **Claim vor der Arbeit:** Vor jeder Beauftragung wird die Aufgabe geclaimt (`tools/session.py claim <aufgabe>`); ohne Sperre wird nicht gearbeitet.
 - **Halter ist die Arbeitssession:** Unter-Agenten arbeiten unter der Sperre der Arbeitssession („verliehen") und werden nur in `unter_agenten` eingetragen, nie als Halter.
-- **Postfach bei jedem Rundenwechsel:** Nachrichten der Projektleitung im Postfach (`tools/session.py postfach`) lesen und quittieren.
 - **Release nach Abschluss:** Ist die Aufgabe erledigt, wird die Sperre freigegeben (`tools/session.py release <aufgabe>`).
 - **Fremde Sperren nie brechen:** Die Sperre einer lebenden Session wird nie eigenmächtig gebrochen; Abhilfe nur über den Abgleich oder den Menschen-Kanal (Projektleitung).
 - **Reiter „Sessions":** Die App zeigt Sessions, Sperren und Postfach im Reiter „Sessions".
