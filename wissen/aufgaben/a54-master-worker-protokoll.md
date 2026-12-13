@@ -2,14 +2,14 @@
 type: Task
 title: "A54: Master-Worker-Protokoll"
 description: Master-Session steuert Worker-Sessions verbindlich über einen Push-fähigen Kanal mit Statuspflicht, automatischer Kanalprüfung und einer Wache, die hängende Worker erkennt und bis zur Unterbrechung eskaliert.
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "tester: designierter Pre-Push-Lauf auf ruhigem Baum (Root-pytest -q + verify.sh); danach Bericht per Postfach an Master, Push erst nach Freigabe"
+aktuell: ""
 freigabe: true
 ---
 
@@ -272,7 +272,7 @@ Testdateien: `definitions/tools/tests/test_session.py` (erweitern), `definitions
 - [x] **P5-T7d (Q2 entschieden 2026-12-13 — verbindlich):** Test-first umsetzen (Red → Green → Refactor, erst nach Master-Freigabe): Skip bereits erreichter Eskalationsstufen — zweiter Lauf derselben Stufe ohne doppelten Log-Eintrag; Stufe 2 nach erreichter Stufe 1 ohne erneuten Push. Keine Alternative mehr (manuelle Stufenwahl per `--stufe` bleibt Eingabe, ersetzt T7d nicht). Erledigt 2026-12-13: Marker `sessions/<id>/eskalation.json` (analog Automation-Marker), Stufe ≤ erreicht → Skip ohne Aktion/Log; RED 2 failed → GREEN, Nachbarn `-k p5/t7d` 10 passed (coder+tester), lokal committed `b7b92bd`.
 - [x] **P6-T8d:** Test-first für `automation wache` (Master-Session, Name `wache:master`, `WACHE_PROMPT`; ohne Server/`opencode` → Exit 2, nichts geschrieben), dann Subcommand im Parser + `cmd_automation`. Durch AK-4 klar gefordert, kein Blocker. Erledigt 2026-12-13: Helper `automation_wache` (delegiert an `automation_einrichten`, idempotent), TDD RED 5 failed → GREEN 5 passed, Nachbarn `-k p6` 14 passed (coder+tester), lokal committed `8c11cd3`.
 - [x] **P7 (Q1 entschieden 2026-12-13, Option b — zusammenführen):** „Session-Koordination" und „Master-Worker-Koordination" in beiden `AGENTS.md` zu **einem** Abschnitt vereinen (alle Pflichtpunkte beider Abschnitte erhalten, kein doppelter/unklarer Regelblock) → A50-Test `test_agents_regel_session.py` (`t5d`) an Titel/Position des zusammengeführten Abschnitts anpassen → T9a/T9c auf den zusammengeführten Abschnitt ausrichten → T9b über A50-Test (`t5b`, sha256-gleich) absichern. Umsetzung erst nach Master-Freigabe (tabu bis Zentral-Lauf grün), danach frei (A50-Merge ist in `main`). Erledigt 2026-12-13: Abschnitt „Session- & Master-Worker-Koordination" (letzter Abschnitt, 13 Bullets, nur Postfach-Dopplung einmal geführt), t9a/t9c neu, Regel-Tests 18 passed (coder+tester), lokal committed `109c388`.
-- [ ] **P9:** Feature-Status in `wissen/features/session-kommunikation.md` + Eintrag in `wissen/log.md`, Spiegel via `bash definitions/setup.sh . --force`, Root-Suite + `definitions/verify.sh` (zentrale volle Kette, einmal vor Push), `graphify update .`, Koordinations-Commit der gemeinsamen Dateien durch A54, Push.
+- [x] **P9:** Feature-Status in `wissen/features/session-kommunikation.md` + Eintrag in `wissen/log.md`, Spiegel via `bash definitions/setup.sh . --force`, Root-Suite + `definitions/verify.sh` (zentrale volle Kette, einmal vor Push), `graphify update .`, Koordinations-Commit der gemeinsamen Dateien durch A54, Push. Erledigt 2026-12-13: Doku lokal committed `76d5852`/`f1896fc` (Spiegel je Paket cmp-geprüft; QMD + Graphify nachgeholt), vorläufiger Zentral-Lauf (verify grün, A58-Überschneidung) danach **designierter Pre-Push-Lauf auf ruhigem Baum grün** (Root-pytest 2234 passed Exit 0, `verify.sh` 9/9 Exit 0, vom Master an den Logs verifiziert), Push nach Master-Freigabe: `9772c14..f1896fc` auf `origin/main`, `ahead 0`.
 - [ ] **T10-Regression:** P1/P2/P4/P8 nach Grün des A57-Zentral-Laufs als bestätigt vermerken (keine Parallelvergabe derselben `session.py`).
 
 **Reihenfolge/Parallelisierung (aktualisiert):** `definitions/tools/session.py` sequenziell P1→P2→P3→P4→P5→P6 (gleiche Datei, keine Parallelvergabe); P5+P6 teilen `test_master_worker.py` → ebenfalls sequenziell; P8 app-seitig parallel möglich; P7 isoliert nach Q1; P9 zuletzt. Da P1–P4/P8 bereits vorhanden sind, startet die Umsetzung nach Freigabe faktisch mit P5-T7d bzw. P6-T8d (jeweils Red → Green → Refactor, fokussiert getestet: nur eigener Code + beeinflusste Nachbarn).
@@ -303,3 +303,4 @@ Q2 (P5): Ist T7d (Skip bereits erreichter Eskalationsstufen) verbindlich?
 - 2026-12-13: **P7** (AGENTS-Abschnitte zu „Session- & Master-Worker-Koordination" vereint, `t5d` angepasst, `t9a`/`t9c` neu) test-first umgesetzt (RED 12 failed → GREEN 18 passed, coder+tester), lokal committed `109c388`.
 - 2026-12-13: **P3-Spike**: Push an beschäftigter Wegwerf-Session beobachtet — Nachricht in Inbox eingereiht, 17 ms nach Turn-Ende zugestellt, kein Abbruch (Cleanup: Session entfernt/404). READMEs präzisiert (kein `delivery` im `opencode run`-Pfad), lokal committed `038ab3e`. Damit sind P1–P8 (Ist-Abgleich) abgeschlossen; P9 (Doku-Feinschliff + ein zentraler Lauf vor Push) folgt.
 - 2026-12-13: **P9-Doku** lokal committed `76d5852` (Feature-Status „in Umsetzung", `wissen/log.md`, README-Zeile `automation wache`). **Vorläufiger Zentral-Lauf** auf `76d5852` (tester, 1×): Root-`pytest -q` EXIT 1 (`2 failed, 2219 passed` — `test_setup_verteilung` t5b/t13, Fixture-verify „Test-Suite fehlgeschlagen"), `verify.sh` EXIT 0 grün. Ursache der 2 Roten: A58-P2 schrieb/committete **während** des Laufs (`7015f82`; alle vier `log_rotation`-Dateien mtime/Größe geändert, definitions-Testdatei zeitweise 14934 Bytes vs. Spiegel 5976). Gegenprüfung der 2 Tests auf `7015f82`: **2 passed** (90,36 s) — kein A54-Defekt. Gilt nach Master-Anordnung als vorläufig; designierter Pre-Push-Lauf auf ruhigem Baum + Push-Freigabe durch Master ausstehend. Logs: `/tmp/opencode/a54-central-*.log`.
+- 2026-12-13: **Abschluss** — Designierter Pre-Push-Lauf auf ruhigem Baum grün (Root-pytest 2234 passed Exit 0, `verify.sh` 9/9 Exit 0, A58-mtimes unverändert; Master-Verifikation). Push-Freigabe durch Master, Push `9772c14..f1896fc` → `origin/main` (`ahead 0`). Aufgabe abgeschlossen, Sperre freigegeben (diese Abschluss-Pflege selbst ist nach dem Push als uncommittete Änderung im Baum, gemeinsam mit den Session-Logs — Sync-Commit durch Master/nächste Session).

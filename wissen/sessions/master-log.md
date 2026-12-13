@@ -129,3 +129,156 @@ Session wurde aus der Registry entfernt; das Fenster ist geschlossen.
 
 - Projektleitung hat alle Session-Fenster geschlossen. Registry-Einträge von A50, A54, A56, A57 entfernt, Postfächer archiviert (`wissen/sessions/archiv/`), verwaiste Sperren unter `wissen/aufgaben/.sperren/` gelöscht. Nur der Master ist registriert.
 - Neustart der Worker erfolgt später gemeinsam mit der Projektleitung (Reihenfolge: A56 → A57 → A54 → A51/A53 nach dem A50-Merge).
+
+## Zentraler Tester statt doppelter Vollketten (2026-12-13, Projektleitung)
+
+- A56 und A57 laufen parallel (A57 nur eigene Dateien, bis A56-Commit gemeldet).
+- **Keine doppelte volle Testkette:** A57 fährt in P8 **kein** eigenes `verify.sh`/keine
+  komplette Root-Suite (Master-Weisung per Push an `ses_d90f1a207ffeQDlNl0v4iwDZmm`),
+  nur fokussierte A57-Tests. A56s laufender Verify ist die Baseline.
+- Danach organisiert der Master **einen** zentralen Tester-Lauf über den kombinierten
+  Stand (A56+A57) vor dem A54-Koordinations-Commit — ein Tester kontrolliert, was getestet wird.
+- **Präzisierung (Projektleitung):** Jeder testet nur Code, den er selbst geschrieben hat
+  (fokussiert). Die volle Kette läuft **nur einmal zentral unmittelbar vor dem Push** ins Repo.
+  Lokal committen erlaubt, Push erst nach grüner Zentralkette + Master-Freigabe.
+  Weisungen an A56 (`ses_d9108b143ffeZRKBWkGPRf3DtE`) und A57 (`ses_d90f1a207ffeQDlNl0v4iwDZmm`) gepusht.
+- Neu angelegt: **A58** Log-Archivierung (`521b2be`, `freigabe: false`, Planung später).
+
+## A56 lokal fertig + Master-Registry-Fix (2026-12-13, ~11:34)
+
+- A56: `0322f50` lokal committet (ahead 1, **nicht gepusht**), nur A56-exklusive Dateien;
+  fokussierte Tests je Seite 21 passed, Reviewer ohne kritische/wichtige Befunde.
+- `verify.sh`-Baseline Schritt 4 **vorbestehend rot** (seit `c5de91e`): Fixture kopiert nur
+  `telegram_send.py` + Test, `telegram_send.py:162` importiert `tagesstart` → `ModuleNotFoundError`.
+  Unabhängig vom sys-Fix; Behebung bei der gemeinsamen Datei (A54-Koordination / zentraler Lauf).
+- **Master jetzt registriert:** `ses_d910c3f0dffedZ7GbJkFQoo6zI` (Name „Master“). Damit ist der
+  Worker-Postfach-Versand an den Master wieder möglich; die alte ID `ses_d91c0b9e…` im Log oben
+  ist veraltet. Worker melden an `ses_d910c3f0dffedZ7GbJkFQoo6zI`.
+- **Nachbar-Regel (Projektleitung, Präzisierung):** Wer ein Modul berührt, testet fokussiert
+  auch die direkt beeinflussten Nachbarmodule mit und meldet das Ergebnis; ansonsten nur
+  eigener Code. Fixes nur in eigenen Dateien — Nachbar-/Gemeinschafts-Fixes über Master/A54.
+  Volle Kette unverändert nur zentral vor dem Push. A57: Parallel-Beschränkung aufgehoben
+  (A56 lokal committet `0322f50`), P2/P4-Dateien jetzt bearbeitbar; A56 läuft Nachbar-Tests
+  zu `tagesstart` nach.
+- **A58-Übergabe erhalten** (Postfach `art: auftrag`, Fragen-Session, quittiert): Nach A56-Abschluss
+  planner-Feinsplanung beauftragen (an A56-Session gepusht), dann Freigabe bei Projektleitung
+  einholen; erster echter Archiv-Lauf erst nach gesonderter PL-Freigabe nach W3 (AK-9).
+  A56-Stand final: `07b21ad` lokal (ahead 1), Nachbar-Tests Telegram 42 passed / Fixture 1 failed (vorbestehend).
+- **Baseline-Verify (11:25) beendet:** Nach 12 Min. praktisch ohne CPU-Fortschritt im Hauptprozess
+  abgebrochen (nested tmp-Läufe können kurz nachlaufen); ersetzt durch den zentralen Lauf vor Push.
+- **Prozess-Abweichung Push (~11:38):** Die Fragen-Session hat `07b21ad` (A56) + `0ef5417` (A58-Vermerk)
+  ohne Zentral-Lauf nach `origin/main` gepusht (dort jetzt HEAD). Inhaltlich unkritisch (fokussiert grün,
+  Fixture-Befund vorbestehend), aber Regel „volle Kette nur vor Push" verletzt. Stopp-Weisung an Fragen-Session
+  und A57 gepusht; weitere Pushes erst nach Zentral-Lauf + Master-Freigabe. A58-Feinplanung läuft via A56-Planner.
+- **Zentral-Lauf A56+A57 fertig (12:42):** Root `6 failed, 2190 passed, 40 skipped` (1676 s), verify Exit 1
+  (Schritte 4+7 rot, keine Drift). Alle 6 = vorbestehende Verify-Fixture-Kette (t3/t4/t10, t5b/t13,
+  test_neues_projekt), keine A56/A57-Rotstellen. A57 lokal `101bdcc`+`5060b23` (ahead 2, nicht gepusht).
+  Entscheidung der Projektleitung angefragt (Telegram): (a) Fixture-Fix via A54 + neuer Zentral-Lauf vor Push,
+  oder (b) dokumentierte Ausnahme-Push. Bis dahin kein Push, A54-Tabu bleibt.
+- **PL-Entscheid 1a + A58 Gate B (12:52–12:53, Fragen-Session-Postfach, alle quittiert):** Option 1a —
+  Fixture-Fix durch A54 (Tabu nur dafür aufgehoben, Auftrag an A54-Session gepusht), danach **ein** neuer
+  Zentral-Lauf, Push erst danach + Master-Freigabe, keine Ausnahme. A58: Gate B erteilt (`freigabe: true`
+  gesetzt, Chat-Freigabe in Aufgaben-Ergebnissen + Entscheidungslog protokolliert; Defaults Session-Archiv +
+  Schema bestätigt); Umsetzung erst nach Gate A (gepushter Stand nach Fix + Lauf). Q1/Q2 A54 entschieden
+  und verarbeitet (zusammenführen; T7d verbindlich).
+- **Fixture-Fix fertig + neuer Zentral-Lauf (13:32):** A54 lokal `9772c14` (nur
+  `test_neues_projekt.py`+Spiegel: `verify_kopie_bauen` kopiert jetzt telegram_send+tagesstart+session;
+  Ursache aller 6 = Importkette in Fixtures), 6 fokussiert grün (Coder+Tester), kein Push. Neuer zentraler
+  Lauf über A57-Tester angestoßen (Root + verify, ein Lauf vor Push); Push-Freigabe und A54-Tabu-Aufhebung
+  erst nach dessen Ergebnis. A54/A56/A57 warten bis dahin.
+
+## Gesamtstatus 14:53 (Statusbericht an PL via Fragen-Session)
+
+- **Gepusht (origin/main = 9772c14):** A56-Fix, A57 komplett (abgeschlossen/released), A54-Fixture-Fix.
+  Zentral-Lauf 14:13 grün bestätigt diesen Stand (Root 2196 passed, verify Exit 0).
+- **Lokal (ahead 7):** A54 P6 `8c11cd3`, P5 `b7b92bd`, P7 `109c388`, P3 `038ab3e`, P9-Doku `76d5852`;
+  A58 P1 `264ad8c`, P2 `7015f82` (Pause vor P3).
+- **Läuft:** A54-Zentral-Lauf seit 14:33 nur **vorläufig** (A58 schrieb bei der Sammlung von P2 mit;
+  2 F bisher, Tester-Klassifizierung ausstehend). Designierter sauberer Pre-Push-Lauf auf HEAD `7015f82`
+  folgt direkt danach auf ruhigem Baum (A58 pausiert, A54 ohne Schreibzugriffe).
+- **Gates:** A58 Gate A erfüllt (Push), Gate B erteilt (`freigabe: true`). Einziger aktiver Blocker für
+  A58 P3+ ist die Master-Pause bis zum sauberen Lauf; danach P2-Review/Test nachholen, AGENTS-Paket
+  koordiniert nach A54-P7/Push.
+- **Push:** bleibt gesperrt bis sauberer Lauf Exit 0 + Master-Freigabe (keine Ausnahme, PL 1a).
+  Reihenfolge: Vorlauf-Ende → sauberer Lauf → Push (A54 pusht Ahead-Kette) → A54-Abschluss + A58 P3+.
+- **Neuer Zentral-Lauf GRÜN (14:13):** Root `2196 passed, 0 failed` (1598 s), `verify.sh` Exit 0 (9/9,
+  keine Drift) — alle 6 Fixture-Rotstellen beseitigt. Master-Push-Freigabe an A57 erteilt (3 Commits:
+  `101bdcc`, `5060b23`, `9772c14`); A54-Tabu aufgehoben mit ahead-0-Guard (Start erst nach Push). Danach
+  meldet A57 Push + Release; A58-Gate A ist mit dem Push erfüllt (Umsetzung durch A56-Session auf Master-Anweisung).
+- **A54-Zentral-Lauf nur vorläufig (14:33 gestartet):** A58 schrieb parallel P2 (Commit `7015f82` um 14:39,
+  danach harte Pause bis zur Master-Meldung). Der Lauf gilt damit nur als Signal; der designierte Pre-Push-Lauf
+  wird auf ruhigem Baum (A54+A58-Stand inkl. `7015f82`) neu gefahren. Push bleibt bis dahin gesperrt.
+- **Vorlauf-Ergebnis + designierter Lauf (15:16):** Vorläufiger Lauf: pytest `2 failed/2219 passed`
+  (nur t5b/t13 aus dem A58-Mid-Run-Stand; Nachlauf auf `7015f82` = 2 passed), `verify.sh` Exit 0.
+  Designierter sauberer Pre-Push-Lauf an A54-Tester beauftragt (zuerst Doku-Koordinations-Commit nur
+  A54/A57-Aufgaben + Entscheidungslog, dann EIN Lauf Root+verify auf ruhigem Baum, A58 pausiert).
+- **Designierter Lauf GRÜN + Push-Freigabe (15:58):** Auf HEAD `f1896fc`: Root-pytest Exit 0
+  (2234 passed, 1624 s), `verify.sh` Exit 0 (9/9), A58-mtimes vor=nach unverändert — vom Master
+  eigenständig an den Logs verifiziert, Postfach-Nachricht quittiert. Push-Freigabe an A54 erteilt
+  (ahead 8 pushen, ahead-0-Beleg per Postfach, dann A54-Abschluss). A58-Pause danach aufheben.
+- **Push + A54-Abschluss + A58-Start (15:59):** Push `9772c14..f1896fc` Exit 0 (ahead 0, lokal
+  verifiziert), A54-Sperre frei, Aufgabe abgeschlossen (Abschluss-Pflege + sessions-Logs +
+  master-log bewusst uncommitted für nächsten Sync-Commit), Telegram „Fenster schließen" an PL.
+  A58-Pause aufgehoben (P2-Gegenprüfung, dann P3+; A58-Datei bereits wieder in Arbeit).
+
+## Tagesschluss 2026-12-13 – Übergabe an den nächsten Tag
+
+**Heute erreicht (gepusht, `origin/main` = `f1896fc`, ahead 0 nach Push):**
+- A57 (Fragen-Kanal) abgeschlossen und gepusht; A56-`sys`-Crash per TDD gefixt.
+- A54-Fixture-Fix (`9772c14`, PL-Option 1a) + A54 P5-T7d/P6-T8d/P7 (Q1 Option b: AGENTS-Abschnitte
+  vereint)/P3-Spike/P9-Doku; Aufgabe A54 abgeschlossen, Sperre frei, Session `fertig`.
+- Designierter zentraler Pre-Push-Lauf auf ruhigem Baum **grün** (Root-pytest 2234 passed Exit 0,
+  `verify.sh` 9/9 Exit 0, HEAD `f1896fc`) → Push-Freigabe durch Master → ahead-8-Kette gepusht.
+  Testregel gilt weiter: jede Session testet nur eigenen Code + Nachbarn; volle Kette nur einmal
+  zentral vor einem Push (Tester), kein Ausnahme-Push.
+
+**Lokaler Stand bei Tagesschluss:**
+- `ahead 1` gegen origin: `16931f4` A58 P2-Fix (Kopfkonflikt, Reviewer-kritisch behoben, Tests 31
+  je Seite). **Nicht pushen** ohne neuen zentralen Lauf + Master-Freigabe.
+- A58: P1+P2 umgesetzt/committet (`264ad8c`, `7015f82`, `16931f4`), P3 (Archivieren nach Stichtag,
+  AK-12 Archiv-Teil) war in Arbeit → Parkpunkt durch A56-Session zum Tagesschluss (Meldung folgt,
+  Nachtrag unten). A58 läuft in der A56-Session (`ses_d9108b143ffeZRKBWkGPRf3DtE`), Sperren:
+  `a56-tagesstart.lock`, `a58-log-archivierung.lock`.
+- Uncommitted (bewusst, nächster Sync-/Koordinations-Commit): A54-Abschluss-Pflege
+  (`a54-master-worker-protokoll.md`), `wissen/sessions/log.md`, dieses `master-log.md`, ggf.
+  A58-Parkpunkt-Dateien der A56-Session.
+
+**Offene Aufgaben (52/58 abgeschlossen):** A58 (läuft, s. o.), A39 (Phase 6 Testrunde S1–S16
+ausstehend), A50 (Sperr-Durchsetzung, F4/F5/F7/F8 lt. Aufgabe), A51 (geplant, freigegeben),
+A53 (P3 wartet auf A50-Merge), A56 (formal noch „in Umsetzung", Code bereits gepusht).
+
+**Sessions/Fenster:** A54 `fertig`, A57 `fertig` → schließbar. A56/A58 nach Parkpunkt-Meldung
+schließbar. Fragen-Session (`ses_d91050a25ffePiDJaKGNyS56q8`) idle → schließbar. Master-Session
+am Tagesschluss mit schließen; neuer Tag startet über Tagesstart (s. u.).
+
+**Nächster Tag (Reihenfolge):**
+1. `python3 tools/tagesstart.py` (Master) auswerten; ggf. `--url <Basis>` setzen (`app_url` fehlt
+   in `/content/config.json`, Detail-Links sonst nur Pfade). Session-Log-Rotation erfolgt dort.
+2. A56-Session A58-Parkpunkt entgegennehmen → A58 ab P3 fortsetzen (Plan P1–P13 in
+   `wissen/aufgaben/a58-log-archivierung.md`), fokussiert testen.
+3. Erst wenn A58 fertig: EIN zentraler Lauf (Root + `verify.sh`, Tester) → bei Grün Master-Push-
+   Freigabe; dabei Sync-Commit der o. g. uncommitted Doku mitführen.
+4. Danach A39/A50/A51/A53/A56-Status mit PL klären (Reihenfolge/Freigaben weiterhin in den
+   Aufgabendateien; `freigabe` setzt nur die Projektleitung).
+
+**Infrastruktur:** QMD-Index aufgebaut (82 Doku., ohne Embeddings), Graphify-CLI 0.9.129 + Graph
+gebaut. Telegram-Konfig: `/content/config.json` (Versand mit `--config /content/config.json`).
+Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
+- **A58-Parkpunkt (16:23, vom Master verifiziert):** P3 fokussiert grün zu Ende geführt
+  (`test_log_rotation` 42 passed je Seite — Master-Kurzcheck definitions 42 passed —, Nachbar
+  `test_tagesstart` 21 passed), lokal committet `3fc2d55` (ahead **2** gesamt inkl. `16931f4`,
+  **kein Push**), A56-Arbeitsstatus `wartet`/geparkt, Parkvermerk in der A58-Aufgabe
+  (`aktuell` + Tagesschluss-Logzeile). Nächster Schritt morgen: P3 Review/Test-Gegenprüfung,
+  dann P4 Atomarität. Diese Tagesschluss-Doku (master-log, sessions/log, A54-Abschluss) wird
+  lokal als Sync-Commit gesichert (kein Push ohne zentralen Lauf); danach alle Fenster schließbar.
+- **Nachtrag Tagesschluss (16:26):** Postfach-Nachricht der Fragen-Session quittiert: Aufgaben-
+  Vorschlag **A59: AGENTS.md verschlanken (3-Schichten-Modell)** (PL-Auftrag 2026-12-13, noch keine
+  Datei angelegt/freigegeben). Morgen beim Tagesstart: als A59 annehmen (Kennung+Titel+Datei
+  `a59-…md`), `planner`-Inventur beauftragen, PL-Freigabe einholen; offene PL-Entscheidungen:
+  (a) Push der ahead-3-Kette heute per Zentral-Lauf oder morgen nach A58, (b) Z62/Z64-„sofort
+  pushen" vs. Zentral-Lauf+Master-Freigabe (PL 1a) — welche Fassung gilt, (c) A59 nimmt das
+  AGENTS.md-Paket auf (statt A58-P11) oder A58 behält seine kleinen AGENTS-Änderungen und A59
+  verschlankt danach. Keine parallelen AGENTS-Edits.
+- **Push + Startfreigaben (14:15):** A57 gepusht (`9772c14`, ahead 0), Sperre freigegeben, Aufgabe abgeschlossen
+  (Vermerk uncommittet für A54-Koordination). A54 hat das Ahead-0-Gate selbst geprüft und mit P6-T8d gestartet.
+  A58-Umsetzung an A56-Session beauftragt (Gate A erfüllt; AGENTS.md-Paket erst nach Absprache mit A54-P7).
