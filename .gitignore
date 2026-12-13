@@ -12,6 +12,7 @@ config.json
 
 # Lokale Archiv-/Arbeitsdateien
 *.zip
+.fragen_meldungen.json
 
 # Nicht in das Repository gehörige Arbeitsbereiche
 sample_data/

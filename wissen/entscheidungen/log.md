@@ -571,3 +571,9 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Der Mensch-Nachtrag landet immer am Dateiende – ohne Bezug wäre nicht eindeutig, welche Frage gemeint ist. Die Verarbeitungs-Quittung macht „Antwort liegt vor, Worker hat sie noch nicht umgesetzt" maschinell erkennbar (AK-6) und bleibt eine reine Markdown-Konvention ohne neue Abhängigkeiten.
 
 **Auswirkung:** `definitions/tools/fragen.py` parst beide Antwortwege; `session.py frage melden` meldet offene Fragen und pflegt `aufgabe`/`offene_fragen` in der Registry; die Wache (`session_master_worker.py`) meldet `frage_unmeldet`/`frage_unverarbeitet`. Die Regel steht byte-identisch in beiden `AGENTS.md`.
+
+## 2026-12-13: A57 P4 – Wiederholungsschutz für Fragen-Telegram
+
+**Entscheidung:** Die zuletzt gesendete Fragen-Meldung wird in einer Zustandsdatei neben der Telegram-Config gehalten (`.fragen_meldungen.json` im `--config`-Verzeichnis). Schlüssel ist die Aufgabe (normalisierter `--datei`-Pfad, sonst `session:<session>` bzw. `global`), verglichen wird ein SHA-256-Hash über den fertigen Meldungstext; nur die letzte Meldung je Aufgabe zählt. Gleicher Text wird nicht erneut gesendet; `--wiederholen` ist der bewusste Bypass. Geschrieben wird erst nach erfolgreichem Versand, atomar.
+
+**Begründung:** Laufzeitzustand gehört zur Telegram-Config und nicht ins OKF-Bundle – so bleibt das Wissens-Repository frei von Betriebsdaten, und Tests können den Zustand über `--config` in einem tmp-Verzeichnis isolieren.

@@ -230,6 +230,186 @@ def test_p1_robustheit_crlf_kleinschreibung_und_fett():
     assert ergebnis[0]["quelle"] == "antwort"
 
 
+def test_p1_robustheit_eingerueckte_marker():
+    text = (
+        "# Fragen an die Projektleitung\n\n"
+        "Q1: Erste?\n"
+        "  > **Antwort (Mensch, 2026-12-13):** Ja.\n"
+        "    > Fortsetzung eingerückt.\n"
+        "   > **Verarbeitet (Worker, 2026-12-13):** erledigt.\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert ergebnis[0]["antwort"] == "Ja.\nFortsetzung eingerückt."
+    assert ergebnis[0]["verarbeitet"] is True
+
+
+def test_p1_robustheit_doppelte_marker():
+    text = (
+        "# Fragen an die Projektleitung\n\n"
+        "Q1: Erste?\n"
+        "> **Antwort (Mensch, 2026-12-13):** Erste Antwort.\n"
+        "> **Antwort (Mensch, 2026-12-14):** Zweite Antwort.\n"
+        "> **Verarbeitet (Worker, 2026-12-13):** erledigt.\n"
+        "> **Verarbeitet (Worker, 2026-12-14):** nochmals erledigt.\n\n"
+        "Q2: Zweite?\n"
+        "> **Verarbeitet (Worker, 2026-12-13):** ohne Antwort.\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    # Die letzte Antwort gewinnt; ``Verarbeitet`` zählt nur mit Antwort davor.
+    assert ergebnis[0]["antwort"] == "Zweite Antwort."
+    assert ergebnis[0]["verarbeitet"] is True
+    assert ergebnis[1]["antwort"] is None
+    assert ergebnis[1]["verarbeitet"] is False
+    assert [f["nummer"] for f in fragen.offene_fragen(ergebnis)] == [2]
+    assert fragen.beantwortete_unverarbeitete(ergebnis) == []
+
+
+def test_p1_neue_antwort_oeffnet_verarbeitung_wieder():
+    text = (
+        "# Fragen an die Projektleitung\n\n"
+        "Q1: Erste?\n"
+        "> **Antwort (Mensch, 2026-12-13):** Erste Antwort.\n"
+        "> **Verarbeitet (Worker, 2026-12-13):** erledigt.\n"
+        "> **Antwort (Mensch, 2026-12-14):** Zweite Antwort.\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert ergebnis[0]["antwort"] == "Zweite Antwort."
+    assert ergebnis[0]["quelle"] == "antwort"
+    assert ergebnis[0]["verarbeitet"] is False
+    assert [f["nummer"] for f in fragen.beantwortete_unverarbeitete(ergebnis)] == [1]
+
+
+def test_p1_robustheit_crlf_mehrzeilig():
+    text = (
+        "# Fragen an die Projektleitung\r\n\r\n"
+        "Q1: Erste?\r\n"
+        "> **Antwort (Mensch, 2026-12-13):** Ja.\r\n"
+        "> Zweite Zeile.\r\n"
+        "\r\n"
+        "Q2: Zweite?\r\n"
+        "\r\n"
+        "# Nachträge\r\n\r\n"
+        "> **Nachtrag (Mensch, 2026-12-13):** zu Q2: erledigt.\r\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert ergebnis[0]["antwort"] == "Ja.\nZweite Zeile."
+    assert "\r" not in ergebnis[0]["antwort"]
+    assert ergebnis[1]["antwort"] == "zu Q2: erledigt."
+    assert ergebnis[1]["quelle"] == "nachtrag"
+
+
+def test_p1_robustheit_marker_gross_kleinschreibung():
+    text = (
+        "# FRAGEN AN DIE PROJEKTLEITUNG\n\n"
+        "Q1: Erste?\n"
+        "> **ANTWORT (Mensch):** Ja.\n"
+        "> **vERARBEITET (Worker):** erledigt.\n\n"
+        "Q2: Zweite?\n\n"
+        "# nachträge\n\n"
+        "> **nachtrag (Mensch):** zu Q2: ok.\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert ergebnis[0]["antwort"] == "Ja."
+    assert ergebnis[0]["verarbeitet"] is True
+    assert ergebnis[1]["antwort"] == "zu Q2: ok."
+    assert ergebnis[1]["quelle"] == "nachtrag"
+
+
+def test_p1_frage_ohne_antwort_blockiert_nicht():
+    text = (
+        "# Fragen an die Projektleitung\n\n"
+        "Q1: Ohne Antwort?\n"
+        "Kontext: nichts.\n\n"
+        "Q2: Verarbeitet, aber ohne Antwort?\n"
+        "> **Verarbeitet (Worker, 2026-12-13):** quittiert.\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert [f["nummer"] for f in ergebnis] == [1, 2]
+    assert all(f["antwort"] is None for f in ergebnis)
+    assert [f["nummer"] for f in fragen.offene_fragen(ergebnis)] == [1, 2]
+    assert fragen.beantwortete_unverarbeitete(ergebnis) == []
+
+
+def test_p1_leerer_fragen_abschnitt():
+    text = "# Fragen an die Projektleitung\n\n# Ziel\n\nNur Text.\n"
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert ergebnis == []
+    assert fragen.offene_fragen(ergebnis) == []
+
+
+def test_p1_frage_als_listeneintrag():
+    text = (
+        "# Fragen an die Projektleitung\n\n"
+        "- Q1: Erste?\n"
+        "* Q2): Zweite?\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert [f["nummer"] for f in ergebnis] == [1, 2]
+    assert ergebnis[0]["titel"] == "Erste?"
+    assert ergebnis[1]["titel"] == "Zweite?"
+
+
+def test_p1_marker_tolerant_autor_und_doppelpunkt():
+    text = (
+        "# Fragen an die Projektleitung\n\n"
+        "Q1: Erste?\n"
+        "> **Antwort (Mensch, 13.12.2026):** Ja.\n\n"
+        "Q2: Zweite?\n"
+        "> **Antwort (Mensch)**: Nein.\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert ergebnis[0]["antwort"] == "Ja."
+    assert ergebnis[1]["antwort"] == "Nein."
+
+
+def test_p1_nachtrag_im_fragen_abschnitt():
+    text = (
+        "# Fragen an die Projektleitung\n\n"
+        "Q1: Erste?\n"
+        "> **Nachtrag (Mensch, 2026-12-13):** zu Q1: Ja.\n\n"
+        "Q2: Zweite?\n"
+    )
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert ergebnis[0]["antwort"] == "zu Q1: Ja."
+    assert ergebnis[0]["quelle"] == "nachtrag"
+    assert ergebnis[1]["antwort"] is None
+
+
+def test_p1_abschnitt_mit_fuehrenden_leerzeichen():
+    text = "  # Fragen an die Projektleitung\n\nQ1: Erste?\n"
+
+    ergebnis = fragen.parse_fragen(text)
+
+    assert [f["nummer"] for f in ergebnis] == [1]
+
+
+def test_p1_lies_fragen_nicht_utf8(tmp_path):
+    pfad = tmp_path / "aufgabe.md"
+    pfad.write_bytes(b"# Fragen an die Projektleitung\n\nQ1: Kaputt?\n> \xff\xfe\n")
+
+    assert fragen.lies_fragen(pfad) == []
+
+
 # --- P2: Nachrichtentyp ``frage`` und Status -------------------------------
 
 
@@ -334,6 +514,62 @@ def test_p2_master_empfaenger(bundle, capsys):
 
     assert code == session.EXIT_EINGABE
     assert "Master" in capsys.readouterr().err
+
+
+def test_p2_master_empfaenger_ueberspringt_beendete(bundle):
+    _registry(bundle, "abc")
+    _registry(bundle, "master1", rolle="PM", name="Master", status="beendet")
+    _registry(bundle, "master2", rolle="PM", name="Master")
+    _aufgabe(bundle, "a57-fragen-kanal", FRAGEN_TEXT)
+
+    code = session.main(
+        ["frage", "melden", "--aufgabe", "a57-fragen-kanal", "--session", "abc"]
+    )
+
+    assert code == session.EXIT_OK
+    assert _inbox(bundle, "master1") == []
+    assert len(_inbox(bundle, "master2")) == 1
+
+
+def test_p2_frage_melden_nicht_utf8(bundle, capsys):
+    _registry(bundle, "abc")
+    verzeichnis = bundle / "aufgaben"
+    verzeichnis.mkdir(parents=True, exist_ok=True)
+    (verzeichnis / "a57-fragen-kanal.md").write_bytes(
+        b"# Fragen an die Projektleitung\n\nQ1: \xff\n"
+    )
+
+    code = session.main(
+        ["frage", "melden", "--aufgabe", "a57-fragen-kanal", "--session", "abc"]
+    )
+
+    assert code == session.EXIT_EINGABE
+    ausgabe = capsys.readouterr()
+    assert "UTF-8" in ausgabe.err
+    assert "Traceback" not in ausgabe.err
+
+
+def test_p2_frage_melden_sendefehler_laesst_registry_unveraendert(bundle):
+    _registry(bundle, "abc", aufgabe="alt", offene_fragen=1)
+    _aufgabe(bundle, "a57-fragen-kanal", FRAGEN_TEXT)
+
+    code = session.main(
+        [
+            "frage",
+            "melden",
+            "--aufgabe",
+            "a57-fragen-kanal",
+            "--session",
+            "abc",
+            "--an",
+            "toter",
+        ]
+    )
+
+    assert code == session.EXIT_EINGABE
+    eintrag = _eintrag(bundle, "abc")
+    assert eintrag["aufgabe"] == "alt"
+    assert eintrag["offene_fragen"] == 1
 
 
 # --- P3: Detail-Link (A56) -------------------------------------------------

@@ -9,7 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "PM: erneut pausiert – serielle Abfolge A56 → A57"
+aktuell: "PM: fokussiert grün (147 inkl. Nachbarn), lokaler Commit durch PM-Session im Anschluss, wartet auf zentralen Lauf + Master-Freigabe (kein Push durch A57)"
 freigabe: true
 ---
 
@@ -147,3 +147,34 @@ Die Konventionen aus P1/P7 werden in der Aufgabe und im Entscheidungslog dokumen
 - **Fortsetzen:** Master stößt per `session.py push` an, sobald A56 fertig ist.
 
 - 2026-12-13 08:12 (PM): Session `ses_d9212280dffej0lI8XoA475zok` geschlossen (pausiert/idle) – Neustart nach dem A50-Merge gemeinsam mit der Projektleitung.
+
+# Fragen an die Projektleitung
+
+## Q1: Wo wird „zuletzt gesendete Meldung je Aufgabe" gehalten?
+
+- **Kontext:** Der P4-Wiederholungsschutz (AK-5: keine Wiederholung ohne Änderung) war im Sicherungspunkt nicht implementiert; `telegram_send.py` war bis zur A56-Commit-Meldung gesperrt.
+- **Offene Entscheidung:** Wo und wie wird „zuletzt gesendete Meldung je Aufgabe" gehalten – Zustandsdatei neben der Telegram-Config, welcher Schlüssel, braucht es einen Bypass?
+- **Was der Worker bis zur Antwort tut:** Nach dem Reviewer-Design mit Default-Annahme weiterarbeiten (P4 war nicht blockierend für die P1/P2/P8-Meldung).
+- **Dokumentierte Default-Annahme (umgesetzt):** `.fragen_meldungen.json` im Config-Verzeichnis (`--config`-Verzeichnis), Schema `{"meldungen": {aufgabe: {"hash", "text", "zeit"}}}`; Schlüssel = normalisierte Aufgabe (`--datei`), sonst `session:<session>` bzw. `global`; Vergleich = SHA-256 über den fertigen Meldungstext, nur die letzte Meldung je Schlüssel; Schreiben erst nach erfolgreichem Versand, atomar; kaputte oder fehlende Datei gilt als leer; `--wiederholen` ist der bewusste Bypass; Aufruf: `telegram_send.py --fragen "<kurz>" --datei aufgaben/<stamm>.md`.
+- **Status (2026-12-13):** Umsetzung erfolgt. Die Projektleitung kann eine Abweichung anordnen – dann Nachtrag unter Q1.
+
+# Master-Anordnungen (2026-12-13)
+
+- **11:31 – Keine eigene volle Testkette in A57-P8:** Kein zweites `verify.sh`, keine Root-Suite durch A57; nur fokussierte Tests plus Meldung. Der Master organisiert EINEN zentralen Tester-Lauf vor dem A54-Koordinations-Commit.
+  - Präzisierung: Die volle Kette läuft nur zentral unmittelbar vor dem Push auf A56+A57. Jeder testet nur seinen eigenen Code fokussiert. Lokaler Commit ist erlaubt, der Push erst nach zentraler Kette und Master-Freigabe.
+- **Nachbar-Regel:** Direkt beeinflusste Nachbarmodule werden fokussiert mitgetestet und das Ergebnis gemeldet. Fehler im Nachbarn nur melden; fixen darf man nur eigene Dateien.
+- **Parallelbeschränkung aufgehoben:** A56 ist lokal committet; `session.py` und `telegram_send.py` sind bearbeitbar.
+- **Push-Verbot strikt für A57:** Auch Subagenten pushen nicht. Hinweis: Die Fragen-Session hat A56+A58 ohne Zentral-Lauf gepusht – Prozess-Abweichung, vom Master vermerkt; für A57 gilt das NICHT.
+
+# Offene Punkte (2026-12-13)
+
+- #6: Allgemeiner Nachtrag ohne Q-Bezug hat keine API – Fix über Master/A54.
+- #7: Doppelte Fragennummern werden mehrfach beantwortet/gezählt – Fix über Master/A54.
+- #10: Die App zeigt `offene_fragen` (Status „wartet auf Antwort") nicht an – Fix über Master/A54.
+- #11: Die Wache liest das Archiv-Postfach nicht mit → falscher `frage_unmeldet`-Befund nach der Archivierung – Fix über Master/A54.
+- #12: Die Wache meldet je Frage statt gebündelt je Aufgabe – Fix über Master/A54.
+- #13: `frage melden` sendet bei unverändertem Inhalt erneut ins Postfach – Fix über Master/A54.
+- `# Nachträge`-Abschnitt wird nach dem Fragen-Abschnitt ausgewertet, nicht strikt in Dokumentreihenfolge (Randfall, vom coder gemeldet).
+- `--wiederholen`-Bypass ohne eigenen Test (geringes Risiko).
+- Spiegel `tools/` driftet (v. a. `tools/telegram_send.py`) – Sync erst zentral/`setup.sh` durch den Master (A57: kein `setup.sh --force`).
+- Weiterhin offen in P8: zentraler Lauf (Root-Suite + `verify.sh` auf A56+A57) durch den Master, Push, danach `release a57-fragen-kanal`.
