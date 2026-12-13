@@ -283,6 +283,11 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
   pushen — beim Schließen des Containers ginge die nur lokale Arbeit verloren. Umsetzung
   regelkonform: EIN zentraler Lauf (Root-pytest + `verify.sh` via A56-Tester) auf dem Push-HEAD,
   danach Master-Freigabe + Push mit Beleg; Fenster erst nach dem Push-Beleg schließen.
+- **PL-Entscheid Backup-Branch statt Nachtlauf (16:32):** Sicherung über Branch
+  `sicherung/tagesschluss-2026-12-13` auf dem aktuellen HEAD (inkl. dieser Zeile) pushen;
+  kompletten zentralen Lauf **morgen** auf dem Main-HEAD fahren und erst nach Grün nach `main`
+  pushen (kein Merge ohne Lauf). Der heute gestartete Lauf wird verworfen (Container-Schließung).
+  Danach Fenster schließbar; A59-Annahme + A52/A39/A50/A53/A56-Klärungen morgen beim Tagesstart.
 - **Push + Startfreigaben (14:15):** A57 gepusht (`9772c14`, ahead 0), Sperre freigegeben, Aufgabe abgeschlossen
   (Vermerk uncommittet für A54-Koordination). A54 hat das Ahead-0-Gate selbst geprüft und mit P6-T8d gestartet.
   A58-Umsetzung an A56-Session beauftragt (Gate A erfüllt; AGENTS.md-Paket erst nach Absprache mit A54-P7).
