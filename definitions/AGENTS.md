@@ -96,3 +96,13 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 - Keine neuen Abhängigkeiten einführen, ohne es vorher zu sagen und zu begründen.
 - Nach Änderungen Typcheck bzw. Tests ausführen, sofern im Projekt vorhanden.
 - Generierte Dateien nicht manuell bearbeiten.
+
+## Session-Koordination
+
+- **Start-Abgleich:** `start.sh` räumt beim Start (Schritt 6c) über `tools/session.py aufraeumen` tote Sessions und ihre Sperren auf.
+- **Claim vor der Arbeit:** Vor jeder Beauftragung wird die Aufgabe geclaimt (`tools/session.py claim <aufgabe>`); ohne Sperre wird nicht gearbeitet.
+- **Halter ist die Arbeitssession:** Unter-Agenten arbeiten unter der Sperre der Arbeitssession („verliehen") und werden nur in `unter_agenten` eingetragen, nie als Halter.
+- **Postfach bei jedem Rundenwechsel:** Nachrichten der Projektleitung im Postfach (`tools/session.py postfach`) lesen und quittieren.
+- **Release nach Abschluss:** Ist die Aufgabe erledigt, wird die Sperre freigegeben (`tools/session.py release <aufgabe>`).
+- **Fremde Sperren nie brechen:** Die Sperre einer lebenden Session wird nie eigenmächtig gebrochen; Abhilfe nur über den Abgleich oder den Menschen-Kanal (Projektleitung).
+- **Reiter „Sessions":** Die App zeigt Sessions, Sperren und Postfach im Reiter „Sessions".

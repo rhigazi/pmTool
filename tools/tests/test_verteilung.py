@@ -363,6 +363,7 @@ SESSION_MUSTER = (
     "wissen/sessions/*.json",
     "wissen/sessions/**/*.lock",
     "wissen/sessions/postfach/",
+    "wissen/aufgaben/.sperren/",
 )
 GITIGNORE_SESSION_BEGIN = "# Session-Laufzeitdateien (verwaltet von setup.sh)"
 GITIGNORE_SESSION_END = "# Ende Session-Laufzeitdateien"
@@ -424,6 +425,18 @@ def test_a52_t4_log_md_wird_nicht_ignoriert(ziel):
     assert ignoriert.returncode == 0, ignoriert.stdout + ignoriert.stderr
 
     getrackt = _laeuft(["git", "check-ignore", "wissen/sessions/log.md"], cwd=ziel)
+    assert getrackt.returncode == 1, getrackt.stdout + getrackt.stderr
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git nicht verfügbar")
+def test_a50_f8_t3_aufgaben_sperren_ignoriert_aufgaben_md_nicht(ziel):
+    """T3: ``.sperren/`` ignoriert Sperrdateien, Aufgaben-``.md`` bleiben sichtbar."""
+    ignoriert = _laeuft(
+        ["git", "check-ignore", "wissen/aufgaben/.sperren/a50.lock"], cwd=ziel
+    )
+    assert ignoriert.returncode == 0, ignoriert.stdout + ignoriert.stderr
+
+    getrackt = _laeuft(["git", "check-ignore", "wissen/aufgaben/a50.md"], cwd=ziel)
     assert getrackt.returncode == 1, getrackt.stdout + getrackt.stderr
 
 

@@ -127,26 +127,38 @@ def _lese_json(pfad: Path) -> dict | None:
 
 
 def _sperrdateien_der_session(eintrag: dict) -> list[Path]:
-    """Sperrdateien, deren Halter ``eintrag`` ist (generische Annahme bis A47-P1).
+    """Sperrdateien, deren Halter ``eintrag`` ist (A47-Format plus Legacy).
 
-    Annahme, bis das Sperrformat aus A47 (``session_sperren.py``) vorliegt:
-    Sperrdateien liegen unter ``session.sperren_verzeichnis()`` mit Endung
-    ``.lock`` und JSON-Inhalt; der Halter steht im Feld ``halter`` (Session-ID).
-    Zusätzlich gilt jeder Name aus der Registry-Liste ``sperren`` als gehalten
-    (Sperrdatei ``<name>.lock``). A47 ersetzt diese Funktion durch den echten
-    Sperrzugriff.
+    Primär die A47-Ablage ``wissen/aufgaben/.sperren/*.lock``: Treffer über das
+    Feld ``halter`` (Session-ID) oder über den Registry-Namen ``aufgabe:<stamm>``.
+    Das Legacy-Verzeichnis ``wissen/sessions/sperren/`` bleibt zweite Quelle für
+    Alt-Sperren und Datei-Sperren. Dedupe nach aufgelöstem Pfad, damit dieselbe
+    Datei nie doppelt gelöscht oder geloggt wird.
     """
     session_id = str(eintrag.get("id") or "")
-    verzeichnis = session.sperren_verzeichnis()
-    if not verzeichnis.is_dir():
-        return []
     namen = {str(name) for name in eintrag.get("sperren") or []}
-    treffer = []
-    for pfad in sorted(verzeichnis.glob(f"*{SPERR_ENDUNG}")):
-        daten = _lese_json(pfad)
-        halter = str((daten or {}).get("halter") or "")
-        if halter == session_id or pfad.stem in namen:
-            treffer.append(pfad)
+    stamm_namen = {name.split(":", 1)[1] for name in namen if name.startswith("aufgabe:")}
+    treffer: list[Path] = []
+    gesehen: set[Path] = set()
+
+    def sammle(pfad: Path) -> None:
+        schluessel = pfad.resolve()
+        if schluessel in gesehen:
+            return
+        gesehen.add(schluessel)
+        treffer.append(pfad)
+
+    for verzeichnis, passende_namen in (
+        (session.aufgaben_sperren_verzeichnis(), stamm_namen),
+        (session.sperren_verzeichnis(), namen),
+    ):
+        if not verzeichnis.is_dir():
+            continue
+        for pfad in sorted(verzeichnis.glob(f"*{SPERR_ENDUNG}")):
+            daten = _lese_json(pfad)
+            halter = str((daten or {}).get("halter") or "")
+            if halter == session_id or pfad.stem in passende_namen:
+                sammle(pfad)
     return treffer
 
 

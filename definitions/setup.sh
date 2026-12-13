@@ -106,6 +106,7 @@ GITIGNORE_SESSION_MUSTER=(
   'wissen/sessions/*.json'
   'wissen/sessions/**/*.lock'
   'wissen/sessions/postfach/'
+  'wissen/aufgaben/.sperren/'
 )
 
 zeilenende_sichern() {  # $1 = Datei: ergänzt einen fehlenden Zeilenumbruch am Ende
