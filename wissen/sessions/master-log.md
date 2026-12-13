@@ -49,12 +49,12 @@
 | Name | Session-ID | Zustand |
 |---|---|---|
 | Master (neu, ab 2026-12-13 07:15) | `ses_d91c0b9e7ffe4Npznhs1Vi7nbJ` | aktiv; alter Eintrag `ses_d925d8779ffeBzIIOgGMOPiiki` entfernt |
-| A50 – Sperr-Durchsetzung | `ses_d926e7bb6ffea6T9rBrEICFc7u` | hält Sperre; Merge-Kandidat bereit |
+| A50 – Sperr-Durchsetzung | `ses_d926e7bb6ffea6T9rBrEICFc7u` | **beendet 08:12** – Neustart nach Merge |
 | A51 – Datei-Locks | `ses_d92604f06ffeBlVhFnaOSO5uE3` | **beendet bis A50-Merge** (07:36, war 3 h untätig) |
 | A53 – Status-Rücksetzung offen | `ses_d9268761dffebjIyrjqph5FjGN` | **beendet bis A50-Merge** (07:36, P3 wartet) |
-| A54 – Master-Worker-Protokoll | `ses_d92370a84ffeTQn51g02MOuwk7` | P1–P8 weitgehend fertig, gemischter Arbeitsbaum |
-| A56 – Tagesstart | `ses_d921a7f32ffeT8TqkoWY7VWNs5` | in Umsetzung (verify.sh läuft) |
-| A57 – Fragen-Kanal | `ses_d9212280dffej0lI8XoA475zok` | **pausiert** (CPU), dokumentiert in `a57-fragen-kanal.md` |
+| A54 – Master-Worker-Protokoll | `ses_d92370a84ffeTQn51g02MOuwk7` | **beendet 08:12** – Neustart nach Merge |
+| A56 – Tagesstart | `ses_d921a7f32ffeT8TqkoWY7VWNs5` | **beendet 08:12** – Neustart nach Merge |
+| A57 – Fragen-Kanal | `ses_d9212280dffej0lI8XoA475zok` | **beendet 08:12** – Neustart nach Merge |
 
 A55 (`ses_d92331172ffeFcgEayWGwusruJ`) ist abgeschlossen (Commit `b312703`), die
 Session wurde aus der Registry entfernt; das Fenster ist geschlossen.
@@ -124,3 +124,8 @@ Session wurde aus der Registry entfernt; das Fenster ist geschlossen.
   muss gegen `main 21e994e` neu berechnet werden, sobald committet ist.
 - **A51/A53** warten weiterhin auf den A50-Merge.
 - **Neue Nutzer-Aufgaben:** keine in `wissen/aufgaben/` gefunden (Prüfung git status).
+
+## Registry bereinigt (2026-12-13 08:19)
+
+- Projektleitung hat alle Session-Fenster geschlossen. Registry-Einträge von A50, A54, A56, A57 entfernt, Postfächer archiviert (`wissen/sessions/archiv/`), verwaiste Sperren unter `wissen/aufgaben/.sperren/` gelöscht. Nur der Master ist registriert.
+- Neustart der Worker erfolgt später gemeinsam mit der Projektleitung (Reihenfolge: A56 → A57 → A54 → A51/A53 nach dem A50-Merge).

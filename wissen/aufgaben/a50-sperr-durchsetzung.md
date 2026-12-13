@@ -52,3 +52,5 @@ Testdateien: `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definiti
 # Ergebnisse
 
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A50 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
+
+- 2026-12-13 08:12 (PM): Session `ses_d926e7bb6ffea6T9rBrEICFc7u` geschlossen (pausiert/idle) – Neustart nach dem A50-Merge gemeinsam mit der Projektleitung.
