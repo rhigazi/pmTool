@@ -547,3 +547,11 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 **Begründung:** Die lokale Adresse funktioniert nicht (Colab-Tunnel, wechselnde Domain), daher muss die URL nach dem Hochfahren zentral gesetzt werden. Getrennte, rotierte Logs verhindern, dass über den Tag Müll mitgeschleppt wird. Da der Container selten länger als 5 Stunden läuft, ist eine Altersgrenze über Boot-ID und Startdatum verlässlicher als Heartbeat allein. Einzelne handlungsorientierte Nachrichten sind für die Projektleitung wertvoller als laufende Sammelberichte; die Kontrolle bleibt beim Master.
 
 **Auswirkung:** Neue Aufgabe A56 (Welle 3). Abhängig von A54 (Berichtskette/Wache) und A55 (Session-Namen). Die Projektleitung übergibt nach jedem Hochfahren die aktuelle Tunnel-URL.
+
+## 2026-12-13: Fragen-Kanal – Fragen gehören in die Aufgabe
+
+**Entscheidung:** Worker stellen offene Fragen in ihre Aufgaben-Datei (Abschnitt `# Fragen an die Projektleitung`, nummeriert) und arbeiten parallel an allem weiter, was nicht von der Antwort abhängt. Sie melden dem Master: Fragen offen, Anzahl, Aufgabenlink. Der Master schickt der Projektleitung eine Telegram-Nachricht mit Projekt, Session, Kurzfassung und direktem App-Link auf die Aufgabe. Antworten kommen direkt unter die Frage oder als Mensch-Nachtrag.
+
+**Begründung:** Die Aufgabe ist der gemeinsame Kommunikationskanal; Fragen gehen dort nicht verloren und sind im richtigen Kontext beantwortbar. Worker müssen nicht untätig warten, und die Projektleitung bekommt genau eine handlungsorientierte Nachricht mit Link statt vieler unklarer Zwischenmeldungen.
+
+**Auswirkung:** Neue Aufgabe A57 (Welle 3), abhängig von A54 (Protokoll/Wache) und A56 (App-URL/Link-Bau/Telegram-Format).
