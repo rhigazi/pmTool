@@ -531,3 +531,285 @@ def test_familie_kollision_ist_fehler(tmp_path):
     assert bericht["geschrieben"] is False
     assert (tmp_path / "log-2.md").exists()
     assert (tmp_path / "log-02.md").exists()
+
+
+# --- P3: Archivieren nach Stichtag -----------------------------------------
+
+
+def _eintrag(datum, groesse=8000):
+    return f"## {datum}\n- Eintrag\n" + "x" * groesse + "\n\n"
+
+
+def _stand(verzeichnis):
+    return {
+        pfad: (pfad.read_bytes(), pfad.stat().st_mtime_ns)
+        for pfad in verzeichnis.rglob("*")
+        if pfad.is_file()
+    }
+
+
+def test_t1_archiviere_entscheidungen_november(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(ENTSCHEIDUNGEN, encoding="utf-8")
+    archiv = tmp_path / "archiv"
+
+    bericht = log_rotation.archiviere(log, archiv, "2026-11-30", trockenlauf=False)
+
+    assert bericht["fehler"] == []
+    assert bericht["geschrieben"] is True
+    assert bericht["trockenlauf"] is False
+    assert bericht["stichtag"] == "2026-11-30"
+    assert bericht["migriert"] == 1
+    assert bericht["zaehlprobe_ok"] is True
+    assert bericht["eintraege_vorher"]["gesamt"] == 2
+    assert bericht["eintraege_nachher"]["gesamt"] == 2
+    archiv_datei = archiv / "log-2026-11.md"
+    assert archiv_datei.exists()
+    assert [
+        a["datum"]
+        for a in log_rotation.zerlege_log(
+            archiv_datei.read_text(encoding="utf-8")
+        )[1]
+    ] == ["2026-11-14"]
+    aktiv = log.read_text(encoding="utf-8")
+    assert aktiv.startswith("# Entscheidungslog")
+    assert [a["datum"] for a in log_rotation.zerlege_log(aktiv)[1]] == ["2026-12-13"]
+    # Zweiter Lauf mit gleichem Stichtag: No-op, Gesamtbestand konstant.
+    stand = _stand(tmp_path)
+    zweiter = log_rotation.archiviere(log, archiv, "2026-11-30", trockenlauf=False)
+    assert zweiter["geschrieben"] is False
+    assert zweiter["fehler"] == []
+    assert _stand(tmp_path) == stand
+
+
+def test_t1b_archiviere_stichtag_im_laufenden_monat(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(
+        "# Entscheidungslog\n\n"
+        "## 2026-11-14: Nov\n- A\n\n"
+        "## 2026-12-13: Dez frueh\n- B\n\n"
+        "## 2026-12-14: Dez spaet\n- C\n",
+        encoding="utf-8",
+    )
+    archiv = tmp_path / "archiv"
+
+    bericht = log_rotation.archiviere(log, archiv, "2026-12-13", trockenlauf=False)
+
+    assert bericht["fehler"] == []
+    assert bericht["zaehlprobe_ok"] is True
+    assert bericht["eintraege_vorher"]["gesamt"] == 3
+    assert bericht["eintraege_nachher"]["gesamt"] == 3
+    assert [
+        a["datum"]
+        for a in log_rotation.zerlege_log(
+            (archiv / "log-2026-11.md").read_text(encoding="utf-8")
+        )[1]
+    ] == ["2026-11-14"]
+    assert [
+        a["datum"]
+        for a in log_rotation.zerlege_log(
+            (archiv / "log-2026-12.md").read_text(encoding="utf-8")
+        )[1]
+    ] == ["2026-12-13"]
+    assert [
+        a["datum"]
+        for a in log_rotation.zerlege_log(log.read_text(encoding="utf-8"))[1]
+    ] == ["2026-12-14"]
+
+
+def test_t2_archiviere_projekt_log(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(PROJEKT_LOG, encoding="utf-8")
+
+    bericht = log_rotation.archiviere(
+        log, tmp_path / "archiv", "2026-11-30", trockenlauf=False
+    )
+
+    assert bericht["fehler"] == []
+    archiv_datei = tmp_path / "archiv" / "log-2026-11.md"
+    assert archiv_datei.read_text(encoding="utf-8") == (
+        "## 2026-11-15\n- 2026-11-15T10:00:00+00:00 Erster Eintrag\n\n"
+    )
+    assert log.read_text(encoding="utf-8") == (
+        "# Projekt-Log\n\n"
+        "## 2026-12-12\n- 2026-12-12T09:00:00+00:00 Zweiter Eintrag\n"
+    )
+
+
+def test_t4_archiviere_ohne_treffer_leer_und_fehlend(tmp_path):
+    log = tmp_path / "log.md"
+    archiv = tmp_path / "archiv"
+
+    # Kein Treffer ≤ Stichtag.
+    log.write_text("# Log\n\n## 2026-12-13\n- spaet\n", encoding="utf-8")
+    bericht = log_rotation.archiviere(log, archiv, "2026-11-30", trockenlauf=False)
+    assert bericht["fehler"] == []
+    assert bericht["geschrieben"] is False
+    assert bericht["migriert"] == 0
+    assert not archiv.exists()
+
+    # Leere Datei.
+    log.write_text("", encoding="utf-8")
+    bericht = log_rotation.archiviere(log, archiv, "2026-11-30", trockenlauf=False)
+    assert bericht["fehler"] == []
+    assert bericht["geschrieben"] is False
+
+    # Fehlende Datei: nichts zu tun, kein Fehler.
+    bericht = log_rotation.archiviere(
+        tmp_path / "fehlt.md", archiv, "2026-11-30", trockenlauf=False
+    )
+    assert bericht["fehler"] == []
+    assert bericht["geschrieben"] is False
+
+
+def test_t5b_archiv_wird_fortgeschrieben_und_dedupliziert(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(ENTSCHEIDUNGEN, encoding="utf-8")
+    archiv = tmp_path / "archiv"
+    archiv.mkdir()
+    _, abschnitte = log_rotation.zerlege_log(ENTSCHEIDUNGEN)
+    alt = (
+        "# Archiv Entscheidungen\n\n"
+        "## 2026-11-01: Alt\n- **Entscheidung:** X\n\n"
+        + abschnitte[0]["text"]  # 11-14 liegt schon im Archiv
+    )
+    (archiv / "log-2026-11.md").write_text(alt, encoding="utf-8")
+
+    bericht = log_rotation.archiviere(log, archiv, "2026-11-30", trockenlauf=False)
+
+    assert bericht["fehler"] == []
+    assert bericht["migriert"] == 1
+    assert bericht["duplikate"] == 1
+    assert bericht["zaehlprobe_ok"] is True
+    inhalt = (archiv / "log-2026-11.md").read_text(encoding="utf-8")
+    assert inhalt.startswith("# Archiv Entscheidungen")  # Kopf fortgeschrieben
+    assert [
+        a["datum"] for a in log_rotation.zerlege_log(inhalt)[1]
+    ] == ["2026-11-14", "2026-11-01"]
+    assert inhalt.count("## 2026-11-14") == 1
+
+
+def test_archiviere_trockenlauf_schreibt_nichts(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(ENTSCHEIDUNGEN, encoding="utf-8")
+    archiv = tmp_path / "archiv"
+    stand = _stand(tmp_path)
+
+    bericht = log_rotation.archiviere(log, archiv, "2026-11-30")
+
+    assert bericht["trockenlauf"] is True
+    assert bericht["geschrieben"] is False
+    assert bericht["fehler"] == []
+    assert bericht["migriert"] == 1
+    assert not archiv.exists()
+    assert _stand(tmp_path) == stand
+    assert [eintrag["monat"] for eintrag in bericht["archive"]] == ["2026-11"]
+    geplant = bericht["archive"][0]["teile"][0]
+    assert geplant["datei"] == str(archiv / "log-2026-11.md")
+    assert geplant["bytes_vorher"] == 0
+    assert geplant["bytes_nachher"] > 0
+    assert geplant["eintraege"] == 1
+
+
+def test_archiv_fortsetzung_und_aktive_neuverteilung(tmp_path):
+    log = tmp_path / "log.md"
+    nov = "".join(_eintrag(f"2026-11-{tag:02d}", groesse=40000) for tag in range(1, 11))
+    dez = "".join(_eintrag(f"2026-12-{tag:02d}", groesse=40000) for tag in range(1, 11))
+    log.write_text("# Projekt-Log\n\n" + nov + dez, encoding="utf-8")
+    archiv = tmp_path / "archiv"
+
+    bericht = log_rotation.archiviere(log, archiv, "2026-11-30", trockenlauf=False)
+
+    assert bericht["fehler"] == []
+    aktiv_teile = _aktive_teile(tmp_path)
+    assert [teil.name for teil in aktiv_teile] == ["log.md", "log-2.md"]
+    archiv_teile = [
+        archiv / "log-2026-11.md",
+        archiv / "log-2026-11-2.md",
+    ]
+    assert all(teil.exists() for teil in archiv_teile)
+    assert all(
+        teil.stat().st_size <= log_rotation.HARTE_GRENZE_BYTES
+        for teil in aktiv_teile + archiv_teile
+    )
+    assert sum(
+        log_rotation.zaehle_eintraege(teil.read_text(encoding="utf-8"))
+        for teil in aktiv_teile + archiv_teile
+    ) == 20
+    assert log_rotation.archiviere(
+        log, archiv, "2026-11-30", trockenlauf=False
+    )["geschrieben"] is False
+
+
+def test_archiviere_kopfkonflikt_schreibt_nichts(tmp_path):
+    (tmp_path / "log.md").write_text(
+        "# Projekt-Log\n\n## 2026-12-12\n- A\n", encoding="utf-8"
+    )
+    (tmp_path / "log-2.md").write_text(
+        "# ANDERER Kopf\n\n## 2026-11-12\n- B\n", encoding="utf-8"
+    )
+    stand = _stand(tmp_path)
+
+    bericht = log_rotation.archiviere(
+        tmp_path / "log.md", tmp_path / "archiv", "2026-11-30", trockenlauf=False
+    )
+
+    assert bericht["fehler"]
+    assert bericht["geschrieben"] is False
+    assert not (tmp_path / "archiv").exists()
+    assert _stand(tmp_path) == stand
+
+
+def test_archiviere_archiv_kopfkonflikt_schreibt_nichts(tmp_path):
+    (tmp_path / "log.md").write_text(ENTSCHEIDUNGEN, encoding="utf-8")
+    archiv = tmp_path / "archiv"
+    archiv.mkdir()
+    (archiv / "log-2026-11.md").write_text(
+        "# Kopf A\n\n## 2026-11-01: Alt\n", encoding="utf-8"
+    )
+    (archiv / "log-2026-11-2.md").write_text(
+        "# Kopf B\n\n## 2026-11-02: Alt2\n", encoding="utf-8"
+    )
+    stand = _stand(tmp_path)
+
+    bericht = log_rotation.archiviere(
+        tmp_path / "log.md", archiv, "2026-11-30", trockenlauf=False
+    )
+
+    assert bericht["fehler"]
+    assert bericht["geschrieben"] is False
+    assert _stand(tmp_path) == stand
+
+
+def test_archiviere_ungueltiger_stichtag_wirft_valueerror(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(ENTSCHEIDUNGEN, encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        log_rotation.archiviere(log, tmp_path / "archiv", "2026-13-01", trockenlauf=False)
+
+
+def test_archiviere_nutzt_injizierten_schreiber(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(ENTSCHEIDUNGEN, encoding="utf-8")
+    aufrufe = []
+
+    def schreibe(ziel, inhalt):
+        aufrufe.append((ziel, inhalt))
+
+    bericht = log_rotation.archiviere(
+        log, tmp_path / "archiv", "2026-11-30", trockenlauf=False, schreibe=schreibe
+    )
+
+    assert bericht["geschrieben"] is True
+    assert {ziel for ziel, _ in aufrufe} == {
+        str(log),
+        str(tmp_path / "archiv" / "log-2026-11.md"),
+    }
+    assert all(
+        len(inhalt.encode("utf-8")) <= log_rotation.HARTE_GRENZE_BYTES
+        for _, inhalt in aufrufe
+    )
+    # Der injizierte Schreiber ersetzt das Schreiben: echte Dateien unverändert.
+    assert log.read_text(encoding="utf-8") == ENTSCHEIDUNGEN
+    assert not (tmp_path / "archiv").exists()
