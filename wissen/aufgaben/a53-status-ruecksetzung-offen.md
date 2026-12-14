@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: A50 abgenommen - P3 frei, wartet auf Session/Startprompt"
+aktuell: "coder: P3 umgesetzt (Offen-Knopf T5/T6 grün) - bereit für Review"
 freigabe: true
 ---
 
@@ -59,3 +59,11 @@ Abgestimmte Eckpunkte (Projektleitung, 2026-12-13): Rücksetzung aus **Klärung 
 
 - Session `ses_d9268761dffebjIyrjqph5FjGN` war seit 04:29 untätig (P3 wartet auf A50-Merge) und wurde in der Registry beendet; das Fenster kann geschlossen werden.
 - Wiederaufnahme nach dem Merge per neuem Startprompt; P2-Stand (148 Tests grün) bleibt erhalten.
+
+## P3 umgesetzt (coder, 2026-12-14)
+
+- **UI:** `STATUS_KNOEPFE` in `definitions/app/static/js/detail.js` um `Offen` erweitert (dritter Status-Knopf). Der bestehende Handler schreibt genau einmal, sperrt während des Requests alle Status-Knöpfe und lädt danach neu; `meta.py` setzt `task_status: offen` und `phase: 2 Planung`.
+- **Tests:** T5 (Offen aus Klärung und aus Geschlossen: genau eine Schreibaktion, Anzeige/Datei danach offen inkl. Phase; Doppelklick schreibt nur einmal) und T6 (Regression Klarung/Geschlossen schreiben unverändert) in `definitions/app/tests/test_detail.py`. Zusätzlich 403-Pfad für den Offen-Knopf belegt.
+- **Nachbarn:** `test_unteraufgabe_ui.py` und `test_schreibschuetzt_ui.py` erwarten jetzt drei Status-Knöpfe.
+- **Fokussierter Lauf:** `test_detail`, `test_unteraufgabe_ui`, `test_schreibschuetzt_ui`, `test_sperr_ui`, `test_meta`, `test_api_schreiben` → **332 Tests grün** (kein voller Root-Lauf, kein `verify.sh`).
+- **Offen für Master/Documenter:** `README.md`/`docs/startprompt.md` nennen weiterhin nur Klarung/Geschlossen als UI-Status; `wissen/features.md` und Entscheidungslog-Formulierung (R1-Erweiterung) nachziehen.

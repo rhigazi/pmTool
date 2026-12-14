@@ -81,8 +81,8 @@ const SCHREIBGESCHUETZT_HINWEIS_ID = "detail-schreibgeschuetzt-hinweis";
 const SCHREIBGESCHUETZT_HINWEIS =
   "Schreibgeschützt — diese Datei pflegen Projektmanager und documenter (KI).";
 
-// R1: Nur diese beiden Status sind über die UI setzbar; Pipeline-Status nicht.
-export const STATUS_KNOEPFE = ["Klarung", "Geschlossen"];
+// R1: Nur Klarung, Geschlossen und Offen sind über die UI setzbar; Pipeline-Status nicht.
+export const STATUS_KNOEPFE = ["Klarung", "Geschlossen", "Offen"];
 const OWNER_WERTE = ["mensch", "ai"];
 
 // Blockmarker des Minimal-Renderers; `ZAUN` umschließt Codeblöcke.
