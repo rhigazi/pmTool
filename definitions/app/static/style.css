@@ -313,6 +313,19 @@ tbody tr.klickbar:hover {
   background: var(--farbe-akzent-hell);
 }
 
+/* A60 P5: kompakter, lesender Tagesplan-Block in der Übersicht. */
+.tagesplan-liste li {
+  padding: 0.45rem var(--abstand);
+}
+
+.tagesplan-link {
+  margin: 0.5rem 0 0;
+}
+
+.tagesplan-link a {
+  color: var(--farbe-akzent);
+}
+
 /* A58: eingeklappte Archivmonate folgen mit Abstand der aktiven Liste. */
 .archiv-monat {
   margin-top: var(--abstand);

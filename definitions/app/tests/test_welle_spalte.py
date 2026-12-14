@@ -854,13 +854,15 @@ def test_t20_grenzen_ohne_backend_und_markup_aenderung():
 
     liste = lies(LISTE_JS)
     assert "welleSpalte" in liste
-    # Kein neuer Endpunkt, keine neue Abhängigkeit.
+    # Kein neuer Endpunkt, keine neue Abhängigkeit (A60 P5 nutzt /api/file).
     assert set(re.findall(r"/api/[a-z_-]+", liste)) == {
         "/api/overview",
+        "/api/file",
         "/api/aufgaben",
         "/api/wellen",
     }
-    assert "import " not in liste.replace('import { getJson } from "./api.js";', "")
+    ohne_import = re.sub(r'import \{[^}]+\} from "\./api\.js";', "", liste)
+    assert "import " not in ohne_import
 
 
 _KOPF_LITERAL = re.compile(r'\["Titel"(?:,\s*"[^"]*")*\]')

@@ -14,6 +14,7 @@ Fehlermeldungen nennen nie Dateipfade oder OS-Details.
 from __future__ import annotations
 
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -23,10 +24,19 @@ import kennung
 import okf_bundle
 import status
 
+# A60 P5: Parser/Validator des Tagesplans liegen unter ``tools/`` (wie bei
+# ``sessions_api``) — im Dev-Repo definitions/tools, verteilt tools/.
+_WERKZEUGE = Path(__file__).resolve().parents[1] / "tools"
+if str(_WERKZEUGE) not in sys.path:
+    sys.path.insert(0, str(_WERKZEUGE))
+
+import tagesplan  # noqa: E402
+
 UNBEKANNTER_TYP = "unbekannt"
 TYP_AUFGABE = "Task"
 TYP_WELLE = "Welle"
 AUFGABEN_ORDNER = "aufgaben/"
+TAGESPLAN_PFAD = "sessions/tagesplan.md"
 
 # A58: Eine Log-Familie besteht aus `log.md` (Teil 1), den aktiven
 # Fortsetzungsdateien `log-2.md`, `log-3.md` … und den Archivteilen
@@ -130,7 +140,50 @@ def details(pfad: str) -> dict:
         daten["naechste_kennung"] = kennung.naechste_kennung()
         _ergaenze_gate(daten, frontmatter)
     _ergaenze_freigabe(daten, frontmatter)
+    if Path(pfad).as_posix() == TAGESPLAN_PFAD:
+        daten["tagesplan"] = tagesplan_block()
     return daten
+
+
+# --- Tagesplan-Block (A60 P5) ----------------------------------------------
+
+
+def tagesplan_block() -> dict:
+    """Lesende Zusammenfassung des Tagesplans für die Übersicht.
+
+    Liefert die Felder ``vorhanden``, ``stand``, ``anzahl``, ``naechster``,
+    ``parallel``, ``blockiert`` und ``fehler`` aus dem Bericht des Werkzeugs
+    :mod:`tagesplan` (Schema Version 1, verkürzt). Fehlt der Plan oder ist er
+    unlesbar, bleibt die Übersicht intakt — es wird nie eine Exception geworfen.
+    """
+    try:
+        bericht = tagesplan.pruefe(okf_bundle.BUNDLE_ROOT)
+    except Exception:
+        vorhanden = (Path(okf_bundle.BUNDLE_ROOT) / TAGESPLAN_PFAD).is_file()
+        return {
+            "vorhanden": vorhanden,
+            "stand": None,
+            "anzahl": 0,
+            "naechster": None,
+            "parallel": [],
+            "blockiert": [],
+            "fehler": [
+                {
+                    "nr": None,
+                    "feld": "tagesplan",
+                    "meldung": "Tagesplan nicht lesbar.",
+                }
+            ],
+        }
+    return {
+        "vorhanden": bericht["vorhanden"],
+        "stand": bericht["stand"],
+        "anzahl": bericht["anzahl"],
+        "naechster": bericht["naechster"],
+        "parallel": bericht["parallel"],
+        "blockiert": bericht["blockiert"],
+        "fehler": bericht["fehler"],
+    }
 
 
 # --- Log-Familie (A58) -----------------------------------------------------

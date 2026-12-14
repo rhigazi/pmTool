@@ -378,9 +378,10 @@ return {
 
 
 def test_t4_liste_js_nutzt_nur_bekannte_endpunkte():
-    # N1: kein neuer Server-Endpunkt.
+    # N1: kein neuer Server-Endpunkt; A60 P5 nutzt den bestehenden /api/file-Weg.
     assert set(re.findall(r"/api/[a-z_-]+", lies(LISTE_JS))) == {
         "/api/overview",
+        "/api/file",
         "/api/aufgaben",
         "/api/wellen",
     }

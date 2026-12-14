@@ -1,4 +1,4 @@
-import { getJson } from "./api.js";
+import { getJson, getJsonLeise } from "./api.js";
 
 const SPALTEN = ["Titel", "Status", "owner", "zuletzt geändert"];
 // A31: eigene Wellen-Spalte für Übersicht und Aufgabenliste (nach dem Titel).
@@ -22,6 +22,12 @@ const WELLE_OHNE = "ohne";
 const WELLE_ALLE_TEXT = "Alle";
 const WELLE_OHNE_TEXT = "ohne Welle";
 const WELLEN_ORDNER = "wellen/";
+
+// A60 P5: lesender Tagesplan-Block in der Übersicht (kein eigener Endpunkt).
+const TAGESPLAN_PFAD = "sessions/tagesplan.md";
+const TAGESPLAN_URL = `/api/file?path=${TAGESPLAN_PFAD}`;
+const TAGESPLAN_CONTAINER = "uebersicht-tagesplan";
+const TAGESPLAN_FEHLT = "Tagesplan fehlt";
 
 // Übersicht, Wellen und Aufgaben teilen sich dieselbe Listendarstellung.
 const ANSICHTEN = {
@@ -396,6 +402,90 @@ function zeichneRueckfragen(bereich, eintraege) {
   bereich.append(liste);
 }
 
+function tagesplanZeile(beschriftung, inhalt) {
+  const punkt = document.createElement("li");
+  const label = document.createElement("strong");
+  label.textContent = `${beschriftung}: `;
+  punkt.append(label, document.createTextNode(inhalt));
+  return punkt;
+}
+
+function beschreibeTagesplanNaechster(naechster) {
+  if (!naechster || typeof naechster !== "object" || Array.isArray(naechster)) {
+    return "kein offener Schritt";
+  }
+  const nr = Number.isFinite(naechster.nr) ? `Nr ${naechster.nr}` : `Nr ${KEINE_ANGABE}`;
+  const schritt = textWert(naechster.schritt) || KEINE_ANGABE;
+  const blocker = Array.isArray(naechster.blockiert_durch)
+    ? naechster.blockiert_durch.map((grund) => textWert(grund)).filter(Boolean)
+    : [];
+  const zusatz = blocker.length > 0 ? ` (blockiert durch: ${blocker.join(", ")})` : "";
+  return `${nr} – ${schritt}${zusatz}`;
+}
+
+function beschreibeTagesplanParallel(parallel) {
+  if (!Array.isArray(parallel) || parallel.length === 0) return KEINE_ANGABE;
+  return parallel.map((nr) => `Nr ${nr}`).join(", ");
+}
+
+function beschreibeTagesplanBlockiert(blockiert) {
+  if (!Array.isArray(blockiert) || blockiert.length === 0) return KEINE_ANGABE;
+  return blockiert
+    .map((eintrag) => {
+      const nr = Number.isFinite(eintrag?.nr) ? `Nr ${eintrag.nr}` : `Nr ${KEINE_ANGABE}`;
+      const schritt = textWert(eintrag?.schritt) || KEINE_ANGABE;
+      const grund = textWert(eintrag?.grund);
+      return grund ? `${nr} – ${schritt} (${grund})` : `${nr} – ${schritt}`;
+    })
+    .join("; ");
+}
+
+/**
+ * Zeichnet den kompakten Tagesplan-Block: nächster Schritt, parallel
+ * Laufendes, Blockiertes und Link auf die Datei — rein lesend. Fehlt der Plan,
+ * erscheint nur ein Hinweis, keine leere Tabelle.
+ */
+function zeichneTagesplan(bereich, daten) {
+  if (!bereich) return;
+  bereich.replaceChildren();
+  const block =
+    daten && typeof daten === "object" && !Array.isArray(daten) ? daten.tagesplan : null;
+  if (!block || typeof block !== "object" || Array.isArray(block) || block.vorhanden !== true) {
+    bereich.append(erstelleHinweis(TAGESPLAN_FEHLT));
+    return;
+  }
+
+  const liste = document.createElement("ul");
+  liste.classList.add("liste", "tagesplan-liste");
+  liste.append(
+    tagesplanZeile("Nächster", beschreibeTagesplanNaechster(block.naechster)),
+    tagesplanZeile("Parallel", beschreibeTagesplanParallel(block.parallel)),
+    tagesplanZeile("Blockiert", beschreibeTagesplanBlockiert(block.blockiert)),
+  );
+
+  const fehler = Array.isArray(block.fehler)
+    ? block.fehler.map((eintrag) => textWert(eintrag?.meldung)).filter(Boolean)
+    : [];
+  if (fehler.length > 0) {
+    liste.append(tagesplanZeile("Fehler", fehler.join("; ")));
+  }
+
+  const fuss = document.createElement("p");
+  fuss.classList.add("tagesplan-link");
+  const link = document.createElement("a");
+  link.href = `#/detail/${encodeURIComponent(TAGESPLAN_PFAD)}`;
+  link.textContent = "Tagesplan-Datei";
+  fuss.append(link);
+  bereich.append(liste, fuss);
+}
+
+async function ladeTagesplan() {
+  const bereich = document.getElementById(TAGESPLAN_CONTAINER);
+  if (!bereich) return;
+  const daten = await getJsonLeise(TAGESPLAN_URL);
+  zeichneTagesplan(bereich, daten);
+}
+
 function zeichneUebersichtZusatz(daten) {
   const anzeige = waehleAnzeige(daten);
   if (anzeige.art === "fehler") {
@@ -689,7 +779,10 @@ async function ladeListe(basis) {
   montiereWellenFilter(basis, daten ?? null);
   wendeFilterAn(basis);
 
-  if (basis === "uebersicht") zeichneUebersichtZusatz(daten ?? null);
+  if (basis === "uebersicht") {
+    zeichneUebersichtZusatz(daten ?? null);
+    await ladeTagesplan();
+  }
 }
 
 export function ladeUebersicht() {

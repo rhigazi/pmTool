@@ -251,3 +251,96 @@ def test_normale_datei_bleibt_in_der_liste_schreibbar(bundle):
 
     assert AUFGABE in pfade
     assert overview.details(AUFGABE)["schreibgeschuetzt"] is False
+
+
+# --- A60 P5: Tagesplan-Block in der Übersicht ------------------------------
+
+TAGESPLAN_PFAD = "sessions/tagesplan.md"
+TAGESPLAN_TITEL = "Testplan"
+TAGESPLAN_GUELTIG = """---
+type: Tagesplan
+title: "Testplan"
+stand: 2026-12-14
+---
+# Tagesplan
+
+## 2026-12-14
+| # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Laufender Schritt | — | coder | — | 2 | — | läuft | ok |
+| 2 | Nächster Schritt | — | PM | — | 1 | — | offen | — |
+| 3 | Blockierter Schritt | — | PM | extern: Test | — | — | blockiert | — |
+"""
+TAGESPLAN_ZYKLUS = """---
+type: Tagesplan
+title: "Kaputter Plan"
+stand: 2026-12-14
+---
+# Tagesplan
+
+## 2026-12-14
+| # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
+|---|---|---|---|---|---|---|---|---|
+| 1 | A | — | PM | 2 | — | — | offen | — |
+| 2 | B | — | PM | 1 | — | — | offen | — |
+"""
+ERWARTETE_ROUTEN = {
+    "/",
+    "/static/<path:filename>",
+    "/api/overview",
+    "/api/file",
+    "/api/aufgaben",
+    "/api/wellen",
+    "/api/nachtrag",
+    "/api/task",
+    "/api/welle",
+    "/api/sessions",
+    "/api/session/loeschen-markieren",
+    "/api/freigabe",
+    "/api/meta",
+}
+
+
+def test_t11_details_liefert_tagesplan_block(bundle):
+    _schreibe(bundle, TAGESPLAN_PFAD, TAGESPLAN_GUELTIG)
+
+    daten = overview.details(TAGESPLAN_PFAD)
+
+    block = daten["tagesplan"]
+    assert block["vorhanden"] is True
+    assert block["stand"] == "2026-12-14"
+    assert block["anzahl"] == 3
+    assert block["naechster"]["nr"] == 2
+    assert block["parallel"] == [1]
+    assert block["blockiert"][0]["nr"] == 3
+    assert block["fehler"] == []
+
+
+def test_t11_block_ohne_plan(bundle):
+    block = overview.tagesplan_block()
+
+    assert block["vorhanden"] is False
+    assert block["stand"] is None
+    assert block["anzahl"] == 0
+    assert block["naechster"] is None
+    assert block["parallel"] == []
+    assert block["blockiert"] == []
+
+
+def test_t11_block_bei_kaputtem_plan(bundle):
+    _schreibe(bundle, TAGESPLAN_PFAD, TAGESPLAN_ZYKLUS)
+
+    daten = overview.details(TAGESPLAN_PFAD)
+
+    assert daten["tagesplan"]["vorhanden"] is True
+    assert daten["tagesplan"]["fehler"]
+    assert daten["frontmatter"]["title"] == "Kaputter Plan"
+    assert "# Tagesplan" in daten["markdown"]
+    assert daten["fortsetzung"] == []
+    assert daten["archiv"] == []
+
+
+def test_t11_kein_neuer_endpunkt(bundle, client):
+    regeln = {regel.rule for regel in client.application.url_map.iter_rules()}
+
+    assert regeln == ERWARTETE_ROUTEN
