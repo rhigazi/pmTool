@@ -346,3 +346,13 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
   Schritt 10 im Tagesplan.
 - **Benötigte Sessions:** A58 (P13-Nachlauf), A51 (P3–P7) parallel; danach A56 (tagesstart.py), dann A60-P3/P5;
   A53 nur noch Abschluss nach grünem Lauf; A39-Runde am Ende mit der Projektleitung.
+
+### Crash-Recovery — zentraler Lauf und Push (2026-12-14, ~14:50)
+- **Lauf 1** auf `976987c` (Root-Suite + `verify.sh`, 35 min wegen paralleler Worker-Läufe): **2549 passed,
+  2 failed** — beide selbst verursacht: `test_tagesplan_bestand::test_t1` verlangt A58↔A60-P4 als beidseitige
+  Parallelität (mein umgebauter Plan hatte sie entfernt), `test_verteilung::test_t10` (verify.sh im Dev-Repo)
+  fällt darauf mit. Tagesplan repariert (`31ae7ca`), Bestandstest 4 passed, `pruefen` OK.
+- **Push:** `main` per ausdrücklichem PL-Auftrag von `f1896fc` auf `31ae7ca` gepusht (70+1 Commits). Damit ist der
+  Tagesstand auf GitHub; ein weiterer Container-Reset kostet nichts mehr.
+- **Belastung:** A58 und A51 laufen und starten eigene Vollläufe — per Postfach gebeten, nur fokussierte Tests zu
+  fahren (2 CPUs). Lauf 2 (echtes Gate) fährt der Master auf einem eingefrorenen Commit nach Welle 1.

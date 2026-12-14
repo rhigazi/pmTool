@@ -2,7 +2,7 @@
 type: Task
 title: "A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)"
 description: Feingranulare Sperren für gemeinsam genutzte Dateien und eine harte Barriere beim Commit, damit parallele Sessions auch heiße Dateien nicht gleichzeitig ändern.
-task_status: geplant
+task_status: in Umsetzung
 phase: 4 Umsetzung
 priority: niedrig
 assigned_to: coder
@@ -10,6 +10,7 @@ feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
 freigabe: true
+aktuell: "coder: P1/P2 (Datei-Sperren) aus 976987c pruefen, dann P3-P7"
 ---
 
 # Ziel

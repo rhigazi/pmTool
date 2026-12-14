@@ -22,5 +22,5 @@ schreibt diese Datei.
 | 6 | A60 P3 Tagesstart-Anbindung | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1, 4 | — | — | blockiert | hält tagesstart.py; erst nach A56 |
 | 7 | A60 P5 App-Block Übersicht | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1 | — | — | blockiert | hält overview.py; erst nach A58-Abschluss |
 | 8 | A60 P6/P7 Doku + Abschluss | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 6, 7 | — | Abnahme | blockiert | danach Abnahme durch die Projektleitung |
-| 9 | Zentraler Lauf + main-Push | — | PM | 1, 3, 5 | 1, 5 | Zentraler Lauf | läuft | Lauf auf `976987c` (Root-Suite + `verify.sh`); Push nach `main` nur mit ausdrücklichem PL-Auftrag |
+| 9 | Zentraler Lauf + main-Push | — | PM | 1, 3, 5 | 1, 5 | Zentraler Lauf | läuft | Lauf 1 auf `976987c`: 2549 passed, 2 rot (eigener Tagesplan-Fehler, behoben) - Push auf `main` `31ae7ca` erfolgt (PL-Auftrag); Lauf 2 nach Welle 1 auf eingefrorenem Commit |
 | 10 | A39 gemeinsame Testrunde + README | [A39](/aufgaben/a39-testrunde-readme-abschluss.md) | PM | 9 | — | Abnahme | offen | in den Plan aufgenommen (A39-Q6); Szenarien-Entwurf S1–S16 liegt vor, Runde mit der Projektleitung |

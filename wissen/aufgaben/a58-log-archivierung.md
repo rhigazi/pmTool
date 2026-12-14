@@ -8,7 +8,7 @@ priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: P12-Dry-Run-Bericht vorgelegt, P13-Vorbereitung (Spiegel gruen, Doku) fertig; Ausfuehrung/zentraler Lauf beim Master"
+aktuell: "coder: P13-Nachlauf (App-Archiv) - Review + fokussierte Tests auf WIP-Stand 976987c"
 freigabe: true
 ---
 
