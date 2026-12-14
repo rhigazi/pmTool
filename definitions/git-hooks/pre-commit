@@ -1,0 +1,29 @@
+#!/bin/sh
+# A51/P4: Commit-Barriere gegen fremde Datei-Sperren.
+# Installiert von definitions/setup.sh nach .git/hooks/pre-commit; die Prüfung
+# selbst liegt in tools/pruefe_sperren.py (Quelle: definitions/tools/).
+# Notfall (Menschen-Kanal): PMTOOL_SPERREN_FORCE="<Vermerk>" git commit ...
+set -u
+
+wurzel="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+    echo "Warnung: Projektwurzel nicht ermittelbar — Sperren-Prüfung übersprungen." >&2
+    exit 0
+}
+
+pruefer=""
+for kandidat in "$wurzel/tools/pruefe_sperren.py" "$wurzel/definitions/tools/pruefe_sperren.py"; do
+    if [ -f "$kandidat" ]; then
+        pruefer="$kandidat"
+        break
+    fi
+done
+
+if [ -z "$pruefer" ]; then
+    echo "Warnung: tools/pruefe_sperren.py fehlt — Sperren-Prüfung übersprungen." >&2
+    exit 0
+fi
+
+if [ -n "${PMTOOL_SPERREN_FORCE:-}" ]; then
+    exec python3 "$pruefer" --force --vermerk "$PMTOOL_SPERREN_FORCE"
+fi
+exec python3 "$pruefer"

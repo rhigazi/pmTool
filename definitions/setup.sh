@@ -207,6 +207,34 @@ if [ -d "$SRC/tools" ]; then
   gitignore_session_pflegen "$TARGET/.gitignore"
 fi
 
+echo "4a) Git-Hooks (Commit-Barriere)"
+# Der pre-commit-Hook liegt unter .git/hooks (nicht versioniert) und wird
+# deshalb bei jedem Setup aus definitions/git-hooks/ installiert. Ein fremder
+# Hook ohne unsere Kennung bleibt unangetastet; ein vorhandener Hook von uns
+# wird aktualisiert (idempotent).
+if [ ! -f "$SRC/git-hooks/pre-commit" ]; then
+  echo "  übersprungen (keine Hook-Quelle): git-hooks/pre-commit"
+elif ! git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "  übersprungen (kein Git-Repository): .git/hooks/pre-commit"
+else
+  HOOKS_DIR="$(git -C "$TARGET" rev-parse --path-format=absolute --git-path hooks 2>/dev/null \
+    || git -C "$TARGET" rev-parse --git-path hooks 2>/dev/null \
+    || echo "")"
+  if [ -z "$HOOKS_DIR" ]; then
+    echo "  übersprungen (Hook-Verzeichnis nicht ermittelbar): .git/hooks/pre-commit"
+  else
+    mkdir -p "$HOOKS_DIR"
+    HOOK_ZIEL="$HOOKS_DIR/pre-commit"
+    if [ -e "$HOOK_ZIEL" ] && ! grep -q "A51/P4" "$HOOK_ZIEL" 2>/dev/null; then
+      echo "  übersprungen (fremder Hook): .git/hooks/pre-commit"
+    else
+      cp "$SRC/git-hooks/pre-commit" "$HOOK_ZIEL"
+      chmod +x "$HOOK_ZIEL"
+      echo "  installiert: .git/hooks/pre-commit"
+    fi
+  fi
+fi
+
 echo "4b) Projektvorlagen (definitions/)"
 # tools/neues_projekt.py setzt wissen/ auf definitions/wissen-vorlage/ zurück und
 # verweist im Erfolgstext auf definitions/verify.sh — beides muss im Ziel vorliegen.

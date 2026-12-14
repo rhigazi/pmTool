@@ -551,3 +551,47 @@ def test_a52_h6_zwei_force_laeufe_sind_stabil(ziel):
     assert zeilen.count(GITIGNORE_SESSION_END) == 1
     for muster in SESSION_MUSTER:
         assert zeilen.count(muster) == 1
+
+
+# --- A51: pre-commit-Hook der Commit-Barriere (P4) --------------------------
+
+
+def test_a51_t1_pre_commit_hook_installiert(tmp_path):
+    """T1: ``setup.sh`` in ein Git-Repository installiert den ausführbaren Hook."""
+    ziel = tmp_path / "projekt"
+    ziel.mkdir()
+    _laeuft(["git", "init", "-q"], cwd=ziel)
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    hook = ziel / ".git" / "hooks" / "pre-commit"
+    assert hook.is_file()
+    assert os.access(hook, os.X_OK)
+    assert "A51/P4" in hook.read_text(encoding="utf-8")
+
+
+def test_a51_t2_fremder_hook_bleibt_unangetastet(tmp_path):
+    """T2: Ein vorhandener fremder Hook ohne Kennung wird nicht überschrieben."""
+    ziel = tmp_path / "projekt"
+    ziel.mkdir()
+    _laeuft(["git", "init", "-q"], cwd=ziel)
+    hook = ziel / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\necho fremd\n", encoding="utf-8")
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    assert hook.read_text(encoding="utf-8") == "#!/bin/sh\necho fremd\n"
+    assert "übersprungen (fremder Hook)" in ergebnis.stdout
+
+
+def test_a51_t3_ohne_git_kein_hook_und_kein_fehler(tmp_path):
+    """T3: Ohne Git-Repository bleibt das Setup erfolgreich, nur ohne Hook."""
+    ziel = tmp_path / "projekt"
+
+    ergebnis = _setup(ziel, "--no-qmd", "--no-graphify")
+
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    assert not (ziel / ".git" / "hooks" / "pre-commit").exists()
+    assert "kein Git-Repository" in ergebnis.stdout

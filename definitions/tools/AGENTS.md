@@ -21,6 +21,7 @@ Fokussiert mit `-k "<muster>"`.
 | `session.py` | Session-Registry, Sperren, Postfach, Unter-Agenten, Übergabe, Arbeitsstatus — CLI für alle Session-Befehle |
 | `session_abgleich.py` | Lebendigkeit (PID + Prozess-Startzeit + Boot-ID) und Aufräumen toter Sessions samt ihrer Sperren unter `aufraeumen.lock` |
 | `session_master_worker.py` | Master-Worker-Protokoll: Wache, Push, Eskalation, Automationen |
+| `pruefe_sperren.py` | Commit-Barriere: blockt Commits mit fremd gesperrten Dateien (Exit `4`), Notfall nur `--force --vermerk` |
 | `tagesstart.py` | Startprozedur: Logs auswerten, Session-Log rotieren, Registry bereinigen, Startprompts, `app_url` setzen |
 | `fragen.py` | Fragen-Kanal: Fragen, Antworten und Nachträge in Aufgaben-Dateien erkennen (reine Textfunktionen) |
 | `telegram_send.py` | Klartext-Meldung über die Telegram Bot API, optional mit `--session`, `--problem`, `--stand`, `--aktion`, `--datei` |
@@ -39,6 +40,8 @@ Exit-Codes von `session.py`: `0` ok, `1` unerwarteter Fehler, `2` Eingabe/ID/Zus
 |---|---|
 | `python3 tools/session.py claim AUFGABE [--unter ROLLE] [--erneuern] [--ttl SEK]` | Aufgabe sperren; Exit `3` = belegt, `5` = fremde Sperre |
 | `python3 tools/session.py release AUFGABE [--ergebnis TEXT]` | Sperre freigeben; Exit `0`, fremde Sperre `5` |
+| `python3 tools/session.py datei claim PFAD` / `datei release PFAD` / `datei liste` | Datei-Sperre (A51) für gemeinsam genutzte heiße Dateien; Exit `4` = fremde Sperre |
+| `python3 tools/pruefe_sperren.py [--force --vermerk TEXT]` | Commit-Barriere (pre-commit): Exit `4` = fremde Datei-Sperre |
 | `python3 tools/session.py postfach lesen` / `postfach quittieren DATEI` | Postfach lesen bzw. Nachricht quittieren |
 | `python3 tools/session.py unter ELTERN-ID [--session KIND-ID] [--rolle ROLLE]` | Unter-Agent im Eltern-Eintrag eintragen |
 | `python3 tools/session.py frage melden --aufgabe STAMM [--an MASTER]` | offene Fragen dem Master melden |

@@ -107,6 +107,22 @@ python3 tools/session.py name <session-id> "Neuer Name"   # Name einer registrie
 python3 tools/session.py status                           # Name (ID), Rolle, Verzeichnis, Heartbeat
 ```
 
+### Sperren und Commit-Barriere (A51)
+
+Neben der Aufgaben-Sperre (`claim`/`release`) gibt es **Datei-Sperren** für gemeinsam genutzte heiße Dateien; ein Aufgaben-Claim übernimmt die Pfade aus `# Betroffene Dateien` automatisch (alles oder nichts) und `release` gibt sie mit frei. Abgelaufene Sperren toter Sessions räumt der Abgleich beim Start und vor jedem Claim weg.
+
+```sh
+python3 tools/session.py datei claim definitions/app/static/js/liste.js   # Exit 4 = fremde Sperre
+python3 tools/session.py datei release definitions/app/static/js/liste.js
+python3 tools/session.py datei liste
+```
+
+`tools/pruefe_sperren.py` prüft die gestagten Dateien und blockt den Commit, wenn eine Datei einer **anderen** Session gehört (`git commit` → Exit 4 mit Halter und Aufgabe). Der `pre-commit`-Hook wird bei `setup.sh` nach `.git/hooks/pre-commit` installiert (ein fremder Hook bleibt unangetastet). Notfall-Ausnahme nur über den Menschen-Kanal und mit Vermerk im Session-Log:
+
+```sh
+PMTOOL_SPERREN_FORCE="Projektleitung: Notfall" git commit -m "…"
+```
+
 ## Master-Worker-Protokoll (Wache, Push, Eskalation)
 
 Der Master steuert Worker-Sessions über das Datei-Postfach (dauerhaft, auditierbar) plus Push. Nachrichten tragen `id`, `art` (`auftrag`, `statusabfrage`, `antwort`, `status`, `frage`), `bezug`, optional `faellig` und `prioritaet`; alte Nachrichten ohne diese Felder bleiben lesbar.
