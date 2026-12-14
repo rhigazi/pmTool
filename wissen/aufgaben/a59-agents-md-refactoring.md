@@ -2,13 +2,14 @@
 type: Task
 title: "A59: Refactoring & Modularisierung der AGENTS.md"
 description: "Root-AGENTS.md schlank und handlungsorientiert machen (max. 100–150 Zeilen), domänenspezifische Regeln in Unterverzeichnis-AGENTS.md verschieben und tiefe Workflows per Progressive Disclosure nach docs/agents/ auslagern — ohne Verlust kritischer Befehle, Sicherheitsgrenzen und Stolperfallen."
-task_status: offen
-phase: 2 Planung
+task_status: geplant
+phase: 3b Freigabe
 priority: normal
-assigned_to: planner
+assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "planner: Inventur + Klassifikationstabelle (Q1/Q2 entschieden 2026-12-14) – Freigabe der Projektleitung steht aus"
+aktuell: "PM: Planung fertig – wartet auf Freigabe der Projektleitung (Prüf-Stopp)"
+freigabe: true
 ---
 
 # Ziel
@@ -100,8 +101,127 @@ Die bestehende `AGENTS.md` im Repository wird nach den Prinzipien **Progressive 
 > **Entscheidung (Master im Auftrag der Projektleitung, 2026-12-14):** Unterverzeichnis-`AGENTS.md` nur für **`definitions/app/`** und **`tools/`** (dort existieren eigene Regeln). `definitions/`, `docs/` und `wissen/` bekommen keine eigenen Scope-Dateien; tiefe Workflows gehen nach `docs/agents/` mit Trigger-Verweis aus der Root-Datei. `definitions/` bleibt Single Source of Truth.
 > **Verarbeitet (Worker, 2026-12-14):** An den `planner` weitergegeben (inkl. Verteilmechanik `definitions/*` → Zielpfad); Scope wird nicht ausgeweitet.
 
+# Planung (planner, 2026-12-14)
+
+Grundlage: Bestandsaufnahme der Root-`AGENTS.md` (105 Zeilen, byte-identisch zu `definitions/AGENTS.md`), `definitions/setup.sh`, `definitions/verify.sh`, reale Verzeichnisse und die bestehenden Regel-Tests. Keine Datei geändert.
+
+## Harte Randbedingungen aus dem Bestand
+
+1. **Testgepinnte Abschnitte (nicht umbenennen/entfernen):** `## Code-Navigation (Graphify)` mit Token-Liste (`graphify query|def|callers|importers|outline|path|explain`, `graphify update .`, `graphify-out/graph.json`, `FILE:NAME`, `QMD`, `wissen/`, `` `rg` ``) — `test_agents_regel.py::T10`; `## Fragen-Kanal (Fragen an die Projektleitung)` mit 13 Token — `test_p6`; `## Code-Stil & Technik` muss existieren; `## Session- & Master-Worker-Koordination` muss die **letzte** `##`-Überschrift sein und 30 Pflicht-Token enthalten — `test_agents_regel_session.py::T5d/T9a/T9c`. **Folge:** Die englischen Überschriften aus Leitlinie 5 werden nicht verwendet, deutsche Titel bleiben; der Session-Abschnitt wird nicht ausgelagert.
+2. **Verteilmechanik:** `setup.sh` kopiert jede Datei aus `definitions/tools/` → `tools/` (Abschnitt 4, auch im Dev-Repo) und jede aus `definitions/app/` → `app/` (Abschnitt 10, nur im Ziel). `AGENTS.md` in diesen Verzeichnissen wird dadurch automatisch mitverteilt.
+3. **Drift-Wächter:** `test_verteilung.py::test_t7` vergleicht `definitions/tools` mit `tools` über alle Dateien — ein `tools/AGENTS.md` ohne Spiegel ist sofort rot (erwünscht).
+4. **`docs/` wird heute nicht verteilt** (kein `docs/`-Treffer in `setup.sh`); ohne neue Stufe wären `docs/agents`-Trigger in verteilten Projekten tote Verweise.
+5. **`verify.sh`-Fixtures** legen nur `AGENTS.md` an — eine Pflichtprüfung für `docs/agents` würde `test_verify_fallback.py`/`test_neues_projekt.py` rot machen. Deshalb: `docs/agents` nur als **Warnung** (`!`, Exit bleibt 0), Existenz per eigenem Test abgesichert.
+6. **SOT-Pfade (begründete Abweichung zur wörtlichen Vorgabe):** Quelle der Scope-Dateien ist `definitions/tools/AGENTS.md` bzw. `definitions/app/AGENTS.md`; `tools/AGENTS.md` ist der committete Spiegel, `app/AGENTS.md` entsteht nur im Ziel. Grund: `definitions/` ist Single Source (AK-7), `setup.sh` liest nur aus `definitions/`.
+
+## Klassifikation aller Abschnitte
+
+| Abschnitt (Zeilen) | Kategorie | Zielort |
+|---|---|---|
+| Z1–3 Kopf/Geltungsbereich | KEEP_ROOT | Root, + Verweisleiste |
+| Z5–12 Rolle & Workflow | KEEP_ROOT | Root, verdichtet (5 Bullets) |
+| Z13 Session-Start | KEEP_ROOT | Root (1 Bullet) |
+| Z14 QMD-Langform | EXTRACT_DOC | `docs/agents/wissen-und-code-navigation.md`; CLI nach `tools/AGENTS.md`; Root 1 Zeile + Trigger |
+| Z15–17 OKF-Pflege | EXTRACT_DOC | `docs/agents/okf-pflege.md`; Root-Kurzpflicht bleibt |
+| Z18 Statusrecht | KEEP_ROOT | Root |
+| Z19 OKF-Bundle | KEEP_ROOT | Root + Verweis |
+| Z20 `definitions/` = SOT | KEEP_ROOT (kurz) + EXTRACT_DOC | Root 1 Bullet + `docs/agents/verteilung-und-spiegel.md` |
+| Z22–28 Autonomie/Telegram | KEEP_ROOT (3 Bullets); CLI-Beispiele nach `tools/AGENTS.md` | Root §Autonomie |
+| Z30–35 Fragen-Kanal | KEEP_ROOT unverändert | Root (testgepinnt) |
+| Z37–41 Tagesstart/App-URL/Bereinigung | EXTRACT_DOC | `docs/agents/tagesstart-sessions.md`; Root 2 Zeilen + Trigger |
+| Z42–43 Telegram-Disziplin/Berichtskette | KEEP_ROOT | Root (2 Zeilen) |
+| Z45–50 Kommunikation | KEEP_ROOT | Root (3 Bullets) |
+| Z52–54 Erst suchen | KEEP_ROOT | Root (2 Zeilen) |
+| Z55–57 Arbeitsweise | KEEP_ROOT | Root §Boundaries |
+| Z58 | DELETE | – |
+| Z59–60 | KEEP_ROOT | Root §Boundaries |
+| Z61 | DELETE | – |
+| Z62 Sicherungs-Push | KEEP_ROOT (1 Zeile) | Root |
+| Z63–66 Aufgaben-Lebenszyklus/Freigabe-Gate | EXTRACT_DOC + KEEP_ROOT (kurz) | `docs/agents/aufgaben-lebenszyklus.md`; Root 5 Zeilen mit Nicht-Verhandelbarem |
+| Z67 Live-Arbeitsstand | KEEP_ROOT (1–2 Zeilen) + Detail ins Doc | Root + `docs/agents/aufgaben-lebenszyklus.md` |
+| Z69–80 Code-Navigation (Graphify) | KEEP_ROOT verdichtet (~10 Z., alle Tokens) | Root + Details `docs/agents/wissen-und-code-navigation.md` |
+| Z82–84 TDD | KEEP_ROOT (1 Zeile) | Root |
+| Z85 | DELETE | – |
+| Z86 | DELETE | – |
+| Z87–89 Abhängigkeiten/Tests/generierte Dateien | KEEP_ROOT (2 Zeilen) | Root |
+| Z91–105 Session- & Master-Worker | KEEP_ROOT unverändert, letzte Sektion | Root + CLI-Details `tools/AGENTS.md` (ohne Policy) |
+
+Bewusst **nicht** gelöscht (Sicherheits-/Projektgrenzen): Z55, Z56, Z59, Z60, Z88, Z89.
+
+## Zielstruktur
+
+| Datei | Status | Zeilen-Ziel |
+|---|---|---|
+| `AGENTS.md` (Root) | umgebaut | ≤120 (hart ≤150; Ist 105) |
+| `definitions/AGENTS.md` | Spiegel, byte-identisch | = Root |
+| `definitions/tools/AGENTS.md` → Spiegel `tools/AGENTS.md` | neu (SOT/Mirror) | ≤70 |
+| `definitions/app/AGENTS.md` → im Ziel `app/AGENTS.md` | neu (SOT im Dev-Repo) | ≤80 |
+| `definitions/docs/agents/aufgaben-lebenszyklus.md` → Spiegel | neu | ≤90 |
+| `definitions/docs/agents/tagesstart-sessions.md` → Spiegel | neu | ≤70 |
+| `definitions/docs/agents/wissen-und-code-navigation.md` → Spiegel | neu | ≤70 |
+| `definitions/docs/agents/okf-pflege.md` → Spiegel | neu | ≤50 |
+| `definitions/docs/agents/verteilung-und-spiegel.md` → Spiegel | neu | ≤60 |
+| `definitions/setup.sh` | + Abschnitt `1b) Regel-Details (docs/agents/)` | +8 |
+| `definitions/verify.sh` | Abschnitt 1: `docs/agents/*.md` prüfen, **`warn` statt `bad`** | +10 |
+
+Root-Sektionen: Rolle & Workflow · Autonomie/Telegram · Fragen-Kanal · Aufgaben-Lebenszyklus & Freigabe · OKF & Wissenspflege · Repo/Verteilung/Tests · Tagesstart & Sessions · Code-Navigation (Graphify) · Kommunikation · Arbeitsweise & Grenzen · Code-Stil & Technik · Session- & Master-Worker-Koordination (letzte).
+
+Scope-Zuschnitt (Q2): Scope-Dateien nur `definitions/app/` und `tools/`. Trigger in der Root: `tools/AGENTS.md` und `app/AGENTS.md` mit Dev-Repo-Klammer `(Dev-Repo: definitions/app/AGENTS.md)`. Keine Regel-Duplikate: Policy steht genau einmal; `tools/AGENTS.md` ist reine Werkzeug-Referenz, `docs/agents/*` verweisen für Kernregeln auf die Root.
+
+## DELETE-Liste (Prüf-Stopp)
+
+| Zeile | Text (Auszug) | Begründung |
+|---|---|---|
+| Z58 | „Änderungen in kleinen, nachvollziehbaren Schritten umsetzen." | generisch; durch TDD-Pakete/Paket-Commits erzwungen |
+| Z61 | „Nach abgeschlossener Arbeit kurze Zusammenfassung …" | wortgleich zu Z49 — reine Redundanz |
+| Z85 | „Dich an den bestehenden Stil des Projekts halten …" | generisch; konkreter Stil steht künftig in den Scope-Dateien |
+| Z86 | „Klare, selbsterklärende Namen … Kommentare sparsam …" | generische Best Practice (Leitlinie 2) |
+
+Nicht gelöscht, nur verschoben: Z14, Z15–17, Z37–41, Z63–66, Z67-Detail, Z20-Langform → `docs/agents/*`; Kommando-/CLI-Beispiele → `tools/AGENTS.md`. Jede Regel bleibt über Kurzregel oder Trigger auffindbar (Nachweis T9).
+
+## TDD-Pakete
+
+Reihenfolge: **P1 → P2 → {P3, P4, P5} → P6 → P7**. P3–P5 sind dateidisjunkt (parallel möglich); **P6 läuft allein** (Single-Writer auf `AGENTS.md` + `definitions/AGENTS.md`).
+
+**P1 — Regel-Tests schreiben (RED), hoch**
+Dateien: `definitions/app/tests/test_agents_struktur.py` (neu), `test_setup_verteilung.py` (+T15–T17), `definitions/tools/tests/test_verteilung.py` (+T14), `test_verify_fallback.py` (+T20).
+Testfälle: T1 Zeilenlimit (≤150 hart, ≤120 Zielmarker) + Gleichheit Root/Spiegel; T2 Byte-Gleichheit (bestehend T10b); T3 alle `docs/agents`-Trigger-Pfade existieren; T4 keine Waisen in `docs/agents`; T5 `docs/agents`-Spiegel byte-gleich; T6 Pflicht-Überschriften/Token der Scope-Dateien; T7 `tools/AGENTS.md` = Spiegel; T8 keine wortgleichen Doppelregeln (Bullets ≥60 Zeichen); T9 Token-Erhalt (`freigabe: true`, `fail-closed`, `403`, `Wellen`, Sofort-Push, `definitions/`, `setup.sh`, `bash definitions/verify.sh`, `python3 -m pytest`, `graphify query`, `qmd_wissen.py`, `` `rg` ``, `telegram_send.py`, Löschschutz, `API-Keys`, `aktuell:`); T10 Verteilung `docs/agents` inkl. Bestandsschutz; T11 `app/AGENTS.md` im Ziel; T12 `tools/AGENTS.md`; T13 verify: fehlend = Warnung + Exit 0.
+Akzeptanz: neue Tests rot aus genau den erwarteten Gründen, kein anderer Test kippt.
+
+**P2 — Verteilmechanik + Gerüste, hoch**
+Dateien: `definitions/setup.sh` (Abschnitt `1b`), `definitions/verify.sh`, 5 `definitions/docs/agents/*.md` (Gerüst), `definitions/app/AGENTS.md`, `definitions/tools/AGENTS.md` (Gerüst mit Pflicht-Überschriften).
+Akzeptanz: T10/T13 grün; `bash definitions/setup.sh /tmp/probe` installiert `docs/agents/` und `tools/AGENTS.md`; `bash definitions/verify.sh` Exit 0.
+
+**P3 — `tools/AGENTS.md` (SOT + Spiegel), mittel**
+Inhalt: SOT/Spiegel-Hinweis + Drift-Test, Testbefehl, Testdatei-Basisnamen-Regel, Modul→Zweck-Tabelle der Werkzeuge, CLI-Kurzreferenz (`session.py`, `tagesstart.py`, `telegram_send.py`, `qmd_wissen.py`, `graphify_setup.sh`), Exit-Codes, Verweis auf `docs/agents/tagesstart-sessions.md`. Keine Policy-Sätze.
+Akzeptanz: T6a/T7/T12 grün; `cmp tools/AGENTS.md definitions/tools/AGENTS.md` leer.
+
+**P4 — `definitions/app/AGENTS.md`, mittel**
+Inhalt: Aufbau (`server.py`, `static/`, `okf_bundle.py`, `meta.py`, `freigabe.py`, `status.py`, `kennung.py`, `slug.py`, `overview.py`, `sessions_api.py`, `tests/`), Start/Test, UI-Testweg (DOM-Helfer/HTTP, Moli nur Szenarien), Schreibschutz-Grenzen (403, `Klarung`/`Geschlossen`, owner nur Mensch), Testisolation (nie in `wissen/` schreiben), Konventionen (deutsche UI-Texte, Status-Mapping nur `status.py`, Vanilla JS, Frontmatter = API-Vertrag).
+Akzeptanz: T6b/T11 grün.
+
+**P5 — `docs/agents/*.md` (5 Dateien) + Spiegel, mittel**
+Inhalte: Aufgaben-Lebenszyklus (annehmen/Kennung/A{xxx.uuu}, Sofort-Push, Freigabe-/Wellen-Gate UND, 403, fail-closed, Entzug, `aktuell`-Rollen), Tagesstart (Reihenfolge, `--url`, `app_url`, Boot-ID, Telegram/Berichtskette), Wissen & Navigation (QMD-Auto-Update/Fallback, Graphify, Abgrenzung), OKF-Pflege (Log-Formate, Statusrecht), Verteilung & Spiegel (`--force`-Semantik, `verify.sh`, Drift-Tests).
+Akzeptanz: T3/T4/T5/T9 grün; alle `cmp`-Paare fehlerfrei.
+
+**P6 — Root-`AGENTS.md` umbauen (+ Spiegel), hoch, allein**
+Root ≤120 Zeilen, Sektionen gemäß Zielstruktur; Extrakt-Blöcke durch Kurzregel + einzeiligen Trigger ersetzen. Leitplanken: geschützte Titel/Labels unverändert, Session-Abschnitt letzte `##`-Überschrift, Freigabe/Kennung/Sofort-Push/Graphify/QMD/Git/Sicherheitsgrenzen als Kurzregel im Root. Reihenfolge: `definitions/AGENTS.md` editieren → `cp definitions/AGENTS.md AGENTS.md`.
+Akzeptanz: T1/T2/T8/T9 grün, `test_agents_regel*` unverändert grün, `wc -l AGENTS.md` ≤120, `bash definitions/verify.sh .` Exit 0.
+
+**P7 — Doku & Projektpflege (documenter), niedrig**
+`README.md`/`definitions/README.md` (Projektregeln & Scope-Dateien), `wissen/log.md`, `wissen/features.md`, ggf. Entscheidungslog-Eintrag, Aufgaben-/Index-Eintrag A59 auf Ergebnisstand.
+
+**Voll-Verifikation:** `bash definitions/verify.sh .` · `python3 -m pytest definitions/app/tests/ definitions/tools/tests/ -q` · Root-Suite · alle `cmp`-Paare · Tester-Szenario: (a) Root-Trigger Aufgaben-Lebenszyklus → Doc öffnen → Freigabe-Gate korrekt beantworten; (b) `tools/AGENTS.md` nennt Testbefehl und `session.py claim`; (c) `definitions/app/AGENTS.md` nennt Start-/Testbefehl.
+
+## Prüf-Stopp-Vorlage (Entscheidung mit `freigabe: true`)
+
+1. **Zielstruktur** gemäß Tabelle (5 `docs/agents`-Dateien, 2 Scope-Dateien, SOT in `definitions/`, `setup.sh`-Abschnitt `1b`, `verify.sh` als Warnung).
+2. **DELETE-Liste** Z58, Z61, Z85, Z86.
+3. **Begründete Abweichungen:** deutsche statt englische Überschriften (Testbindung), `docs/agents`-Prüfung nur als Warnung, SOT-Pfade `definitions/tools|app/AGENTS.md` statt wörtlich `tools/AGENTS.md` als Quelle.
+
 # Ergebnisse
 
 - 2026-12-14: Aufgabe vom PM angenommen (PL-Auftrag „erweitern" im Chat). Inhalt = Vorschlag A59 „AGENTS.md verschlanken (3-Schichten-Modell)" plus detaillierte Leitlinien, Arbeitsablauf und Akzeptanzkriterien der Projektleitung. Noch keine Planung, keine Umsetzung, keine Freigabe.
 - 2026-12-14 (Master, Kontrolle der A59-Aufgabe): Form geprüft — Kennung/Titel `A59: …` + Dateiname `a59-agents-md-refactoring.md`, `task_status: offen`, `phase: 2 Planung`, `owner: ai`, **kein `freigabe`** (fail-closed, korrekt); Index-Eintrag vorhanden. **Sachkorrekturen:** `app/` → `definitions/app/` (ein Root-`app/` existiert nur im verteilten Zielprojekt), `bash verify.sh` → `bash definitions/verify.sh`, Scope-Liste und Q2-Default auf die realen Verzeichnisse umgestellt. **Offen:** `planner`-Inventur + Klassifikationstabelle (Originalabschnitt → KEEP_ROOT/MOVE_SUBDIR/EXTRACT_DOC/DELETE) als Prüf-Stopp, danach Freigabe durch die Projektleitung. Keine Umsetzung, kein AGENTS-Edit.
 - 2026-12-14 (Master, Entscheid im PL-Auftrag): Q1 = Planung/Freigabe ist der Prüf-Stopp; Q2 = Scope-Dateien nur `definitions/app/AGENTS.md` und `tools/AGENTS.md`, alles Übrige über Root + `docs/agents/`. Auftrag an den `planner`: Inventur + Klassifikationstabelle + Zielstruktur, keine Umsetzung, keinen AGENTS-Edit; danach `task_status: geplant` und Freigabe einholen.
+- 2026-12-14 (planner, Planung fertig): Klassifikation aller 105 Zeilen, Zielstruktur (Root ≤120, 2 Scope-Dateien, 5 `docs/agents`-Dateien, `setup.sh`-Abschnitt `1b`, `verify.sh`-Warnung) und DELETE-Liste (Z58, Z61, Z85, Z86) dokumentiert; 7 TDD-Pakete P1–P7 mit Testfällen. `task_status: geplant`, `phase: 3b Freigabe`. Keine Umsetzung, keine AGENTS-Änderung, kein Push von Regeländerungen.
