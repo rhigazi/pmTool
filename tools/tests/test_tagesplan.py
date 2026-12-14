@@ -515,6 +515,9 @@ def test_t12_tag_auswahl(bundle, capsys):
         + "\n"
     )
     _plane(bundle, text)
+    # Der Default wählt den neuesten Tagesschnitt (max), nicht die erste Zeile.
+    default = tagesplan.pruefe(bundle)
+    assert default["tag"] == "2026-12-14"
 
     code, ausgabe = _json_ausgabe(
         capsys, ["pruefen", "--json", "--tag", "2026-12-13", "--bundle", str(bundle)]
@@ -774,7 +777,70 @@ def test_soll3_tagesschnitte_nicht_absteigend_warnen(bundle):
 
     assert bericht["ok"] is True
     assert any("absteigend" in befund["meldung"] for befund in bericht["warnungen"])
-    assert bericht["tag"] == "2026-12-13"
+    assert bericht["tag"] == "2026-12-14"
+
+
+# --- P6-Politur: Überschriften, ungültige Daten, doppelte Nummern -----------
+
+
+def test_p6_unbekannte_ueberschrift_wird_geworfen(bundle):
+    link = _aufgabe(bundle)
+    _plane(
+        bundle,
+        _plan(_zeile(1, "A", link)) + "\n## Notizen\n\nFreitext\n",
+    )
+
+    bericht = tagesplan.pruefe(bundle)
+
+    assert bericht["ok"] is True
+    assert any(
+        "Überschrift" in befund["meldung"] and "Notizen" in befund["meldung"]
+        for befund in bericht["warnungen"]
+    )
+
+
+def test_p6_unmoegliches_datum_wird_geworfen(bundle):
+    link = _aufgabe(bundle)
+    text = (
+        '---\ntype: Tagesplan\ntitle: "Tagesplan"\nstand: 2026-12-14\n---\n\n'
+        + "\n".join(_abschnitt("2026-12-14", _zeile(1, "A", link)))
+        + "\n\n"
+        + "\n".join(_abschnitt("2026-02-30", _zeile(1, "B", link)))
+        + "\n"
+    )
+    _plane(bundle, text)
+
+    bericht = tagesplan.pruefe(bundle)
+
+    assert bericht["ok"] is True
+    assert any(
+        "2026-02-30" in befund["meldung"] for befund in bericht["warnungen"]
+    )
+    assert bericht["tag"] == "2026-12-14"
+
+
+def test_p6_doppelte_nummer_bekannt_erstes_vorkommen(bundle):
+    link = _aufgabe(bundle)
+    _plane(
+        bundle,
+        _plan(
+            _zeile(1, "Erster", link, rolle="coder", status="läuft"),
+            _zeile(
+                1,
+                "Zweiter",
+                link,
+                abhaengig="extern: X",
+                status="blockiert",
+            ),
+            _zeile(2, "Folgt", link, abhaengig="1"),
+        ),
+    )
+
+    bericht = tagesplan.pruefe(bundle)
+
+    assert bericht["ok"] is False
+    assert bericht["blockiert"] == []
+    assert bericht["naechster"]["blockiert_durch"] == ["Schritt 1 (läuft)"]
 
 
 # --- Soll 4: Wellen-Datei ----------------------------------------------------

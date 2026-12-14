@@ -91,7 +91,14 @@ class Plan:
     """Gelesene Plandatei: Frontmatter, Tagesschnitte und Bundle-Wurzel."""
 
     def __init__(
-        self, wurzel, pfad, vorhanden, frontmatter, abschnitte, lesefehler=None
+        self,
+        wurzel,
+        pfad,
+        vorhanden,
+        frontmatter,
+        abschnitte,
+        lesefehler=None,
+        hinweise=None,
     ):
         self.wurzel = wurzel
         self.pfad = pfad
@@ -99,6 +106,7 @@ class Plan:
         self.frontmatter = frontmatter
         self.abschnitte = abschnitte
         self.lesefehler = lesefehler
+        self.hinweise = list(hinweise or [])
 
     @property
     def tage(self):
@@ -146,9 +154,16 @@ def _datenzeilen(tabelle):
     return [_zellen(zeile) for zeile in tabelle[2:]]
 
 
-def _zerlege_abschnitte(rumpf):
-    """Teilt den Rumpf in Tagesschnitte; je Schnitt zählt nur die erste Tabelle."""
+def _zerlege_abschnitte(rumpf, hinweise=None):
+    """Teilt den Rumpf in Tagesschnitte; je Schnitt zählt nur die erste Tabelle.
+
+    Nicht als ``## YYYY-MM-DD`` erkennbare Überschriften und unmögliche Daten
+    werden als Hinweis (Warnung) gemeldet statt still verworfen; ein Abschnitt
+    mit unmöglichem Datum wird nicht als Tagesschnitt übernommen.
+    """
     abschnitte = []
+    if hinweise is None:
+        hinweise = []
     tag = None
     tabelle = []
     abgeschlossen = False
@@ -161,7 +176,18 @@ def _zerlege_abschnitte(rumpf):
         if zeile.startswith("## "):
             sichern()
             treffer = ABSCHNITT_MUSTER.match(zeile.strip())
-            tag = treffer.group(1) if treffer else None
+            if treffer is None:
+                hinweise.append(
+                    f"Überschrift '{zeile.strip()}' ist kein Tagesschnitt (## YYYY-MM-DD)"
+                )
+                tag = None
+            elif not _ist_datum(treffer.group(1)):
+                hinweise.append(
+                    f"Tagesschnitt '{treffer.group(1)}' ist kein gültiges Datum"
+                )
+                tag = None
+            else:
+                tag = treffer.group(1)
             tabelle = []
             abgeschlossen = False
             continue
@@ -198,7 +224,9 @@ def lies(wurzel) -> Plan:
     if lesefehler is not None:
         return Plan(basis, pfad, True, {}, [], lesefehler)
     felder, rumpf = _zerlege_frontmatter(text)
-    return Plan(basis, pfad, True, felder, _zerlege_abschnitte(rumpf))
+    hinweise = []
+    abschnitte = _zerlege_abschnitte(rumpf, hinweise)
+    return Plan(basis, pfad, True, felder, abschnitte, hinweise=hinweise)
 
 
 # --- Schritte auswerten ------------------------------------------------------
@@ -527,13 +555,19 @@ def _pruefe_gate(schritt, wurzel, fehler):
         )
 
 
-def _pruefe_schritte(schritte, wurzel):
-    fehler = []
-    warnungen = []
+def _nach_nummer(schritte):
+    """Schritte nach Nummer; bei doppelten Nummern gewinnt das erste Vorkommen."""
     bekannt = {}
     for schritt in schritte:
         if schritt.nr is not None and schritt.nr not in bekannt:
             bekannt[schritt.nr] = schritt
+    return bekannt
+
+
+def _pruefe_schritte(schritte, wurzel):
+    fehler = []
+    warnungen = []
+    bekannt = _nach_nummer(schritte)
 
     _pruefe_nummern(schritte, fehler)
 
@@ -703,9 +737,7 @@ def _blocker(schritt, bekannt):
 
 def _naechster_schritt(schritte):
     """Erster Kandidat (``offen``/``blockiert``) samt seinen Blockern."""
-    bekannt = {
-        schritt.nr: schritt for schritt in schritte if schritt.nr is not None
-    }
+    bekannt = _nach_nummer(schritte)
     for schritt in sorted(bekannt.values(), key=lambda s: s.nr):
         if schritt.status not in KANDIDATEN_STATUS:
             continue
@@ -733,6 +765,9 @@ def _bericht(plan, tag):
         bericht["ok"] = False
         return bericht
 
+    for hinweis in plan.hinweise:
+        bericht["warnungen"].append(_warnung(None, hinweis))
+
     stand = plan.frontmatter.get("stand") or None
     bericht["stand"] = stand
     if plan.frontmatter.get("type") != "Tagesplan":
@@ -759,7 +794,7 @@ def _bericht(plan, tag):
         bericht["warnungen"].append(
             _warnung(None, "Tagesschnitte nicht absteigend (neuester zuerst erwartet)")
         )
-    gewaehlt = tage[0] if tag is None else tag
+    gewaehlt = max(tage) if tag is None else tag
     if gewaehlt not in tage:
         raise TagesplanFehler(f"Tag nicht vorhanden: {gewaehlt}")
     bericht["tag"] = gewaehlt
@@ -802,9 +837,7 @@ def _bericht(plan, tag):
         for schritt in schritte
         if schritt.nr is not None and schritt.status == "läuft" and schritt.parallel_mit
     )
-    bekannt = {
-        schritt.nr: schritt for schritt in schritte if schritt.nr is not None
-    }
+    bekannt = _nach_nummer(schritte)
     bericht["blockiert"] = [
         {
             "nr": schritt.nr,

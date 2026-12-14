@@ -345,6 +345,19 @@ Wurde tatsächlich eine Logdatei geschrieben, frischt der Tagesstart den QMD-Ind
 
 Wissens-Logs werden nie vollständig gelesen: Die Suche läuft über QMD (`suche`/`frage`, dann `hole`/`mehr`), und `python3 tools/qmd_wissen.py hole <dokument> --eintrag <anker>` liefert genau einen Abschnitt. Die App zeigt aktive Teile normal und je Archivmonat eine eingeklappte Gruppe.
 
+## Tagesplan
+
+Der Master führt den Tagesablauf in einer rolling Datei `wissen/sessions/tagesplan.md` (Tagesschnitte `## YYYY-MM-DD`, neuester oben). Der Plan verweist nur auf Aufgabe plus Paket statt Details zu kopieren; die fachlichen Pakete und Testfälle stehen in der verlinkten Aufgabe [A60](/wissen/aufgaben/a60-tagesplan-master.md).
+
+```bash
+python3 tools/tagesplan.py pruefen              # Plan validieren (Exit 0/1)
+python3 tools/tagesplan.py naechster            # nächsten offenen Schritt liefern
+python3 tools/tagesplan.py pruefen --json       # JSON-Schema v1 für App/Tagesstart
+python3 tools/tagesplan.py naechster --tag 2026-12-14 --json
+```
+
+`--tag` wählt einen Tagesschnitt (Default: neuester, `max(tage)`); `--bundle` setzt das OKF-Bundle. Exit 2 bedeutet Aufruffehler (ungültiger/unbekannter Tag oder kein Bundle). `tagesstart.py --uebersicht` zeigt den Tagesplan-Kopf (Nächster, Parallel, Blockiert) und warnt bei fehlendem oder veraltetem Plan; `--prompts` nimmt den Plan in den Master-Startprompt auf. Die App zeigt in der Übersicht einen kompakten, lesenden Block „Tagesplan“ mit Link auf die Datei (kein neuer Reiter oder Endpunkt).
+
 ## Master-Worker-Protokoll
 
 Der Master steuert Worker-Sessions über das Datei-Postfach (dauerhaft, auditierbar) plus Push. Nachrichten tragen `id`, `art` (`auftrag`, `statusabfrage`, `antwort`, `status`, `frage`), `bezug`, optional `faellig` und `prioritaet`; alte Nachrichten ohne diese Felder bleiben lesbar. Die Wache erkennt hängende Worker und eskaliert bis zur Unterbrechung:

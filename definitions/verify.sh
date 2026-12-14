@@ -19,7 +19,8 @@ echo "→ Prüfe Setup in: $TARGET"
 
 echo "1) Projektdateien"
 for f in AGENTS.md opencode.jsonc \
-         tools/telegram_send.py tools/tests/test_telegram_send.py; do
+         tools/telegram_send.py tools/tests/test_telegram_send.py \
+         tools/tagesplan.py tools/tests/test_tagesplan.py; do
   [ -e "$TARGET/$f" ] && ok "$f" || bad "$f fehlt"
 done
 # Regel-Details (A59): optional — ein fehlendes docs/agents/ ist eine Warnung,

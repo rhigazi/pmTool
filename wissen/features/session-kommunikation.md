@@ -33,6 +33,13 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 - **Stand (2026-12-14):** P1–P11 umgesetzt und lokal committet; der P12-Trockenlauf liegt als Bericht vor (Stichtag `2026-11-30`: 3 von 5 Projekt-Log- und 53 von 78 Entscheidungs-Einträgen würden in Monatsarchive wandern, Zählprobe je Datei ok, kein Split). Die Ausführung auf den echten Logs bleibt an Berichtssichtung und bestätigten Wellenabschluss gebunden (AK-9); P13-Vorbereitung: Spiegel `definitions/tools/` → `tools/` byte-identisch (T7 grün), Root-Suite und `definitions/verify.sh` laufen zentral beim Master.
 - **`hole --eintrag`:** `python3 tools/qmd_wissen.py hole <dokument> --eintrag <anker>` gibt genau einen Abschnitt aus (A38-Anker, `--json` kompatibel).
 
+# Tagesplan (A60, Stand 2026-12-14)
+
+- **Eine Quelle:** Der Master führt den Tagesablauf in der rolling Datei `wissen/sessions/tagesplan.md` mit OKF-Frontmatter (`type: Tagesplan`, `stand`) und Tagesschnitten `## YYYY-MM-DD` (neuester oben). Der Plan nennt je Schritt Nummer, Bezeichnung, Aufgabenlink, Rolle/Session, Abhängigkeiten, Parallelität, Gate, Status und Notiz; Details und Paketpläne stehen ausschließlich in der verlinkten [A60-Aufgabe](/aufgaben/a60-tagesplan-master.md) (AK-10: Verweis statt Kopie).
+- **Prüfen und steuern:** `python3 tools/tagesplan.py pruefen` validiert Datei, Frontmatter, Nummernkreis, Aufgabenverweise, Abhängigkeiten/Zyklen und Gates (Exit 0/1; `--tag YYYY-MM-DD`, `--json`, `--bundle`). `python3 tools/tagesplan.py naechster` liefert den ersten `offen`- oder `blockiert`-Schritt samt `blockiert durch` (Exit 0/1, Aufruffehler 2). Unbekannte `##`-Überschriften und unmögliche Daten werden als Warnung gemeldet; Default-Tag ist `max(tage)`.
+- **Tagesstart und App:** `tagesstart.py --uebersicht` zeigt den Tagesplan-Kopf (Stand, Anzahl Schritte, Nächster, Parallel, Blockiert) nach „Letzte Session-Aktivität“, warnt bei fehlendem oder veraltetem Plan und meldet Befunde bei kaputtem Plan; `--prompts` nimmt einen Tagesplan-Abschnitt in den Master-Prompt auf. Die App zeigt in der Übersicht einen kompakten, lesenden Block „Tagesplan“ mit Dateilink (A60/P5), ohne neuen Reiter oder Endpunkt.
+- **Pflege:** Nur der Master schreibt den Tagesplan; Worker führen weiterhin nur `aktuell` in ihrer Aufgabe.
+
 # Akzeptanzkriterien
 
 - Nach einem Neustart wird zuerst der reale Session-Bestand ermittelt; tote Sessions halten keine Sperren mehr.
@@ -58,3 +65,4 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 - [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](/aufgaben/a56-tagesstart.md)
 - [A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken](/aufgaben/a57-fragen-kanal.md)
 - [A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen](/aufgaben/a58-log-archivierung.md)
+- [A60: Tagesplan des Masters – Aufgaben, Abhängigkeiten, Reihenfolge und Parallelität an einer Stelle](/aufgaben/a60-tagesplan-master.md)

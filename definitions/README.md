@@ -13,7 +13,7 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 | `opencode.jsonc` | Projekt-Konfiguration: Hauptagenten-Modell `opencode-go/deepseek-v4.1-flash` |
 | `wissen-vorlage/` | Gerüst der OKF-Wissensdatenbank (Index, Log, Features, Aufgaben, Phasen, …) |
 | `skills/` | Skill-Snapshots: `okf-knowledge-base`, `duckdb-docs`, `qmd-wissenssuche`, `graphify` — werden projektlokal nach `.opencode/skills/` und mit `--global` nach `~/.agents/skills/` verteilt |
-| `tools/` | Werkzeuge der Vorlage: `session.py` (Session-Registry), `tagesstart.py` (Tagesstart), `telegram_send.py`, `neues_projekt.py`, `qmd_wissen.py` (QMD-Suche), `qmd_setup.sh` (QMD-Installation/Index), `graphify_setup.sh` (Code-Graph) + Tests — wird nach `<projekt>/tools/` verteilt (Quelle; `<projekt>/tools/` ist nur die Kopie) |
+| `tools/` | Werkzeuge der Vorlage: `session.py` (Session-Registry), `tagesstart.py` (Tagesstart), `tagesplan.py` (Tagesplan), `telegram_send.py`, `neues_projekt.py`, `qmd_wissen.py` (QMD-Suche), `qmd_setup.sh` (QMD-Installation/Index), `graphify_setup.sh` (Code-Graph) + Tests — wird nach `<projekt>/tools/` verteilt (Quelle; `<projekt>/tools/` ist nur die Kopie) |
 | `app/` | SPA-App: Flask-Server (`server.py`), Desktop-Start (`desktop.py`, optional mit pywebview), Fachmodule, `static/` und Tests — wird nach `<projekt>/app/` verteilt |
 | `setup.sh` | Installiert alles in ein Projekt / einen Container (inkl. `tools/`, `app/`, `definitions/verify.sh`, `definitions/wissen-vorlage/` und pytest) |
 | `verify.sh` | Setup-Test: prüft Vollständigkeit und Funktion (nach Container-Neustart ausführen) |
@@ -169,6 +169,19 @@ python3 tools/tagesstart.py --kein-index               # ohne QMD-Index-Update
 - **Archivieren** nur mit `--rotieren-bis <YYYY-MM-DD>` durch den Master nach bestätigtem Wellenabschluss; ohne Flag bleibt es beim Trockenlauf-Bericht (Konjunktiv „würden migriert", Vorschau-Stichtag = letzter Tag des Vormonats, Zieldateien „(geplant)", es wird nichts geschrieben). Monatsarchive liegen als `archiv/log-<YYYY-MM>.md` (`-2.md` …) neben dem Log, Einträge bis zum Stichtag wandern dorthin (atomar, Zählprobe, fortgeschrieben statt überschrieben). Exitcodes: 2 bei ungültigem Stichtag, 1 bei Schreib-/Entfernfehlern.
 
 Nach jedem tatsächlichen Schreibvorgang löst der Tagesstart einmal je Lauf `qmd_wissen.py update` aus (best effort, Timeout 60 s); `--kein-index` schaltet das ab. Scheitert das Update, steht im Bericht „Index nicht aktualisiert – Master muss nachholen". Wissens-Logs werden nur über QMD gelesen; `qmd_wissen.py hole <dokument> --eintrag <anker>` liefert genau einen Abschnitt.
+
+## Tagesplan
+
+`tools/tagesplan.py` prüft und steuert den Master-Tagesplan in `wissen/sessions/tagesplan.md` (rolling Datei mit Tagesschnitten `## YYYY-MM-DD`, neuester oben; Details und Pakete stehen nur in der verlinkten Aufgabe, nicht im Plan):
+
+```sh
+python3 tools/tagesplan.py pruefen              # Validator (Exit 0/1)
+python3 tools/tagesplan.py naechster            # nächster offener/blockierter Schritt
+python3 tools/tagesplan.py pruefen --json       # JSON-Schema Version 1
+python3 tools/tagesplan.py naechster --tag 2026-12-14 --json
+```
+
+`--tag` wählt einen Tagesschnitt (Default: `max(tage)`, neuester); `--bundle` setzt das OKF-Bundle. Exit 2 meldet Aufruffehler (ungültiger oder nicht vorhandener Tag, kein Bundle). `tagesstart.py --uebersicht` zeigt den Tagesplan-Kopf nach „Letzte Session-Aktivität“ und warnt bei fehlendem oder veraltetem Plan; `--prompts` nimmt einen Tagesplan-Abschnitt in den Master-Prompt auf. Die App zeigt den Plan lesend in der Übersicht (Nächster/Parallel/Blockiert, Link auf die Datei).
 
 ## Wissenssuche (QMD)
 
