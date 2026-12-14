@@ -1,3 +1,21 @@
 # Verteilung & Spiegel
 
-Zweck: Verteilung der Regeldateien über `setup.sh` (Quelle in `definitions/`, `--force`-Semantik) und Drift-Prüfung über `bash definitions/verify.sh` und die Verteilungs-Tests.
+Zweck: Eine Quelle pro Regeldatei, verteilt über `setup.sh` und geprüft über `bash definitions/verify.sh` sowie die Verteilungs-Tests.
+
+## Quelle und Spiegel
+
+Single Source of Truth ist immer `definitions/`: `definitions/AGENTS.md` für die Root, `definitions/app/AGENTS.md` bzw. `definitions/tools/AGENTS.md` für die Scopes und `definitions/docs/agents/*.md` für die Detail-Dokumente. Im Repo liegen byte-identische Spiegel (`AGENTS.md`, `tools/AGENTS.md`, `docs/agents/*.md`); bearbeitet wird ausschließlich die Quelle, gespiegelt per `cp`, verteilt per `setup.sh`.
+
+## setup.sh
+
+`bash definitions/setup.sh <ziel>` installiert Regeln, Subagenten, Werkzeuge und die App in ein Projekt; Abschnitt `1b` verteilt `docs/agents/`.
+
+- Ohne `--force` gilt Bestandsschutz (Löschschutz): vorhandene Dateien bleiben unangetastet, nur Fehlendes wird angelegt — es wird nie etwas gelöscht.
+- Mit `--force` werden die verteilten Dateien überschrieben; der markierte `AGENTS.md`-Block ist der einzige Bereich, der dabei neu geschrieben wird, alles außerhalb bleibt byte-identisch.
+- Unterschiede zwischen Quelle und Ziel zeigt `bash definitions/verify.sh <ziel>`; fehlende `docs/agents/*.md` meldet es als Warnung und der Exit bleibt 0.
+
+## Prüfungen
+
+- `bash definitions/verify.sh .` prüft das Definitions-Repo selbst; der Exit-Code ist das Ergebnis.
+- Die Drift-Tests laufen mit `python3 -m pytest definitions/app/tests/ -q`, u. a. auf Byte-Gleichheit von Spiegel und Detail-Dokumenten.
+- Neue Regeldateien immer an drei Stellen: Quelle unter `definitions/`, Spiegel im Repo, Verteilung in `setup.sh` samt Eintrag in `verify.sh`.
