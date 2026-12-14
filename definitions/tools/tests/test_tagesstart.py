@@ -350,6 +350,22 @@ def test_t5_master_prompt():
     assert "tagesstart.py" in prompt
 
 
+def test_t5b_startprompt_nennt_suchweg():
+    prompts = (
+        tagesstart.startprompt(
+            "A56 – Tagesstart", "a56-tagesstart", welle="wellen/w3.md"
+        ),
+        tagesstart.startprompt("Master – Session-Koordination"),
+    )
+
+    for prompt in prompts:
+        assert "Suchweg" in prompt
+        assert "graphify" in prompt
+        assert "qmd_wissen.py" in prompt
+        assert "rg" in prompt
+        assert "Suchweg: …" in prompt
+
+
 def test_t5_benoetigte_prompts_nur_freigegebene_offene_ohne_sperre(bundle):
     (bundle / "wellen" / "w3.md").write_text(
         "---\ntype: Welle\nfreigabe: true\n---\n", encoding="utf-8"

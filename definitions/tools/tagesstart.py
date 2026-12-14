@@ -701,6 +701,11 @@ def startprompt(name, aufgabe=None, welle=None, verzeichnis=None) -> str:
         "",
         f"Du bist die Session „{name}“. Arbeitsverzeichnis: {ort}.",
         "",
+        "Suchweg (verbindlich): Codefragen über den Code-Graphen"
+        " (graphify query|def|outline, nach Änderungen graphify update .),"
+        " Wissensfragen über QMD (python3 tools/qmd_wissen.py suche|frage),"
+        " rg nur als Fallback. Im Abschlussbericht eine Zeile „Suchweg: …“ nennen.",
+        "",
     ]
     if aufgabe is None:
         zeilen += [
@@ -726,7 +731,7 @@ def startprompt(name, aufgabe=None, welle=None, verzeichnis=None) -> str:
             f"4. {gate}",
             "5. Postfach nach jedem Rundenwechsel: python3 tools/session.py postfach lesen",
             "6. Berichte an den Master: erledigt | blockiert | Rückfrage – kurz mit Belegen (Dateien, Tests).",
-            f'7. Vor Abschluss: Root-Suite und definitions/verify.sh grün, Doku aktualisiert, committed und gepusht; dann python3 tools/session.py release {aufgabe} --ergebnis "..."',
+            f'7. Vor Abschluss: fokussierte Tests grün, Doku aktualisiert, lokal committed; Gesamtlauf und Push macht der Master; dann python3 tools/session.py release {aufgabe} --ergebnis "..."',
         ]
     return "\n".join(zeilen) + "\n"
 
