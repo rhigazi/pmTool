@@ -8,7 +8,7 @@ priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "coder: P12-Dry-Run-Bericht + P13-Vorbereitung (Spiegel) – Ausfuehrung erst nach Berichtssichtung"
+aktuell: "PM: P12-Dry-Run-Bericht vorgelegt, P13-Vorbereitung (Spiegel gruen, Doku) fertig; Ausfuehrung/zentraler Lauf beim Master"
 freigabe: true
 ---
 
@@ -234,6 +234,27 @@ Leitplanken: Quelle der Wahrheit ist `definitions/`; `tools/` ist der Spiegel (D
 - P11: Doku (nach P6–P10); echte Logs berührt auch P12 → P12 nach P11.
 - P13: alles.
 
+# P12 – Dry-Run-Bericht (2026-12-14, noch ohne Ausführung)
+
+Trockenlauf über `tools/tagesstart.py` (ohne `--rotieren-bis`, also Berichtspfad) und direkt über `log_rotation.archiviere(..., trockenlauf=True)`; die echten Logs blieben byte-identisch (Größe und MD5 vor/nach geprüft, `geschrieben: false`).
+
+**Vorgeschlagener Stichtag:** `2026-11-30` (letzter Tag des Vormonats). Damit bleibt der laufende Dezember aktiv.
+
+| Log | Größe vorher | Einträge vorher | davon ≤ 2026-11-30 | entstehendes Archiv | Einträge aktiv danach | Größe aktiv danach |
+|---|---|---|---|---|---|---|
+| `wissen/log.md` | 97.944 B | 5 (Nov 3 / Dez 2) | 3 | `wissen/archiv/log-2026-11.md` (83.725 B, 3 Einträge) | 2 | 14.219 B |
+| `wissen/entscheidungen/log.md` | 84.514 B | 78 (Nov 53 / Dez 25) | 53 | `wissen/entscheidungen/archiv/log-2026-11.md` (53.084 B, 53 Einträge) | 25 | 31.431 B |
+
+- **Kein Split nötig:** beide Dateien liegen unter der Vorwarnung (250 KiB); `kandidat()` meldet nichts.
+- **Kein Verlust:** Zählprobe je Datei `5 → 5` bzw. `78 → 78` (aktiv + Archiv), `verworfen`/`duplikate`/`entfallen` = 0, `zaehlprobe_ok: true`.
+- **Nur ein Archiv je Log:** beide Monatsarchive bleiben unter 300 KiB → keine `-2.md`-Fortsetzung.
+- **QMD:** Die Collection `wissen` deckt mit `pattern: "**/*.md"` auch `archiv/` ab (`.qmd/index.yml`); nach der echten Ausführung ruft der Tagesstart `qmd_wissen.py update` einmal auf, der Erfolg wird per `suche` + `hole --eintrag` gegengeprüft (AK-8).
+- **Session-Log:** unverändert über A56 (2.751 B), nicht Teil von P12.
+- **App:** nach der Ausführung erscheinen die November-Einträge als eingeklappte Monatsgruppe (P7). Offene Folgepunkte für den Erstlauf: `archiv/` aus `/api/overview`/Scan heraushalten und schreibschützen, Archivteile erst beim Aufklappen laden.
+- **Hinweis:** Der Projekt-Log-Eintrag `2026-11-14` ist sehr groß (der Nov-Anteil von `log.md` sind 83.725 B bei nur 3 Einträgen) — nach der Archivierung bleibt dieser Block im Archiv, aktiv bleibt nur Dezember.
+
+**Ausführung bleibt offen (AK-9):** Der Lauf auf `wissen/log.md` und `wissen/entscheidungen/log.md` erfolgt erst nach Sichtung dieses Berichts und bestätigtem Wellenabschluss, dann durch den Master mit `--rotieren-bis 2026-11-30`.
+
 # Ergebnisse
 
 - 2026-12-13 — Fragen-Session (PM): Vorschlag erarbeitet und als A58 angelegt. Status `offen`, nicht freigegeben (Freigabe ist Menschen-Recht). Nächster Schritt: `planner` feint die Planung aus, danach wartet die Aufgabe auf die Freigabe der Projektleitung; Umsetzung erst nach Abschluss von A56 (gleiche Dateien) und nach Freigabe.
@@ -256,3 +277,5 @@ Leitplanken: Quelle der Wahrheit ist `definitions/`; `tools/` ist der Spiegel (D
 - 2026-12-14 – reviewer (P7): **keine blockierenden Code-Befunde.** Felder/Sortierung/Pfadschutz/eingeklappte Monate/Anker-Links/Abwärtskompatibilität/kein neuer Endpunkt erfüllt; Endpunkt-Pin grün; `test_arbeitsstand`-Schlüsselmenge sauber additiv (fremder `sperre`-Eintrag erhalten). Minors: (1) Archivteile werden eager geladen (nach P12 bis ~7 MB), (2) unlesbarer Monatsteil ersetzt lesbare Einträge, (3) „eingeklappt"-Test prüft nur Attribut, (4) Sortierung beruht auf Konvention, (5) doppeltes Fehlerband/fehlender Hinweis bei aktivem Teil, (6) Archivordner wird vor Pfadschutz betreten, (7) führende Nullen, (8) `archiv/` erscheint in `/api/overview` und ist schreibbar (nach P12 klären), (9) CSS/Asymmetrie. AK-7/AK-4 im Aufgabentext an die Klarstellungen angepasst (aktiv als Liste, Archiv je Monat eingeklappt; 250/300 KiB). #2/#3/#5/#6/#7/#9 werden jetzt behoben; **#1 (lazy loading), #4 (defensive Datumssortierung) und #8 (Archiv in Overview/Schreibschutz) als Folgepunkte für P12/nach P12 vorgemerkt.**
 - 2026-12-14 – coder (P7-Minors): `overview.py` härten (Archivteile ohne führende Null, `fortsetzung`-Dedup, Archivordner via `resolve_path`), `api.js` `getJsonLeise` (kein globales Fehlerband), `projekt.js` zeigt bei Teilfehler lesbare Einträge **plus** Hinweis, lokale Hinweise für fehlende aktive Teile, `monat`-lose Teile überspringen, eigener Archiv-Leertext, CSS `.archiv-monat`, DOM-Harness `open`-Property. Fokussiert **299 passed** (overview 12, projekt 75, arbeitsstand 42, detail 61, static 71, api_lesen 38), Endpunkt-Pin unverändert. Committet `ea01129`. A58 P1–P11 damit umgesetzt; offen nur zentraler Lauf/Push (Master) und P12 (PL-Freigabe) sowie die Folgepunkte lazy loading/defensive Sortierung/`archiv/`-Overview.
 - 2026-12-14 (Freigabe der Projektleitung, Chat): **„freigegeben"** für den Rest von A58 (P12/P13). Aufgaben-Gate `freigabe: true` ist gesetzt, keine Wellen-Bindung (`wissen/wellen/` führt A58 nicht). **Auslegung:** P12-**Dry-Run-Bericht** (Eintragszahl/Dateigrößen, Stichtagsvorschlag) ist freigegeben und wird vorgelegt; die **Ausführung** der Bestandsarchivierung auf den echten Logs bleibt an den bestätigten Wellenabschluss und die Sichtung des Berichts gebunden (AK-9, „kein Teil der Umsetzung"). P13: Spiegelung `definitions/tools/` → `tools/` und Doku-Abschluss dürfen vorbereitet werden; Root-Suite + `definitions/verify.sh` laufen **einmal zentral** durch den Master, Push nur durch den Master.
+- 2026-12-14 – PM (P12 Dry-Run): Bericht erstellt (Stichtag 2026-11-30; `log.md` 5→2 Einträge/14.219 B, Archiv 3 Einträge/83.725 B; `entscheidungen/log.md` 78→25/31.431 B, Archiv 53/53.084 B; Zählprobe ok, kein Split, QMD deckt `archiv/`). Echte Logs unverändert (Größe/MD5 geprüft). **Ausführung bleibt an Berichtssichtung + Wellenabschluss gebunden (AK-9).**
+- 2026-12-14 – PM (P13-Vorbereitung): Spiegel `definitions/tools/` → `tools/` geprüft — byte-identisch für `log_rotation.py`, `log_schema.py`, `tagesstart.py`, `qmd_wissen.py` und die vier Testdateien; `diff -rq definitions/tools tools` ohne Befund (Drift-Test T7 grün). Doku-Abschluss (Feature-Doku, Entscheidungslog) ergänzt. **Offen für P13:** Root-Suite + `definitions/verify.sh` zentral durch den Master, danach Push; Erstlauf-Ausführung nach Sichtung; Folgepunkte lazy loading/defensive Sortierung/`archiv/`-Overview+Schreibschutz.
