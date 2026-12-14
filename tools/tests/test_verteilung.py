@@ -211,6 +211,23 @@ def test_t7_quelle_und_spiegel_sind_inhaltsgleich():
     )
 
 
+# --- T14: tools/AGENTS.md im Spiegel (A59) -------------------------------
+
+
+@pytest.mark.skipif(not SPIEGEL.is_dir(), reason="Spiegel tools/ nur im Dev-Repo")
+def test_t14_agents_md_im_spiegel():
+    """A59/T14: ``definitions/tools/AGENTS.md`` ist die SOT, ``tools/AGENTS.md`` die Kopie."""
+    quelle = QUELLE / "AGENTS.md"
+    spiegel = SPIEGEL / "AGENTS.md"
+
+    assert quelle.is_file(), f"{quelle} fehlt (SOT der Werkzeug-Regeln)"
+    assert spiegel.is_file(), f"{spiegel} fehlt (Spiegel der SOT)"
+    assert spiegel.read_bytes() == quelle.read_bytes(), (
+        "tools/AGENTS.md und definitions/tools/AGENTS.md laufen auseinander — "
+        "Änderungen in definitions/tools/AGENTS.md vornehmen und spiegeln"
+    )
+
+
 # --- T8: Root-Suite ohne doppelte Basisnamen -----------------------------
 
 
