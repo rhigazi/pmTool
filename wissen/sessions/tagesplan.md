@@ -21,6 +21,6 @@ schreibt diese Datei.
 | 5 | A51 P1–P4 Datei-Locks | [A51](/aufgaben/a51-datei-locks.md) | coder | — | 1, 9 | — | erledigt | `0f236b2`: Datei-Sperren, Reaper, pre-commit-Barriere, Doku + Spiegel; Graph 6381 Knoten (P5–P7 gibt es in der Planung nicht) |
 | 6 | A60 P3 Tagesstart-Anbindung | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1, 4 | — | — | läuft | tagesstart.py frei (A56 `68090fc`); A60 arbeitet in derselben Session weiter, Auftrag 15:1x |
 | 7 | A60 P5 App-Block Übersicht | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1 | 4 | — | erledigt | `e455439`: overview.tagesplan_block + additives Feld `tagesplan`, lesender Block in der Liste; 24+196+123+237 Tests grün |
-| 8 | A60 P6/P7 Doku + Abschluss | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 6, 7 | — | Abnahme | blockiert | danach Abnahme durch die Projektleitung |
+| 8 | A60 P6/P7 Doku + Abschluss | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 6, 7 | — | Abnahme | läuft | P6 läuft (Doku/Feature/Log/Index/Verteilung); P7 (Gesamtlauf, verify, Tester-Szenarien) macht der Master |
 | 9 | Zentraler Lauf + main-Push | — | PM | 1, 3, 5 | 1, 5 | Zentraler Lauf | läuft | Lauf 1 auf `976987c`: 2549 passed, 2 rot (eigener Tagesplan-Fehler, behoben) - Push auf `main` `31ae7ca` erfolgt (PL-Auftrag); Lauf 2 nach Welle 1 auf eingefrorenem Commit |
 | 10 | A39 gemeinsame Testrunde + README | [A39](/aufgaben/a39-testrunde-readme-abschluss.md) | PM | 9 | — | Abnahme | offen | in den Plan aufgenommen (A39-Q6); Szenarien-Entwurf S1–S16 liegt vor, Runde mit der Projektleitung |
