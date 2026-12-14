@@ -2,9 +2,9 @@
 type: Task
 title: "A50: Sperr-Durchsetzung und Session-Regeln"
 description: Sperren in der Schreib-API durchsetzen (nur für Session-Aufrufer) und die verbindlichen Regeln für Claim, Postfach, Abgleich und Release in AGENTS.md verankern.
-task_status: zur Abnahme
-phase: 5 Abnahme
-aktuell: "PM: Abnahme durch Projektleitung offen (kein Push, lokal 4f51b8c)"
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
+aktuell: ""
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
@@ -58,3 +58,5 @@ Testdateien: `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definiti
 
 - 2026-12-14 (A50-Session): **A50-P1 umgesetzt, geprüft und lokal committed (`4f51b8c`, kein Push).** Helper `sperre_fuer_pfad`/`pruefe_schreibsperre` + `SperreFehler` in `sessions_api.py`; `X-Session-Id`-Guard (nur bei fremdem Halter) in `/api/meta`, `/api/nachtrag`, `/api/task` (parent), `/api/welle` (Defense-in-Depth); 403 vor 409; `sperre` in `/api/file`; UI-Hinweis `detail-session-sperre-hinweis` (`role=status`, `textContent`). Tests: `test_sperr_durchsetzung.py` 49, `test_sperr_ui.py` 8, Vertrag `test_arbeitsstand.py` um `sperre` ergänzt; 625 fokussierte Tests grün. Reviewer 2 Runden (H1/M1–M4 behoben, keine kritischen/hohen Befunde offen). Tester: Moli S1–S4 bestanden (Warnung/kein Hinweis/XSS/keine Aktionsänderung). **Hinweise:** `/api/welle` kann konstruktionsbedingt kein 409 liefern (neue Wellen sind nie gesperrt; Überschreibschutz liegt in `_freier_pfad`), T5 deckt daher drei blockierbare Endpunkte ab — Plan-F2-Zeile 9 ist damit fachlich überholt (PM-Entscheid/Doku offen). `test_arbeitsstand.py` enthält im Arbeitsbaum zusätzlich A58-Felder (`fortsetzung`/`archiv`), die bewusst **nicht** im A50-Commit sind. Abnahme durch die Projektleitung steht aus.
 - 2026-12-14 (Master, Abnahme-Vorbereitung): Status auf `zur Abnahme` gesetzt, Planung nachgezogen (`/api/welle` kann kein 409 — Testfall 5 auf die drei blockierbaren Endpunkte präzisiert, Begründung in `wissen/projekt/planung.md`). Der zweite Hinweis (A58-Felder `fortsetzung`/`archiv` in `test_arbeitsstand.py`) geht per Postfach an A58. Fokussierte Tests 625 grün, Reviewer/Tester-Ergebnisse dokumentiert; **kein Push des Codes durch die Session** — Push auf den Sicherungs-Branch erfolgt durch den Master.
+
+- 2026-12-14 (Projektleitung): **abgenommen.** Status auf `abgeschlossen` gesetzt, Live-Status geleert; Stand lokal `4f51b8c` (A50-P1) + `421c75c` (Protokoll), kein Push.
