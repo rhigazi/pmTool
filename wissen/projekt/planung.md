@@ -774,6 +774,7 @@ Konfliktgruppen: **G-SRV**, **G-RULE** (`AGENTS.md` + `definitions/AGENTS.md`), 
 - **Priorität:** hoch · **Abhängigkeiten:** A47-P4, A49-P2 · **Dateien:** `definitions/app/server.py`, `definitions/app/tests/test_sperr_durchsetzung.py` (neu), ggf. `static/js/detail.js`
 - **Ziel:** Schreib-Endpunkte (`/api/task`, `/api/nachtrag`, `/api/meta`, `/api/welle`) prüfen Sperren **nur** bei `X-Session-Id`: frei/eigener Halter → erlaubt, fremder Halter → 409 mit Halter und Dateien. Ohne Kopf bleibt es erlaubt (menschliche App), UI zeigt bei gesperrten Aufgaben eine Warnung.
 - **AK-Bezug:** AK-1, AK-5
+- **Nachtrag 2026-12-14 (Umsetzung):** `/api/welle` kann konstruktionsbedingt **kein** 409 liefern — eine neue Welle existiert nie als gesperrte Datei, und `_freier_pfad` verhindert Überschreiben. Der Endpunkt bleibt mit `X-Session-Id`-Guard abgesichert (Defense-in-Depth), Testfall 5 deckt daher die drei blockierbaren Endpunkte ab.
 
 | # | Testfall | Ausführung | Erwartetes Ergebnis |
 |---|---|---|---|
@@ -781,7 +782,7 @@ Konfliktgruppen: **G-SRV**, **G-RULE** (`AGENTS.md` + `definitions/AGENTS.md`), 
 | 2 | Halterin selbst | | 200 |
 | 3 | ohne Kopf (Mensch) | | 200, kein 409 |
 | 4 | Aufgabe ohne Sperre | mit Session-Kopf | 200 |
-| 5 | alle vier Endpunkte | parametrisiert | gleiches Verhalten |
+| 5 | blockierbare Endpunkte (`/api/task`, `/api/nachtrag`, `/api/meta`) | parametrisiert | gleiches Verhalten |
 | 6 | UI-Warnung | DOM-Test Detail, gesperrte Aufgabe | Warnhinweis mit Halter sichtbar |
 
 #### A50-P2: Verbindliche Regeln in beiden `AGENTS.md`
@@ -1006,6 +1007,7 @@ A45-P1 ─┬─► A45-P2 ─► A45-P3
 - **Dateien:** `definitions/app/server.py`, `definitions/app/tests/test_sperr_durchsetzung.py`
 - **Ziel:** `SperreFehler` → HTTP 409 in `_domaenen_fehler`; `X-Session-Id` (getrimmt, leer = Mensch) auslesen; Guard in `/api/nachtrag`, `/api/task` (parent), `/api/welle` (Kandidat) und `/api/meta`; `/api/file` ergänzt `sperre`. In `/api/meta` bleibt der 403 für `freigabe` vorrangig.
 - **AK-Bezug:** AK-1, AK-5
+- **Nachtrag 2026-12-14 (Umsetzung):** `/api/welle` kann konstruktionsbedingt **kein** 409 liefern — eine neue Welle existiert nie als gesperrte Datei, und `_freier_pfad` verhindert Überschreiben. Der Endpunkt bleibt mit `X-Session-Id`-Guard abgesichert (Defense-in-Depth), Testfall 5 deckt daher die drei blockierbaren Endpunkte ab.
 
 | # | Testfall | Ausführung | Erwartetes Ergebnis |
 |---|---|---|---|

@@ -2,9 +2,9 @@
 type: Task
 title: "A50: Sperr-Durchsetzung und Session-Regeln"
 description: Sperren in der Schreib-API durchsetzen (nur für Session-Aufrufer) und die verbindlichen Regeln für Claim, Postfach, Abgleich und Release in AGENTS.md verankern.
-task_status: in Umsetzung
-phase: 4 Umsetzung
-aktuell: ""
+task_status: zur Abnahme
+phase: 5 Abnahme
+aktuell: "PM: Abnahme durch Projektleitung offen (kein Push, lokal 4f51b8c)"
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
@@ -57,3 +57,4 @@ Testdateien: `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definiti
 - 2026-12-14 (Master): **Stand präzisiert und A50-P1 beauftragt.** F4/F5/F7/F8 sind als A50-P2 (Regeln in beiden `AGENTS.md`) und A50-P3 (Start-Abgleich, Sperr-Einsammeln, Ignore-Verteilung) in `main` bzw. im Baum umgesetzt. Offen ist **A50-P1 (API-Durchsetzung für Session-Aufrufer)**: 409 nur bei `X-Session-Id` und fremdem Halter, ohne Kopf weiter erlaubt, UI-Warnung bei gesperrter Aufgabe, Tests T1–T6. Neue Session `ses_d8da41a90ffeX585ROaKZYhyG1` („A50 – Sperr-Durchsetzung", Rolle coder) per Postfach + Push beauftragt; Basis-Branch `sicherung/tagesschluss-2026-12-13`, kein Push, keine volle Kette. Tabu für diese Session: `AGENTS.md`/`definitions/AGENTS.md` (A59), README, `session.py`, `tagesstart.py`, `log_rotation.py` (A58).
 
 - 2026-12-14 (A50-Session): **A50-P1 umgesetzt, geprüft und lokal committed (`4f51b8c`, kein Push).** Helper `sperre_fuer_pfad`/`pruefe_schreibsperre` + `SperreFehler` in `sessions_api.py`; `X-Session-Id`-Guard (nur bei fremdem Halter) in `/api/meta`, `/api/nachtrag`, `/api/task` (parent), `/api/welle` (Defense-in-Depth); 403 vor 409; `sperre` in `/api/file`; UI-Hinweis `detail-session-sperre-hinweis` (`role=status`, `textContent`). Tests: `test_sperr_durchsetzung.py` 49, `test_sperr_ui.py` 8, Vertrag `test_arbeitsstand.py` um `sperre` ergänzt; 625 fokussierte Tests grün. Reviewer 2 Runden (H1/M1–M4 behoben, keine kritischen/hohen Befunde offen). Tester: Moli S1–S4 bestanden (Warnung/kein Hinweis/XSS/keine Aktionsänderung). **Hinweise:** `/api/welle` kann konstruktionsbedingt kein 409 liefern (neue Wellen sind nie gesperrt; Überschreibschutz liegt in `_freier_pfad`), T5 deckt daher drei blockierbare Endpunkte ab — Plan-F2-Zeile 9 ist damit fachlich überholt (PM-Entscheid/Doku offen). `test_arbeitsstand.py` enthält im Arbeitsbaum zusätzlich A58-Felder (`fortsetzung`/`archiv`), die bewusst **nicht** im A50-Commit sind. Abnahme durch die Projektleitung steht aus.
+- 2026-12-14 (Master, Abnahme-Vorbereitung): Status auf `zur Abnahme` gesetzt, Planung nachgezogen (`/api/welle` kann kein 409 — Testfall 5 auf die drei blockierbaren Endpunkte präzisiert, Begründung in `wissen/projekt/planung.md`). Der zweite Hinweis (A58-Felder `fortsetzung`/`archiv` in `test_arbeitsstand.py`) geht per Postfach an A58. Fokussierte Tests 625 grün, Reviewer/Tester-Ergebnisse dokumentiert; **kein Push des Codes durch die Session** — Push auf den Sicherungs-Branch erfolgt durch den Master.
