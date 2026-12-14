@@ -9,7 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "coder: P5 Suchweg-Zeile in Startprompts (T5b), danach P6-P8"
+aktuell: ""
 freigabe: true
 ---
 
