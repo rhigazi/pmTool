@@ -10,6 +10,12 @@ Werkzeugen unter ``tools/`` (A45/A46) statt aus Kopien. Geschrieben wird nur
 ``markiert_loeschen`` – atomar und gegen die von der App gesetzte
 Bundle-Wurzel (``okf_bundle.BUNDLE_ROOT``), nicht gegen den CWD der CLI; darum
 liegt das Schreiben samt Log-Zeile in diesem Modul.
+
+Seit A50 liest dieses Modul zusätzlich die Aufgaben-Sperren (A47) ausschließlich
+lesend: :func:`sperre_fuer_pfad` liefert die aktive Sperre einer Datei für die
+UI, :func:`pruefe_schreibsperre` weist fremde Sessions ab. Belegt, erneuert und
+abgeräumt wird weiterhin nur über ``tools/session.py``; hier entsteht keine
+zweite Sperrlogik und keine Sperrdatei.
 """
 
 from __future__ import annotations
@@ -18,7 +24,7 @@ import json
 import os
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -366,6 +372,150 @@ def _ergebnis(session_id: str, eintrag: dict, lebendig: bool) -> dict:
         "status": _status(eintrag, lebendig),
         "markiert_loeschen": _markiert(eintrag),
     }
+
+
+# --- Sperren (A50) ---------------------------------------------------------
+
+
+class SperreFehler(Exception):
+    """Eine fremde Session hält die Schreibsperre auf dem Ziel (HTTP 409)."""
+
+
+def _ziel(pfad) -> Path:
+    """Ziel als absoluter Pfad; absolute Angaben unter der Wurzel sind erlaubt.
+
+    Alles andere läuft über :func:`okf_bundle.resolve_path`, damit Pfad-Ausbrüche
+    :class:`okf_bundle.BundlePfadFehler` auslösen und nie eine falsche Sperre lesen.
+    """
+    text = str(pfad or "").strip()
+    if not text or "\x00" in text:
+        raise okf_bundle.BundlePfadFehler("Pfad ist leer oder unzulässig")
+
+    kandidat = Path(text)
+    if not kandidat.is_absolute():
+        return okf_bundle.resolve_path(text)
+
+    try:
+        wurzel = Path(os.path.realpath(_wurzel()))
+        ziel = Path(os.path.realpath(kandidat))
+    except (OSError, ValueError):
+        # Unbrauchbare Zeichen (z. B. NUL) sind ein Eingabefehler, kein 500er.
+        raise okf_bundle.BundlePfadFehler("Pfad ist unzulässig") from None
+    if not ziel.is_relative_to(wurzel):
+        raise okf_bundle.BundlePfadFehler(f"Pfad verlässt das Bundle: {text}")
+    return ziel
+
+
+def _sperrdatei(ziel: Path) -> Path:
+    """Sperrdatei zum Dateistamm (A47): ``a1.md`` → ``aufgaben/.sperren/a1.lock``."""
+    return (
+        _wurzel()
+        / AUFGABEN_UNTERVERZEICHNIS
+        / SPERREN_UNTERVERZEICHNIS
+        / f"{ziel.stem}{SPERR_ENDUNG}"
+    )
+
+
+def _lease_abgelaufen(sperre: dict, zeit: datetime) -> bool:
+    """Lease abgelaufen? Nur bei lesbaren Angaben, sonst fail-closed ``False``.
+
+    Ein Ablauf wird nur angenommen, wenn ``erneuert`` ein Zeitstempel ist und
+    ``ttl_sekunden`` eine positive Zahl. Unbrauchbare Angaben sperren weiter;
+    abgeräumt wird über den Abgleich, nicht in dieser Nur-Lese-Prüfung.
+    """
+    erneuert = session._parse_zeit(sperre.get("erneuert"))
+    try:
+        ttl = int(sperre.get("ttl_sekunden"))
+    except (TypeError, ValueError):
+        return False
+    if erneuert is None or ttl <= 0:
+        return False
+    return zeit >= erneuert + timedelta(seconds=ttl)
+
+
+def _lese_sperre(ziel: Path) -> dict | None:
+    """Rohe Sperrdatei eines aufgelösten Ziels; fehlt/kaputt → ``None``."""
+    sperre, _fehler = _lese_registry(_sperrdatei(ziel))
+    return sperre
+
+
+def _aktive_sperre(ziel: Path) -> dict | None:
+    """Rohe Sperre, solange ihre Lease läuft; abgelaufen zählt als „keine Sperre“."""
+    sperre = _lese_sperre(ziel)
+    if sperre is None or _lease_abgelaufen(sperre, _jetzt()):
+        return None
+    return sperre
+
+
+def _liste(sperre: dict, feld: str) -> list[str]:
+    """Feld als Textliste; unbrauchbare Angaben ergeben ``[]``."""
+    wert = sperre.get(feld)
+    if not isinstance(wert, list):
+        return []
+    return [str(eintrag) for eintrag in wert]
+
+
+def _sperr_felder(sperre: dict, ziel: Path) -> dict:
+    """Sperrdatei auf die Anzeigefelder reduzieren (nur vorhandene Felder)."""
+    ergebnis: dict = {"aufgabe": str(sperre.get("aufgabe") or ziel.stem)}
+    for feld in ("halter", "rolle", "seit", "erneuert"):
+        if feld in sperre:
+            ergebnis[feld] = str(sperre.get(feld) or "")
+    for feld in ("unter_agenten", "dateien"):
+        if feld in sperre:
+            ergebnis[feld] = _liste(sperre, feld)
+    return ergebnis
+
+
+def sperre_fuer_pfad(pfad) -> dict | None:
+    """Aktive A47-Sperre zum Ziel (Aufgaben- wie Wellen-Dateien) oder ``None``.
+
+    Tolerant wie das Lesen der Registry: fehlende oder kaputte Sperrdateien und
+    abgelaufene Leases bedeuten „keine Sperre“ statt eines Fehlers. Die Existenz
+    des Ziels wird hier nicht vorausgesetzt; nur der Schreib-Guard prüft sie.
+    Zurück kommen nur die Felder, die die Sperrdatei tatsächlich enthält.
+    """
+    ziel = _ziel(pfad)
+    sperre = _aktive_sperre(ziel)
+    return None if sperre is None else _sperr_felder(sperre, ziel)
+
+
+def pruefe_schreibsperre(pfad, session_id) -> None:
+    """Wirft :class:`SperreFehler`, wenn eine fremde Session das Ziel hält.
+
+    ``session_id`` leer oder ``None`` bedeutet Mensch und wird nie geprüft; der
+    Halter selbst darf schreiben. Geprüft werden nur vorhandene ``.md``-Ziele:
+    Alles andere meldet die Fachvalidierung (400/404) statt eines 409.
+    """
+    kennung = str(session_id or "").strip()
+    if not kennung:
+        return
+
+    ziel = _ziel(pfad)
+    if ziel.suffix.lower() != ".md" or not ziel.is_file():
+        return
+
+    sperre = _aktive_sperre(ziel)
+    if sperre is None:
+        return
+
+    halter = sperre.get("halter")
+    halter = halter.strip() if isinstance(halter, str) else ""
+    if halter == kennung:
+        return
+
+    dateien = ", ".join(_liste(sperre, "dateien")) or "keine"
+    if halter:
+        meldung = (
+            f"{ziel.name} ist von Session {halter} gesperrt "
+            f"(gehaltene Dateien: {dateien})."
+        )
+    else:
+        meldung = (
+            f"Sperrdatei ohne Halter blockiert {ziel.name} "
+            f"(gehaltene Dateien: {dateien})."
+        )
+    raise SperreFehler(meldung)
 
 
 def markiere(

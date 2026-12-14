@@ -263,7 +263,8 @@ def test_t12_api_file_liefert_felder_top_level(client, bundle):
     # (``neu``/``kennung``/``naechste_kennung``/``freigabe``), A29
     # (``welle_freigabe``/``wirksam_freigegeben``), A30 (Arbeitsstatus),
     # A35 (``ui_status``/``hinweis``/``owner_default`` — Status-Mapping
-    # server-seitig) und A36 (``schreibgeschuetzt`` — Schreib-UI-Grenze).
+    # server-seitig), A36 (``schreibgeschuetzt`` — Schreib-UI-Grenze) und
+    # A50 (``sperre`` — fremde Session-Sperre oder ``null``).
     # ``freigabe_hinweis`` fehlt hier, weil der Rohwert fehlt/gültig ist —
     # den Ungültig-Fall prüft ``test_freigabe.py``.
     assert set(daten) == {
@@ -283,6 +284,7 @@ def test_t12_api_file_liefert_felder_top_level(client, bundle):
         "hinweis",
         "schreibgeschuetzt",
         "owner_default",
+        "sperre",
     }
     assert daten["arbeitsrolle"] == "coder"
     assert daten["arbeitsrolle_label"] == "Coder"

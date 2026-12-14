@@ -65,6 +65,10 @@ const WELLE_FREIGABE_ID = "detail-welle-freigabe";
 const WELLE_FREIGABE_STATUS_ID = "detail-welle-freigabe-status";
 const FREIGABE_HINWEIS_ID = "detail-freigabe-hinweis";
 const SPERRE_HINWEIS_ID = "detail-sperre-hinweis";
+
+// A50: Warnung bei fremder Session-Sperre — eigener Name/ID neben der
+// A29-Freigabe-Sperre (`detail-sperre-hinweis`), die unverändert bleibt.
+const SESSION_SPERRE_HINWEIS_ID = "detail-session-sperre-hinweis";
 const WELLE_FREIGABE_ERFOLG = "Welle freigegeben.";
 const WELLE_FREIGEGEBEN = "freigegeben";
 const WELLE_NICHT_FREIGEGEBEN = "nicht freigegeben (Standard)";
@@ -815,6 +819,32 @@ function erstelleSperrHinweis(daten) {
   return hinweis;
 }
 
+/**
+ * Session-Sperr-Hinweis (A50): nennt Halter und gehaltene Dateien einer
+ * fremden Sperre. Die Warnung informiert nur — die Barriere bleibt der Server
+ * (409), die Aktionen der Ansicht bleiben unverändert.
+ */
+function erstelleSessionSperrHinweis(daten) {
+  const hinweis = document.createElement("p");
+  hinweis.id = SESSION_SPERRE_HINWEIS_ID;
+  hinweis.classList.add("hinweis");
+  hinweis.setAttribute("role", "status");
+
+  const halter =
+    typeof daten?.sperre?.halter === "string" ? daten.sperre.halter.trim() : "";
+  const dateien = Array.isArray(daten?.sperre?.dateien)
+    ? daten.sperre.dateien.filter(
+        (datei) => typeof datei === "string" && datei.trim() !== "",
+      )
+    : [];
+
+  // N5: neutral formuliert — der Hinweis erscheint auch für `wellen/*.md`.
+  let text = `Session-Sperre: ${halter || "unbekannte Session"} hält diese Datei.`;
+  if (dateien.length > 0) text += ` Gehaltene Dateien: ${dateien.join(", ")}.`;
+  hinweis.textContent = text;
+  return hinweis;
+}
+
 /** Hinweis auf einer schreibgeschützten Datei (A36): warum fehlen die Aktionen. */
 function erstelleSchreibgeschuetztHinweis() {
   const hinweis = document.createElement("p");
@@ -876,6 +906,8 @@ function erstelleKopf(pfad, daten, wellen, anlegeKnopf = null) {
   if (istAufgabe(pfad, frontmatter) && daten?.wirksam_freigegeben === false) {
     kopf.append(erstelleSperrHinweis(daten));
   }
+  // A50: fremde Session-Sperre nur anzeigen (Server bleibt die Barriere).
+  if (daten?.sperre) kopf.append(erstelleSessionSperrHinweis(daten));
   kopf.append(erstelleAktionen(pfad, status, anlegeKnopf, gesperrt));
 
   return kopf;
