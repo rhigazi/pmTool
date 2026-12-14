@@ -8,7 +8,7 @@ priority: normal
 assigned_to: planner
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: Aufgabe angenommen (2026-12-14) – planner-Inventur und Klassifikation ausstehend"
+aktuell: "PM: Kontrolle abgeschlossen 2026-12-14 (Sachkorrektur app-Pfad) – planner-Inventur und Klassifikation ausstehend"
 ---
 
 # Ziel
@@ -58,8 +58,8 @@ Die bestehende `AGENTS.md` im Repository wird nach den Prinzipien **Progressive 
 
 - Root-`AGENTS.md`: **105 Zeilen** (Limit 100–150 damit bereits eingehalten); die eigentliche Arbeit ist Scope-Trennung und Progressive Disclosure, nicht Zeilenkürzung um jeden Preis.
 - **Spiegel:** `definitions/AGENTS.md` ist aktuell **byte-identisch** zur Root-Datei; `definitions/setup.sh` verteilt sie per `install_file "$SRC/AGENTS.md" "$TARGET/AGENTS.md"` in neue Projekte. Änderungen müssen in beiden Dateien gleich erfolgen; `verify.sh` (Abschnitt 1) prüft die Existenz im Zielprojekt.
-- **Verzeichnisse im Repo:** `app/` (Frontend), `tools/` (Python-Werkzeuge inkl. Tests), `definitions/` (Single Source of Truth: Agenten, Tools, Skills, Vorlagen), `docs/`, `wissen/` (OKF-Bundle). Es gibt **keine** `frontend/`, `backend/`, `infra/`, `packages/`-Struktur — die Scope-Zuordnung orientiert sich an den realen Verzeichnissen.
-- **Befehle im Projekt:** Python/pytest (`python3 -m pytest`), `bash tools/graphify_setup.sh .`, `python3 tools/qmd_wissen.py`, `bash start.sh`, `bash verify.sh` bzw. `definitions/verify.sh`. Es gibt kein `package.json`/`Makefile`/`pyproject.toml` im Root.
+- **Verzeichnisse im Repo:** `definitions/app/` (SPA-Frontend + Server; `setup.sh` verteilt es als `app/` in Zielprojekte — im Repo existiert **kein** Root-`app/`), `tools/` (Python-Werkzeuge inkl. Tests), `definitions/` (Single Source of Truth: Agenten, Tools, Skills, Vorlagen), `docs/`, `wissen/` (OKF-Bundle). Es gibt **keine** `frontend/`, `backend/`, `infra/`, `packages/`-Struktur — die Scope-Zuordnung orientiert sich an den realen Verzeichnissen.
+- **Befehle im Projekt:** Python/pytest (`python3 -m pytest`), `bash tools/graphify_setup.sh .`, `python3 tools/qmd_wissen.py`, `bash start.sh`, `bash definitions/verify.sh` (ein Root-`verify.sh` gibt es nicht). Es gibt kein `package.json`/`Makefile`/`pyproject.toml` im Root.
 - **Agenten-/Skill-Definitionen** (`.opencode/agents/*.md`, `.opencode/skills/`) sind installierte Kopien aus `definitions/`; Regeländerungen dort sind kein Bestandteil der AGENTS-Umstrukturierung (nur Verweise).
 
 # Akzeptanzkriterien
@@ -78,7 +78,7 @@ Die bestehende `AGENTS.md` im Repository wird nach den Prinzipien **Progressive 
 - `AGENTS.md` (Root, Umbau)
 - `definitions/AGENTS.md` (Spiegel, muss identisch bleiben)
 - `docs/agents/*.md` (neu, ausgelagerte Workflows)
-- `app/AGENTS.md`, `tools/AGENTS.md`, ggf. `definitions/AGENTS.md`-Ergänzungen (neue Scope-Dateien, nur wo eigene Regeln existieren)
+- `definitions/app/AGENTS.md`, `tools/AGENTS.md`, ggf. `definitions/AGENTS.md`-Ergänzungen (neue Scope-Dateien, nur wo eigene Regeln existieren)
 - `definitions/setup.sh` (Verteilung der neuen Dateien, falls nötig)
 - `definitions/verify.sh` (Existenz-/Konsistenzprüfung, falls nötig)
 - `wissen/aufgaben/a59-agents-md-refactoring.md`, `wissen/aufgaben/index.md`, `wissen/log.md`
@@ -95,9 +95,10 @@ Die bestehende `AGENTS.md` im Repository wird nach den Prinzipien **Progressive 
 **Q1 – Prüf-Stopp-Auslegung:** Der Arbeitsablauf verlangt die Bestätigung der Zielstruktur und der `DELETE`-Liste vor dem Schreiben. Reicht dafür die ohnehin nötige Planungs-/Freigabestufe (Plan mit Klassifikationstabelle und `DELETE`-Liste → `freigabe: true`), oder soll zusätzlich eine separate Bestätigung vor dem Coder-Lauf erfolgen?
 - **Default-Annahme bis zur Antwort:** Der Planungs-/Freigabe-Schritt gilt als Prüf-Stopp; der `planner` liefert Zielstruktur und `DELETE`-Liste in der Planung, die Projektleitung bestätigt mit `freigabe: true`.
 
-**Q2 – Scope-Zuschnitt:** Sollen Unterverzeichnis-`AGENTS.md` nur für `app/`, `tools/` und `definitions/` entstehen (die realen Bereiche mit eigenen Regeln), oder ausdrücklich auch für `docs/` und `wissen/`?
-- **Default-Annahme bis zur Antwort:** Nur wo eigenständige, nicht in der Root wiederholte Regeln existieren — voraussichtlich `app/` und `tools/`; `definitions/` bleibt als Single Source of Truth über die Root-Datei plus `docs/agents/` erschlossen.
+**Q2 – Scope-Zuschnitt:** Sollen Unterverzeichnis-`AGENTS.md` nur für `definitions/app/`, `tools/` und `definitions/` entstehen (die realen Bereiche mit eigenen Regeln), oder ausdrücklich auch für `docs/` und `wissen/`?
+- **Default-Annahme bis zur Antwort:** Nur wo eigenständige, nicht in der Root wiederholte Regeln existieren — voraussichtlich `definitions/app/` und `tools/`; `definitions/` bleibt als Single Source of Truth über die Root-Datei plus `docs/agents/` erschlossen.
 
 # Ergebnisse
 
 - 2026-12-14: Aufgabe vom PM angenommen (PL-Auftrag „erweitern" im Chat). Inhalt = Vorschlag A59 „AGENTS.md verschlanken (3-Schichten-Modell)" plus detaillierte Leitlinien, Arbeitsablauf und Akzeptanzkriterien der Projektleitung. Noch keine Planung, keine Umsetzung, keine Freigabe.
+- 2026-12-14 (Master, Kontrolle der A59-Aufgabe): Form geprüft — Kennung/Titel `A59: …` + Dateiname `a59-agents-md-refactoring.md`, `task_status: offen`, `phase: 2 Planung`, `owner: ai`, **kein `freigabe`** (fail-closed, korrekt); Index-Eintrag vorhanden. **Sachkorrekturen:** `app/` → `definitions/app/` (ein Root-`app/` existiert nur im verteilten Zielprojekt), `bash verify.sh` → `bash definitions/verify.sh`, Scope-Liste und Q2-Default auf die realen Verzeichnisse umgestellt. **Offen:** `planner`-Inventur + Klassifikationstabelle (Originalabschnitt → KEEP_ROOT/MOVE_SUBDIR/EXTRACT_DOC/DELETE) als Prüf-Stopp, danach Freigabe durch die Projektleitung. Keine Umsetzung, kein AGENTS-Edit.
