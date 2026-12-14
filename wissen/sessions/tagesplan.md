@@ -14,8 +14,8 @@ schreibt diese Datei.
 ## 2026-12-14
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
-| 1 | A58 P13-Nachlauf (Archiv in der App) | [A58](/aufgaben/a58-log-archivierung.md) | coder | — | 5, 9 | — | läuft | WIP-Stand `976987c` wiederhergestellt (okf_bundle, overview, projekt.js); Review + fokussierte Tests offen |
-| 2 | A60 P4 Tagesplan-Regel in AGENTS.md | [A60](/aufgaben/a60-tagesplan-master.md) | coder | — | — | — | erledigt | 8082731, 16 Strukturtests grün, Spiegel byte-gleich |
+| 1 | A58 P13-Nachlauf (Archiv in der App) | [A58](/aufgaben/a58-log-archivierung.md) | coder | — | 2, 5, 9 | — | läuft | WIP-Stand `976987c` wiederhergestellt (okf_bundle, overview, projekt.js); Review + fokussierte Tests offen |
+| 2 | A60 P4 Tagesplan-Regel in AGENTS.md | [A60](/aufgaben/a60-tagesplan-master.md) | coder | — | 1 | — | erledigt | 8082731, 16 Strukturtests grün, Spiegel byte-gleich |
 | 3 | A53-P3 Offen-Knopf in der Detailansicht | [A53](/aufgaben/a53-status-ruecksetzung-offen.md) | coder | extern: A50 abgenommen | — | Zentraler Lauf | wartet | umgesetzt c33177f + Review frei d26dde0, 110 Tests grün; zentraler Lauf offen |
 | 4 | A56 P5–P8 Tagesstart | [A56](/aufgaben/a56-tagesstart.md) | coder | 1 | — | — | blockiert | Q1–Q5 vom Master beantwortet; hält tagesstart.py, wartet auf A58-P13-Nachlauf |
 | 5 | A51 P3–P7 Datei-Locks | [A51](/aufgaben/a51-datei-locks.md) | coder | — | 1, 9 | — | läuft | P1/P2 aus WIP-Stand `976987c` wiederhergestellt; andere Dateien als A58 (session.py, session_abgleich.py) |
