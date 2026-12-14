@@ -39,6 +39,7 @@ from urllib.parse import quote
 
 import log_rotation
 import session
+import tagesplan
 
 STANDARD_CONFIG = "config.json"
 ZENTRALE_CONFIG = Path("/content/config.json")
@@ -578,6 +579,64 @@ def _git_log(wurzel, anzahl: int = 5) -> list:
     return zeilen or ["(keine Commits)"]
 
 
+def _tagesplan_bericht(wurzel):
+    """Tagesplan-Bericht des Nachbarwerkzeugs; nie eine Exception nach oben."""
+    try:
+        return tagesplan.pruefe(wurzel)
+    except Exception:
+        return None
+
+
+def _tagesplan_zeilen(wurzel, zeit) -> list[str]:
+    """Kompakter Tagesplan-Kopf für die Übersicht (fehlend/veraltet/fehlerhaft)."""
+    bericht = _tagesplan_bericht(wurzel)
+    if bericht is None:
+        return ["Tagesplan: 1 Befund – tagesplan.py pruefen"]
+    if not bericht["vorhanden"]:
+        return [
+            "Tagesplan: fehlt (wissen/sessions/tagesplan.md)",
+            "Warnung: Tagesplan fehlt (wissen/sessions/tagesplan.md)",
+        ]
+    if bericht["fehler"]:
+        anzahl = len(bericht["fehler"])
+        wort = "Befund" if anzahl == 1 else "Befunde"
+        return [f"Tagesplan: {anzahl} {wort} – tagesplan.py pruefen"]
+
+    stand = bericht.get("stand")
+    anzahl = bericht.get("anzahl", 0)
+    wort = "Schritt" if anzahl == 1 else "Schritte"
+    pfad = bericht.get("datei") or tagesplan.PLAN_PFAD.as_posix()
+    zeilen = [f"Tagesplan: {pfad} · Stand {stand or '—'} · {anzahl} {wort}"]
+
+    naechster = bericht.get("naechster")
+    if naechster:
+        schritt = naechster.get("schritt") or "—"
+        zeilen.append(f"  Nächster: Nr {naechster['nr']} – {schritt}")
+    else:
+        zeilen.append("  Nächster: kein offener Schritt")
+
+    parallel = bericht.get("parallel") or []
+    if parallel:
+        zeilen.append("  Parallel: " + ", ".join(f"Nr {nr}" for nr in parallel))
+    else:
+        zeilen.append("  Parallel: —")
+
+    blockiert = bericht.get("blockiert") or []
+    if blockiert:
+        teile = [
+            f"Nr {eintrag['nr']} ({eintrag.get('grund') or '—'})"
+            for eintrag in blockiert
+        ]
+        zeilen.append("  Blockiert: " + ", ".join(teile))
+    else:
+        zeilen.append("  Blockiert: —")
+
+    heute = zeit.date().isoformat() if isinstance(zeit, datetime) else str(zeit)
+    if stand and stand != heute:
+        zeilen.append(f"Warnung: Stand {stand} ist älter als heute")
+    return zeilen
+
+
 def erzeuge_uebersicht(wurzel, jetzt=None, probe=None) -> str:
     """Kompakte Übersicht: Aktivität, Sessions, Aufgaben, Freigaben, Postfach, Git.
 
@@ -595,6 +654,7 @@ def erzeuge_uebersicht(wurzel, jetzt=None, probe=None) -> str:
         f"Letzte Session-Aktivität: "
         f"{_letzte_zeile(wurzel / 'sessions' / SESSION_LOG, nur_eintraege=True) or '–'}"
     )
+    zeilen += _tagesplan_zeilen(wurzel, jetzt)
     zeilen.append("")
     zeilen.append(
         "Log-Größen "
@@ -736,6 +796,28 @@ def startprompt(name, aufgabe=None, welle=None, verzeichnis=None) -> str:
     return "\n".join(zeilen) + "\n"
 
 
+def _tagesplan_prompt(wurzel) -> str:
+    """Tagesplan-Abschnitt für den Master-Prompt; leer ohne gültigen Plan."""
+    bericht = _tagesplan_bericht(wurzel)
+    if bericht is None or not bericht.get("vorhanden") or bericht.get("fehler"):
+        return ""
+    pfad = bericht.get("datei") or tagesplan.PLAN_PFAD.as_posix()
+    stand = bericht.get("stand") or "—"
+    naechster = bericht.get("naechster")
+    if naechster:
+        schritt = f"Nr {naechster['nr']} – {naechster.get('schritt') or '—'}"
+    else:
+        schritt = "kein offener Schritt"
+    return "\n".join(
+        [
+            "Tagesplan:",
+            f"- Pfad: {pfad}",
+            f"- Stand: {stand}",
+            f"- Nächster Schritt: {schritt}",
+        ]
+    )
+
+
 def benoetigte_prompts(wurzel, jetzt=None, probe=None) -> list:
     """Startprompts für den Master und freigegebene, ungesperrte offene Aufgaben."""
     import session_abgleich
@@ -750,11 +832,15 @@ def benoetigte_prompts(wurzel, jetzt=None, probe=None) -> list:
         for sperre in eintrag.get("sperren") or []:
             gesperrt.add(str(sperre).removeprefix("aufgabe:"))
 
+    master_prompt = startprompt(MASTER_NAME)
+    tagesplan_abschnitt = _tagesplan_prompt(wurzel)
+    if tagesplan_abschnitt:
+        master_prompt = master_prompt.rstrip() + "\n\n" + tagesplan_abschnitt + "\n"
     ergebnis = [
         {
             "name": MASTER_NAME,
             "aufgabe": None,
-            "prompt": startprompt(MASTER_NAME),
+            "prompt": master_prompt,
         }
     ]
     for aufgabe in _lade_aufgaben(wurzel):

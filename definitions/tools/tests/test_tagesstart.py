@@ -940,3 +940,141 @@ def test_einstieg_help_ohne_nameerror():
 
     assert lauf.returncode == 0, lauf.stderr
     assert "usage:" in lauf.stdout
+
+
+# --- A60/P3: Tagesplan im Tagesstart ---------------------------------------
+
+_PLAN_KOPF = (
+    "| # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit "
+    "| Gate | Status | Notiz |\n|---|---|---|---|---|---|---|---|---|"
+)
+
+
+def _tagesplan(bundle, *zeilen, stand="2026-12-13", tag="2026-12-13", typ="Tagesplan"):
+    text = "\n".join(
+        [
+            "---",
+            f"type: {typ}",
+            'title: "Tagesplan"',
+            f"stand: {stand}",
+            "---",
+            "",
+            f"## {tag}",
+            "",
+            _PLAN_KOPF,
+            *zeilen,
+            "",
+        ]
+    )
+    (bundle / "sessions" / "tagesplan.md").write_text(text, encoding="utf-8")
+    return bundle / "sessions" / "tagesplan.md"
+
+
+def _planzeile(nr, schritt, rolle="PM", abhaengig="—", parallel="—", status="offen"):
+    return (
+        f"| {nr} | {schritt} | — | {rolle} | {abhaengig} | {parallel} "
+        f"| — | {status} | — |"
+    )
+
+
+def _gueltiger_plan(bundle):
+    return _tagesplan(
+        bundle,
+        _planzeile(1, "Laufender Schritt", rolle="coder", parallel="2", status="läuft"),
+        _planzeile(2, "Nächster Schritt", parallel="1", status="offen"),
+        _planzeile(3, "Blockierter Schritt", abhaengig="extern: Lauf ausstehend", status="blockiert"),
+    )
+
+
+def test_t12_uebersicht_zeigt_tagesplan_kopf(bundle):
+    _gueltiger_plan(bundle)
+
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    assert "Tagesplan: sessions/tagesplan.md" in text
+    assert "Stand 2026-12-13" in text
+    assert "3 Schritte" in text
+    assert "Nächster: Nr 2" in text
+    assert "Parallel: Nr 1" in text
+    # Block steht nach der letzten Session-Aktivität und vor den Sessions.
+    assert text.index("Letzte Session-Aktivität") < text.index("Tagesplan:")
+    assert text.index("Tagesplan:") < text.index("Laufende Arbeiten")
+
+
+def test_t12_uebersicht_meldet_blockierte_schritte(bundle):
+    _tagesplan(
+        bundle,
+        _planzeile(1, "Nächster Schritt", status="offen"),
+        _planzeile(2, "Blockiert", abhaengig="extern: A50-Merge in main", status="blockiert"),
+    )
+
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    assert "Blockiert:" in text
+    assert "Nr 2" in text
+    assert "extern: A50-Merge in main" in text
+
+
+def test_t12_uebersicht_warnt_bei_fehlendem_plan(bundle):
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    assert "Tagesplan: fehlt (wissen/sessions/tagesplan.md)" in text
+    assert "Warnung" in text
+    assert "Letzte Session-Aktivität" in text
+    assert "Laufende Arbeiten" in text
+
+
+def test_t12_uebersicht_warnt_bei_veraltetem_stand(bundle):
+    _tagesplan(
+        bundle,
+        _planzeile(1, "Offener Schritt", status="offen"),
+        stand="2026-12-12",
+    )
+
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    assert "Warnung: Stand 2026-12-12 ist älter als heute" in text
+
+
+def test_t12_uebersicht_bei_kaputtem_plan_crasht_nicht(bundle):
+    _tagesplan(
+        bundle,
+        _planzeile(1, "A", abhaengig="2"),
+        _planzeile(2, "B", abhaengig="1"),
+    )
+
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    assert "Tagesplan:" in text
+    assert "Befund" in text
+    assert "tagesplan.py pruefen" in text
+
+
+def test_t12_master_prompt_enthaelt_tagesplan(bundle):
+    _gueltiger_plan(bundle)
+
+    prompts = tagesstart.benoetigte_prompts(bundle, jetzt=JETZT, probe=_probe(set()))
+    master = next(eintrag for eintrag in prompts if eintrag["aufgabe"] is None)
+
+    assert "Tagesplan" in master["prompt"]
+    assert "sessions/tagesplan.md" in master["prompt"]
+    assert "Stand: 2026-12-13" in master["prompt"]
+    assert "Nächster Schritt: Nr 2" in master["prompt"]
+
+
+def test_t12_prompt_ohne_plan_bleibt_lauffaehig(bundle):
+    prompts = tagesstart.benoetigte_prompts(bundle, jetzt=JETZT, probe=_probe(set()))
+    master = next(eintrag for eintrag in prompts if eintrag["aufgabe"] is None)
+
+    assert "Tagesplan" not in master["prompt"]
+    assert "session.py start" in master["prompt"]
+
+
+def test_t13_tagesstart_spiegel_identisch():
+    repo = Path(__file__).resolve().parents[3]
+    quelle = repo / "definitions" / "tools" / "tagesstart.py"
+    spiegel = repo / "tools" / "tagesstart.py"
+    if not quelle.is_file() or not spiegel.is_file():
+        pytest.skip("Spiegel-Paar nur im Definitions-Repo vorhanden")
+
+    assert quelle.read_bytes() == spiegel.read_bytes()
