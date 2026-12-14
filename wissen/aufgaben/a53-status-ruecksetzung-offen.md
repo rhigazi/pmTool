@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: P3 umgesetzt (Offen-Knopf T5/T6 grün) - bereit für Review"
+aktuell: "coder: Review-Ergebnis + Zentrallauf offen"
 freigabe: true
 ---
 
@@ -67,3 +67,21 @@ Abgestimmte Eckpunkte (Projektleitung, 2026-12-13): Rücksetzung aus **Klärung 
 - **Nachbarn:** `test_unteraufgabe_ui.py` und `test_schreibschuetzt_ui.py` erwarten jetzt drei Status-Knöpfe.
 - **Fokussierter Lauf:** `test_detail`, `test_unteraufgabe_ui`, `test_schreibschuetzt_ui`, `test_sperr_ui`, `test_meta`, `test_api_schreiben` → **332 Tests grün** (kein voller Root-Lauf, kein `verify.sh`).
 - **Offen für Master/Documenter:** `README.md`/`docs/startprompt.md` nennen weiterhin nur Klarung/Geschlossen als UI-Status; `wissen/features.md` und Entscheidungslog-Formulierung (R1-Erweiterung) nachziehen.
+
+## Review P3 (2026-12-14)
+
+- **Ampel: FREIGEGEBEN** (reviewer, Session `ses_d8c58b0bdffe0dXKmPBTvzg1W2`, Commit `c33177f`). Keine kritischen Befunde; Codeänderung war nicht erforderlich.
+- **Korrektheit bestätigt:** genau eine Schreibaktion `{path, status: "Offen"}`, Sperre aller drei Knöpfe während des Requests, Neuladen nach Erfolg, 403-Pfad fail-loud ohne Zustandswechsel. AK-5/AK-6 erfüllt; die Nachbartests zu Sperre/Schreibschutz bleiben aussagekräftig (0 Knöpfe bei gesperrten Dateien).
+- **Behobene Review-Feinheiten:**
+  - Kommentar am `urspruenglicherStatus`-Feld auf „A53-403-Pfad" korrigiert (war „T6").
+  - 403-Test auf das T5-Schema umbenannt: `test_t5_offen_403_zeigt_fehler_ohne_zustandswechsel`.
+  - Offen-Klick-Szenario vereinheitlicht: eine Funktion `_szene_status_klick(status, mit_meldungen)` statt zweier fast identischer Blöcke.
+  - `_setze_feld` nutzt eine `lambda` als `re.sub`-Ersatz (keine Backslash-Interpretation im Wert).
+  - Knopf-Sperrlisten an `len(ERLAUBTE_STATUS_KNOEPFE)` gekoppelt statt magischer `[True, True, True]`.
+  - T5-Einzelklick als Parametrisierung („in Klärung", „abgeschlossen"); Doppelklick prüft zusätzlich die Statusmarke.
+- **Nicht geändert (bewusst):** `Offen` bleibt bei jedem UI-Status sichtbar (bestehende Struktur rendert alle `STATUS_KNOEPFE`; `definitions/app/AGENTS.md` nennt bereits Klarung/Geschlossen/Offen).
+- **Für PM/Documenter vor Abnahme:**
+  1. **Pausiert-Semantik dokumentieren:** Ein Klick auf `Offen` normalisiert auch `task_status: pausiert` auf `offen` + `phase: 2 Planung` (der Pausenvermerk entfällt). Als bewusste Entscheidung im Entscheidungslog zu R1 ergänzen; ein Schutz für „pausiert" gehörte in `meta.py` (P1/P2), nicht in die UI.
+  2. **Doku-Drift:** `README.md` (Zeilen 5, 67, 121, 138) und `docs/startprompt.md` (Zeile 29) nennen weiterhin nur Klarung/Geschlossen; `wissen/features.md` und die R1-Formulierung nachziehen. `definitions/README.md` ist im Arbeitsbaum bereits angepasst.
+- **Läufe nach den Feinheiten:** `test_detail` 66 grün; fokussiert `test_detail`, `test_unteraufgabe_ui`, `test_schreibschuetzt_ui`, `test_sperr_ui`, `test_meta`, `test_api_schreiben`, `test_liste` → **387 Tests grün**. Kein Root-Lauf, kein `verify.sh`, kein Push.
+- **Offen:** Zentrallauf des Masters; danach Abnahme durch die Projektleitung.

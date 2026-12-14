@@ -401,7 +401,7 @@ globalThis.fetch = async (pfad, optionen = {}) => {
   let koerper = optionen.body;
   if (methode !== "GET" && koerper !== undefined) {
     aufzeichnung.payload = JSON.parse(koerper);
-    // Vor dem Ersetzen festhalten, was die UI wirklich senden wollte (T6).
+    // Vor dem Ersetzen festhalten, was die UI wirklich senden wollte (A53-403-Pfad).
     aufzeichnung.urspruenglicherStatus = aufzeichnung.payload.status ?? null;
     if (VERBOTENER_STATUS && anfrageZiel.pathname === "/api/meta") {
       aufzeichnung.payload.status = VERBOTENER_STATUS;
@@ -463,23 +463,30 @@ console.log(JSON.stringify({
 }));
 """
 
-# A53-P3: der Offen-Knopf schreibt über denselben Weg wie Klarung/Geschlossen.
-SZENARIO_STATUS_OFFEN = r"""
-await detail.ladeDetail({ unterpunkt: DATEI });
-const offen = ziel.alleKnoten().find((knoten) => knoten.dataset.status === "Offen");
-const vorher = zustand();
-
-await offen.ausloesen("click");
-
-console.log(JSON.stringify({
-  anfragen,
-  fehler: { sichtbar: !fehler.hidden, text: fehler.textContent },
-  meldung: { sichtbar: !meldung.hidden, text: meldung.textContent },
-  vorher,
-  nachher: zustand(),
-  dateiLadungen: anfragen.filter((a) => a.methode === "GET" && a.pfad === "/api/file").length,
-}));
-"""
+# A53-P3: ein Status-Knopf schreibt über denselben Weg wie Klarung/Geschlossen.
+def _szene_status_klick(status: str, mit_meldungen: bool = False) -> str:
+    """Klickt den Knopf ``status``; optional mit Fehler-/Meldungsausgabe."""
+    zusatz = ""
+    if mit_meldungen:
+        zusatz = (
+            "  fehler: { sichtbar: !fehler.hidden, text: fehler.textContent },\n"
+            "  meldung: { sichtbar: !meldung.hidden, text: meldung.textContent },\n"
+            '  dateiLadungen: anfragen.filter((a) => a.methode === "GET"'
+            ' && a.pfad === "/api/file").length,\n'
+        )
+    return (
+        "await detail.ladeDetail({ unterpunkt: DATEI });\n"
+        "const knopf = ziel.alleKnoten().find("
+        f"(knoten) => knoten.dataset.status === {json.dumps(status)});\n"
+        "const vorher = zustand();\n"
+        'await knopf.ausloesen("click");\n'
+        "console.log(JSON.stringify({\n"
+        "  anfragen,\n"
+        "  vorher,\n"
+        "  nachher: zustand(),\n"
+        + zusatz
+        + "}));\n"
+    )
 
 SZENARIO_DOPPELKLICK_OFFEN = r"""
 await detail.ladeDetail({ unterpunkt: DATEI });
@@ -784,7 +791,7 @@ def _setze_feld(datei: Path, name: str, wert: str) -> None:
     text = datei.read_text(encoding="utf-8")
     neu = re.sub(
         rf"^{name}: .*$",
-        f"{name}: {wert}",
+        lambda _treffer: f"{name}: {wert}",
         text,
         count=1,
         flags=re.MULTILINE,
@@ -800,7 +807,7 @@ def _pruefe_offen_klick(bundle: Path, basis: str, task_status: str) -> None:
     # Von einem späteren Planungsstand aus, damit der Rücksprung belegbar ist.
     _setze_feld(datei, "phase", "4 Umsetzung")
 
-    ergebnis = ui_lauf(basis, SZENARIO_STATUS_OFFEN)
+    ergebnis = ui_lauf(basis, _szene_status_klick("Offen", mit_meldungen=True))
 
     meta = [
         eintrag
@@ -824,13 +831,10 @@ def _pruefe_offen_klick(bundle: Path, basis: str, task_status: str) -> None:
 
 
 @ohne_node
-def test_t5_offen_aus_klarung_schreibt_offen(bundle, app_server):
-    _pruefe_offen_klick(bundle, app_server, "in Klärung")
-
-
-@ohne_node
-def test_t5_offen_aus_geschlossen_schreibt_offen(bundle, app_server):
-    _pruefe_offen_klick(bundle, app_server, "abgeschlossen")
+@pytest.mark.parametrize("task_status", ["in Klärung", "abgeschlossen"])
+def test_t5_offen_aus_klarung_und_geschlossen(bundle, app_server, task_status):
+    """T5: Offen ist aus Klärung und Geschlossen bedienbar."""
+    _pruefe_offen_klick(bundle, app_server, task_status)
 
 
 @ohne_node
@@ -844,18 +848,23 @@ def test_t5_doppelklick_offen_schreibt_nur_einmal(bundle, app_server):
     ]
     assert len(schreibungen) == 1
     assert schreibungen[0]["payload"]["status"] == "Offen"
-    assert schreibungen[0]["gesperrt"]["status"] == [True, True, True]
-    assert ergebnis["nachher"]["gesperrt"]["status"] == [False, False, False]
+    assert schreibungen[0]["gesperrt"]["status"] == [True] * len(ERLAUBTE_STATUS_KNOEPFE)
+    assert ergebnis["nachher"]["gesperrt"]["status"] == [False] * len(ERLAUBTE_STATUS_KNOEPFE)
+    assert ergebnis["nachher"]["statusMarke"] == "Offen"
 
 
 @ohne_node
-def test_a53_offen_403_zeigt_fehler_ohne_zustandswechsel(bundle, app_server):
+def test_t5_offen_403_zeigt_fehler_ohne_zustandswechsel(bundle, app_server):
     datei = bundle / T10_DATEI
     _setze_feld(datei, "task_status", "in Klärung")
     inhalt_vorher = _sha256(datei)
     bestand_vorher = _bestand(bundle)
 
-    ergebnis = ui_lauf(app_server, SZENARIO_STATUS_OFFEN, T10_VERBOTENER_STATUS)
+    ergebnis = ui_lauf(
+        app_server,
+        _szene_status_klick("Offen", mit_meldungen=True),
+        T10_VERBOTENER_STATUS,
+    )
 
     # Der Proxy hat Offen geschickt, den Status aber auf den verbotenen Wert
     # ersetzt — so erzwingt der echte Server die 403.
@@ -876,21 +885,10 @@ def test_a53_offen_403_zeigt_fehler_ohne_zustandswechsel(bundle, app_server):
     assert ergebnis["nachher"] == ergebnis["vorher"]
     assert ergebnis["nachher"]["statusMarke"] == "Klarung"
     assert ergebnis["nachher"]["aktiv"] == ["Klarung"]
-    assert ergebnis["nachher"]["gesperrt"]["status"] == [False, False, False]
+    assert ergebnis["nachher"]["gesperrt"]["status"] == [False] * len(ERLAUBTE_STATUS_KNOEPFE)
     assert ergebnis["dateiLadungen"] == 1
     assert _sha256(datei) == inhalt_vorher
     assert _bestand(bundle) == bestand_vorher
-
-
-def _szene_status_klick(status: str) -> str:
-    """Klickt den Status-Knopf ``status`` und meldet Anfragen plus Anzeige."""
-    return (
-        "await detail.ladeDetail({ unterpunkt: DATEI });\n"
-        "const knopf = ziel.alleKnoten().find("
-        f"(knoten) => knoten.dataset.status === {json.dumps(status)});\n"
-        'await knopf.ausloesen("click");\n'
-        "console.log(JSON.stringify({ anfragen, nachher: zustand() }));\n"
-    )
 
 
 @ohne_node
