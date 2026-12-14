@@ -70,7 +70,7 @@ UI-Szenarien: `moli` gegen `http://localhost:5000` (siehe `tester`-Aufgaben).
 | Feld | Werte | Wo | Verantwortlich |
 |---|---|---|---|
 | `owner` | `mensch` \| `ai` | Aufgaben (`task_status`-führend), Wellen | Mensch darf umschalten; KI setzt es gemäß Pipeline |
-| `status` | `Klarung`, `Offen`, `In Arbeit`, `Testing`, `Dokumentation`, `Geschlossen` | Wellen & Punkte **ohne** `task_status` | Mensch: nur `Klarung`/`Geschlossen`; KI: alle |
+| `status` | `Klarung`, `Offen`, `In Arbeit`, `Testing`, `Dokumentation`, `Geschlossen` | Wellen & Punkte **ohne** `task_status` | Mensch: nur `Klarung`/`Geschlossen`/`Offen`; KI: alle |
 | `task_status` / `phase` | wie Phasenmodell | Aufgaben | ausschließlich KI (Projektmanager/documenter) |
 | `freigabe` | `true` \| `false`; fehlend oder ≠ `true` = **nicht freigegeben** (fail-closed) | Aufgaben und Wellen | ausschließlich Mensch (App, `POST /api/freigabe`); KI ❌ **403** |
 | `welle` | Pfad `wellen/<x>.md` (optional) | Aufgaben | beim Anlegen (`POST /api/task`, KI/App) und über `POST /api/meta`; das Read-Modell liefert es als `welle` (`GET /api/overview`, `frontmatter` von `GET /api/file`) |
@@ -92,6 +92,8 @@ UI-Szenarien: `moli` gegen `http://localhost:5000` (siehe `tester`-Aufgaben).
 | `abgeschlossen` | Geschlossen | — |
 | `pausiert` | Offen (mit sichtbarem Hinweis `pausiert`) | — |
 
+Ein Setzen auf `Offen` (R1, A53) schreibt bei Aufgaben `task_status: offen` und eine vorhandene `phase` auf `2 Planung` — auch aus `pausiert`; der Pausenvermerk entfällt dabei bewusst (Entscheidung 2026-12-14, A53-P3). `owner` und `freigabe` bleiben unberührt.
+
 Es gibt **kein zweites Statusmodell in den Dateien**: Die sechs UI-Status sind eine reine Anzeige-/Filterebene über das bestehende Modell. Wellen/Punkte ohne `task_status` tragen `status` direkt.
 
 **owner-Default-Regel:** Ein explizit gesetztes Frontmatter-Feld `owner` hat **immer Vorrang** vor jedem Status-Default (damit eine vom Menschen umgeschaltete Zuständigkeit sichtbar bleibt). Fehlt `owner`, gilt die Spalte „owner (Default)". Für Punkte mit `status`-Feld (ohne `task_status`) gelten die Defaults: `Klarung` → `mensch`, `Offen`/`In Arbeit`/`Testing`/`Dokumentation` → `ai`, `Geschlossen` → `None` (Anzeige „—“).
@@ -111,7 +113,7 @@ Es gibt **kein zweites Statusmodell in den Dateien**: Die sechs UI-Status sind e
 | Nachtrag einfügen | ✅ | ✅ |
 | Aufgabe / Welle anlegen | ✅ | ✅ |
 | `owner` umschalten | ✅ | ✅ |
-| Status → `Klarung`, `Geschlossen` | ✅ | ✅ |
+| Status → `Klarung`, `Geschlossen`, `Offen` | ✅ | ✅ |
 | `freigabe` setzen/entziehen (Menschen-Recht) | ✅ | ❌ (**403** — nur Projektleitung) |
 | `freigabe` einer **Welle** setzen/entziehen (zweite Stufe) | ✅ | ❌ (**403** — nur Projektleitung) |
 | Pipeline-Statuswechsel (`task_status`/`phase`) | ❌ | ✅ (Projektmanager, documenter) |
@@ -142,7 +144,7 @@ Als **reserviert** gelten `index.md`, `log.md` und `features.md` (KI-Dateien lau
 
 - Alle `path`-Parameter werden gegen Ausbruch aus `BUNDLE_ROOT` geprüft (normalisiert, Präfix-Check) — **reject** bei Verstößen.
 - Fehler: HTTP 4xx mit `{error: "<verständliche Meldung>"}`, nie Teil-Zustände (Schreiben erst nach vollständiger Validierung).
-- **Fehlercodes (A9-K3):** Bei `POST /api/meta` gilt die Whitelist: jeder Statuswert außer `Klarung`/`Geschlossen` — auch `Testing` (gültiger Wellen-Status, aber nicht über `meta` setzbar) oder unbekannte Werte — wird mit **403** abgewiesen, ebenso ein unbekannter `owner`; die Rechteprüfung greift fail-closed vor dem Lesen (403 auch bei nicht existierender Datei). Beim Anlegen (`POST /api/task`/`POST /api/welle`) führen ungültige Werte und Payload-Fehler (fehlende Pflichtfelder, leerer Text) zu **400**. Pfad-/Frontmatter-Fehler → 400, fehlende Datei → 404, Traversal → 400.
+- **Fehlercodes (A9-K3):** Bei `POST /api/meta` gilt die Whitelist: jeder Statuswert außer `Klarung`/`Geschlossen`/`Offen` — auch `Testing` (gültiger Wellen-Status, aber nicht über `meta` setzbar) oder unbekannte Werte — wird mit **403** abgewiesen, ebenso ein unbekannter `owner`; die Rechteprüfung greift fail-closed vor dem Lesen (403 auch bei nicht existierender Datei). Beim Anlegen (`POST /api/task`/`POST /api/welle`) führen ungültige Werte und Payload-Fehler (fehlende Pflichtfelder, leerer Text) zu **400**. Pfad-/Frontmatter-Fehler → 400, fehlende Datei → 404, Traversal → 400.
 
 # Nicht-funktionale Anforderungen
 

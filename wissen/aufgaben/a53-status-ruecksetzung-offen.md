@@ -85,3 +85,9 @@ Abgestimmte Eckpunkte (Projektleitung, 2026-12-13): Rücksetzung aus **Klärung 
   2. **Doku-Drift:** `README.md` (Zeilen 5, 67, 121, 138) und `docs/startprompt.md` (Zeile 29) nennen weiterhin nur Klarung/Geschlossen; `wissen/features.md` und die R1-Formulierung nachziehen. `definitions/README.md` ist im Arbeitsbaum bereits angepasst.
 - **Läufe nach den Feinheiten:** `test_detail` 66 grün; fokussiert `test_detail`, `test_unteraufgabe_ui`, `test_schreibschuetzt_ui`, `test_sperr_ui`, `test_meta`, `test_api_schreiben`, `test_liste` → **387 Tests grün**. Kein Root-Lauf, kein `verify.sh`, kein Push.
 - **Offen:** Zentrallauf des Masters; danach Abnahme durch die Projektleitung.
+
+## Doku-Nachzug P3 (coder, 2026-12-14)
+
+- **Pausiert-Semantik:** Im Entscheidungslog dokumentiert („A53-P3 – Offen normalisiert auch `pausiert`; Doku nachgezogen"): Ein Klick auf `Offen` setzt auch `task_status: pausiert` auf `offen` + `phase: 2 Planung`; der Pausenvermerk entfällt bewusst. `meta.py` und `detail.js` bleiben unverändert.
+- **Doku-Drift:** `README.md`, `docs/startprompt.md`, `wissen/features.md`, `wissen/features/okf-projekt-manager-spa.md`, `wissen/projekt/technische-spec.md`, `wissen/projekt/user-stories/us-5.md` und `wissen/projekt/user-stories/index.md` nennen jetzt `Klarung`/`Geschlossen`/`Offen` als setzbare UI-Status; R1-Formulierung im Entscheidungslog auf den umgesetzten Stand gebracht; Projekt-Log und Aufgaben-Index nachgezogen.
+- **Tests:** Keine Codeänderung; fokussierter Lauf nach Doku-Nachzug (siehe Bericht).

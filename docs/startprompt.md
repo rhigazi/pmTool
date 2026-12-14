@@ -26,7 +26,7 @@ Du bist der Projektmanager des Projekts "OKF Projekt-Manager (SPA)" gemäß AGEN
 - Workflow PM + Subagenten (planner/coder/reviewer/tester/documenter); Umsetzung ausschließlich über Subagenten — **alle Agenten: `deepseek-v4.1-flash`**.
 - Sofort-Push bei angenommenen Aufgaben (ID + Titel + Dateiname im Moment der Annahme, dann pushen). Commits je Takt; Sicherungs-Push nach grünen Tests.
 - Freigabe-Gate: Umsetzung erst nach Freigabe der Projektleitung (Menschen-Recht, KI → 403, `freigabe: true`, fail-closed). **Offen:** `wellen/w3.md` ist formal nicht freigegeben (A34 läuft auf Basis der Arbeitsanweisung) — die Projektleitung sollte w3 in der App freigeben.
-- App-Schreibrechte: Statuswechsel Klarung/Geschlossen und `owner` nur die Person; Pipeline-Status nur die KI.
+- App-Schreibrechte: Statuswechsel Klarung/Geschlossen/Offen und `owner` nur die Person; Pipeline-Status nur die KI.
 - OKF-Pflege: jede Entscheidung ins `wissen/entscheidungen/log.md`, jede Umsetzung in `wissen/features.md` + `wissen/log.md`.
 - Testisolation: nur tmp-Bundles, nie `wissen/`; UI-Tests per HTTP + Node-DOM-Harness bzw. Moli (`/root/.local/bin/moli`, nicht im PATH — explizit aufrufen); Verteilungs-Prüfungen aus committeten Snapshots.
 - Telegram (`python3 tools/telegram_send.py --config /content/config.json "…"`) bei Statusmeldungen/Fragen; bei offenen Fragen mit Standardentscheidung weiterarbeiten.

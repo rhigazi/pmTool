@@ -13,7 +13,7 @@ Eine Ein-Personen-Oberfläche (SPA) zur Verwaltung von OKF-Projekten in Mensch-K
 # Umfang (MVP)
 
 - **Tracker-Funktion:** Listenansicht über die fünf Navigationspunkte mit Titel, Status (6 UI-Werte), `owner` und letzter Änderung; Filter nach Status/owner; offene Rückfragen (`Klarung`) hervorgehoben.
-- **Status & owner:** `owner` umschaltbar (`mensch`/`ai`); der Mensch darf Status `Klarung`/`Geschlossen` setzen, Pipeline-Status bleibt KI-Sache (serverseitig geprüft).
+- **Status & owner:** `owner` umschaltbar (`mensch`/`ai`); der Mensch darf Status `Klarung`, `Geschlossen` oder `Offen` setzen (A53: `Offen` setzt bei Aufgaben `task_status: offen` und `phase: 2 Planung`, lässt `owner` und `freigabe` unverändert), Pipeline-Status bleibt KI-Sache (serverseitig geprüft).
 - **Nachträge:** rein anfügendes Einfügen als `> **Nachtrag (Mensch, YYYY-MM-DD):** …` in beliebige OKF-Dateien, ohne bestehende Inhalte zu überschreiben.
 - **Aufgaben & Wellen:** Anlegen im Phasen-Format (`aufgaben/<slug>.md`, `wellen/<kuerzel>.md`) inkl. Slug-Normalisierung und Aufgaben-Verknüpfung.
 - **Colab-Start:** eine Zelle startet den Flask-Server und gibt den Port über die eingebaute Colab-Port-Freigabe frei (kein externer Tunnel); Daten unter `/content/pmTool/wissen/`.
@@ -48,3 +48,5 @@ Eine Ein-Personen-Oberfläche (SPA) zur Verwaltung von OKF-Projekten in Mensch-K
 # Stand
 
 Teil-Umsetzung A2 (`status.py`) abgeschlossen: Review ohne kritische Befunde, 44 Tests grün, Gesamtsuite 99 passed. Übrige Aufgaben offen.
+
+**A53 (Status-Rücksetzung auf `Offen`, 2026-12-14):** P1–P4 umgesetzt — `meta.setzen`/`POST /api/meta` akzeptieren `Offen` (bei Aufgaben `task_status: offen` + `phase: 2 Planung`, bei Wellen `status: Offen`; `owner`/`freigabe` unverändert, `freigabe` bleibt 403); die Detailansicht hat den dritten Status-Knopf `Offen`. Review FREIGEGEBEN, Doku nachgezogen; zentraler Lauf und Abnahme stehen aus.

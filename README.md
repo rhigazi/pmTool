@@ -2,7 +2,7 @@
 
 Browserbasierte Oberfläche für **eine Person**, die ein OKF-Projekt in Mensch-KI-Zusammenarbeit führt: Status, Zuständigkeit (`owner`), Nachträge und Wellen auf einen Blick — direkt über dem OKF-Bundle `wissen/` als **einziger Datenquelle**.
 
-Die App ist ein **Tracker**. Die eigentliche Projektarbeit läuft im OpenCode-CLI-Chat: der Projektmanager-Agent steuert `planner`, `coder`, `reviewer`, `tester` und `documenter`; die Oberfläche macht den Stand sichtbar und erlaubt die menschlichen Eingriffe (Nachtrag, „Klarung", „Geschlossen", owner umschalten).
+Die App ist ein **Tracker**. Die eigentliche Projektarbeit läuft im OpenCode-CLI-Chat: der Projektmanager-Agent steuert `planner`, `coder`, `reviewer`, `tester` und `documenter`; die Oberfläche macht den Stand sichtbar und erlaubt die menschlichen Eingriffe (Nachtrag, „Klarung", „Geschlossen", „Offen", owner umschalten).
 
 - **Status (2026-11-16):** MVP + Feature-Strecke abgeschlossen — A1–A38 sowie A40–A42 erledigt. Vormittag: A23–A34 + A26 (u. a. Suche, Wellen-Zuordnung/-Filter, Arbeitsstatus, Freigabe-Gate, Unter-Aufgaben). Umsetzungs-Welle „alles frei": **A21, A22, A35, A36, A37, A38, A40, A41, A42** — jeweils mit Review, Mutantenproben und Rücklauf, wo nötig. **Sammellauf 2026-11-16 bestanden: App-Suite 1690/1690 grün, Root-Suite 1789/1789 grün** (0 failed, 0 skipped; = App 1690 + `definitions/tools/tests` 99), `verify.sh` Exit 0, Verteilungs-Probe sauber, UI-Szenarien ohne Konsolenfehler. Offen: **A39** (Test-Befunde der Projektleitung + README-Abschluss — [Lückenliste](docs/lueckenliste-a39.md)), **Fenster-Smoke A21** (Abnahme), **K-Klammern** (Restpunkte der Lückenliste).
 - **Projektstand & Historie:** [docs/uebergabeprotokoll.md](docs/uebergabeprotokoll.md), [wissen/log.md](wissen/log.md)
@@ -64,7 +64,7 @@ Entwicklungs-Instanz:
 Das Bundle wird aus dem Skriptpfad abgeleitet (`<Klon>/wissen`), ein gesetztes
 `BUNDLE_ROOT` hätte Vorrang — der Klon-Name ist also egal.
 
-Smoke-Check: Liste (Status/`owner`) → Detail (Markdown, nur `Klarung`/`Geschlossen`)
+Smoke-Check: Liste (Status/`owner`) → Detail (Markdown, Status-Knöpfe `Klarung`/`Geschlossen`/`Offen`)
 → Nachtrag einfügen → Formular Aufgabe/Welle → Entscheidungen/Projekt.
 Aktualisieren: `!cd /content/pmTool-test && git pull`, dann Startzeile erneut.
 
@@ -118,7 +118,7 @@ Direkt ohne `start.sh` (z. B. in einem per `setup.sh` verteilten Projekt): `pyth
 ## Funktionen der Oberfläche
 
 - **Listenansicht (Übersicht):** Tabelle aller Punkte mit Status, `owner`, „zuletzt geändert", **Welle** (A31) und Arbeitsstatus-Zeile (A30: `aktuell` der Subagenten); Filter nach den 6 UI-Status und nach `owner` (alle/mensch/ai/ohne), Filter nach Welle (A27); **Suchfeld** (A25, mehrere Wörter = UND, umlaut-/ß-tolerant, kombinierbar mit den Filtern). „Klarung"-Zeilen sind hervorgehoben; Aufgaben ohne zugewiesene Kennung tragen die Marke **„neu"** (A28) mit Kennungs-Hinweis und Freigabe-Knopf (Menschen-Kanal `POST /api/freigabe`).
-- **Detailansicht:** Frontmatter-Kopf und gerendertes Markdown (eigener, XSS-sicherer Minimal-Renderer), Formular „Nachtrag einfügen", owner-Umschalter, ausschließlich die Status-Buttons `Klarung` und `Geschlossen`; Status und owner kommen aus den serverseitig abgeleiteten Feldern `ui_status`/`hinweis`/`owner_default` (A35) — **einzige Mapping-Quelle ist `status.py`, einen JS-Spiegel gibt es nicht mehr**; **Wellen-Zuordnung** per Dropdown (A27) und **Sperrgrund-Anzeige**, solange Aufgabe oder zugeordnete Welle nicht freigegeben sind (A29).
+- **Detailansicht:** Frontmatter-Kopf und gerendertes Markdown (eigener, XSS-sicherer Minimal-Renderer), Formular „Nachtrag einfügen", owner-Umschalter, ausschließlich die Status-Buttons `Klarung`, `Geschlossen` und `Offen` (A53: `Offen` setzt bei Aufgaben `task_status: offen` und `phase: 2 Planung`, bei Wellen `status: Offen`; `owner` und `freigabe` bleiben unverändert); Status und owner kommen aus den serverseitig abgeleiteten Feldern `ui_status`/`hinweis`/`owner_default` (A35) — **einzige Mapping-Quelle ist `status.py`, einen JS-Spiegel gibt es nicht mehr**; **Wellen-Zuordnung** per Dropdown (A27) und **Sperrgrund-Anzeige**, solange Aufgabe oder zugeordnete Welle nicht freigegeben sind (A29).
 - **Schreibschutz-Signal (A36/A58):** Reservierte KI-Dateien (`index.md`, `log.md`, `features.md`) und alle Archivdateien unter `archiv/` (sichtbar in der Übersicht, aber nie Schreibziel) tragen serverseitig `schreibgeschuetzt: true`; die Detailansicht blendet dann alle Schreibaktionen aus und zeigt den Hinweis „Schreibgeschützt — diese Datei pflegen Projektmanager und documenter (KI)." Die reservierte Namensliste kennt die UI nicht; der Server-403 bleibt als zweite Barriere.
 - **Unter-Aufgaben (A34):** Knopf „Unter-Aufgabe anlegen" in der Detailansicht einer Aufgabe (Inline-Formular, Kennung `A{xxx}.{uuu}` vergibt die App, `welle` wird geerbt); Abschnitt „Unter-Aufgaben (n)" mit Tabelle, Tiefe genau eine Ebene.
 - **Wellen:** Freigabe-Marke „freigegeben/nicht freigegeben" in der Wellen-Liste (A29), Freigabe-Knopf im Wellen-Detail (Menschen-Kanal), Ansicht „Aufgaben dieser Welle (n)".
@@ -135,7 +135,7 @@ Sie sind eine Sicht auf das bestehende Workflow-Feld `task_status` (bzw. `status
 Alles liegt im OKF-Bundle **[wissen/](wissen/index.md)** — Markdown mit YAML-Frontmatter. Die App führt keine Zweitdatenbank.
 
 - **Nachträge** der Projektleitung stehen als sichtbarer Block direkt in der jeweiligen Datei: `> **Nachtrag (Mensch, YYYY-MM-DD):** …`
-- **Reservierte Dateien** wie `index.md`, `log.md`, `features.md` pflegt ausschließlich die KI (Projektmanager/`documenter`); die App lehnt Schreibzugriffe darauf mit **403** ab. Dasselbe gilt seit A58 für alles unterhalb eines `archiv`-Ordners: Archivdateien sind lesbar und erscheinen in der Übersicht, jeder Schreibweg endet aber mit **403**. Schreibbar sind über die App: Nachtrag anfügen, Aufgabe/Welle anlegen, `owner` ändern sowie `task_status` auf `Klarung` oder `Geschlossen` setzen.
+- **Reservierte Dateien** wie `index.md`, `log.md`, `features.md` pflegt ausschließlich die KI (Projektmanager/`documenter`); die App lehnt Schreibzugriffe darauf mit **403** ab. Dasselbe gilt seit A58 für alles unterhalb eines `archiv`-Ordners: Archivdateien sind lesbar und erscheinen in der Übersicht, jeder Schreibweg endet aber mit **403**. Schreibbar sind über die App: Nachtrag anfügen, Aufgabe/Welle anlegen, `owner` ändern sowie `task_status` auf `Klarung`, `Geschlossen` oder `Offen` setzen.
 - Die Lese-API leitet `ui_status`, `hinweis` und `owner_default` serverseitig aus `status.py` ab (einzige Mapping-Quelle) und markiert reservierte Dateien top-level mit `schreibgeschuetzt: true` (A35/A36). Bei `true` blendet die Detailansicht alle Schreibaktionen aus und zeigt einen Hinweis; der Server-403 bleibt als zweite Barriere bestehen.
 - Schreibzugriffe erfolgen atomar; es gibt im MVP kein Locking (gleichzeitige Schreibzugriffe von KI und App sind ein bekanntes Risiko).
 

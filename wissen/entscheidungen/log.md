@@ -2,6 +2,12 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-14: A53-P3 – „Offen“ normalisiert auch `pausiert`; Doku nachgezogen
+
+- **Entscheidung:** Der Status-Knopf `Offen` in der Detailansicht setzt jede Datei mit `task_status` auf `task_status: offen` und eine vorhandene `phase` auf `2 Planung` — auch bei `task_status: pausiert`; ein Pausenvermerk entfällt damit bewusst. Ein Schutz für `pausiert` bliebe eine Aufgabe für `meta.py` (P1/P2), nicht für die UI. Doku-Drift zu den drei erlaubten UI-Status (`Klarung`, `Geschlossen`, `Offen`) wird in `README.md`, `docs/startprompt.md`, der Feature-Datei, `wissen/features.md`, Technischer Spec und US-5 nachgezogen.
+- **Begründung:** `Offen` ist die ausdrückliche Rücksetzung an den Agenten; ein separater Sonderfall in der UI würde die bestehende generische Knopf-/Sperrlogik verzweigen. Die Pausiert-Semantik ist durch das Mapping bereits sichtbar (`pausiert` → UI `Offen` mit Hinweis) und wird hier als bewusste Folge dokumentiert.
+- **Auswirkung:** `meta.py` und `detail.js` bleiben unverändert; R1 gilt mit `Klarung`, `Geschlossen`, `Offen`. Die Rücksetzung lässt `owner` und `freigabe` unberührt, `freigabe` bleibt 403.
+
 ## 2026-12-14: Chat-Freigabe der Projektleitung für A56-P7-Rest
 
 - **Entscheidung:** Die Projektleitung hat im Chat „freigegeben" erteilt, nachdem der Master den P7-Rest (A56: `wissen/aufgaben/index.md`, A56-Eintrag in `wissen/features.md`, Zeile in `wissen/log.md`) und den P5-Nachtrag (Suchweg-Zeile im Startprompt, T5b) zur Umsetzung gestellt hatte. Beide Gates stehen bereits auf `freigabe: true` (Aufgabe A56 und Welle w3) — es war keine Feldänderung nötig; die Freigabe gilt für den Rest von A56 ohne neue Vollläufe und ohne Push.
@@ -85,7 +91,7 @@ Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit *
 
 **Begründung:** Die Projektleitung muss Aufgaben nach nachgetragenen Informationen oder einer nicht möglichen Abnahme wieder an den Agenten zurückgeben können. Bisher war nur der Weg in die Klärung möglich, nicht zurück. `owner` bleibt bewusst separat umschaltbar; `phase` geht auf Planung zurück, damit keine offene Aufgabe in einer späten Phase hängt.
 
-**Auswirkung:** R1 in `wissen/projekt/planung.md` wird um `Offen` erweitert; `meta.py`, die Detailansicht und die zugehörigen Tests werden über A53 angepasst.
+**Auswirkung:** R1 in `wissen/projekt/planung.md` ist um `Offen` erweitert; `meta.py`, die Detailansicht und die zugehörigen Tests sind über A53 angepasst. Die Pausiert-Semantik beim Klick auf `Offen` ist in der A53-P3-Entscheidung dokumentiert.
 
 ## 2026-12-13: A51 wartet auf A50-Merge; Planung/Doku laufen vorab
 

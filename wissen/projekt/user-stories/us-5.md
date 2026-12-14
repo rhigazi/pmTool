@@ -12,7 +12,7 @@ Als Projektleitung möchte ich in der App sehen und gezielt steuern, wer als Nä
 
 # Akzeptanzkriterien
 - Jeder Punkt zeigt `owner` (mensch / ai) und die Person kann `owner` jederzeit umschalten (Übergabe an KI: `ai`, Rückfrage/beantwortet: `mensch`).
-- Die Person darf aus der App setzen: Status **Klarung** (Rückfrage/Unklarheit an die KI) und Status **Geschlossen** (fachliche Abnahme am Ende).
+- Die Person darf aus der App setzen: Status **Klarung** (Rückfrage/Unklarheit an die KI), Status **Geschlossen** (fachliche Abnahme am Ende) und Status **Offen** (Rücksetzung aus Klärung/Geschlossen, z. B. nach nachgetragenen Informationen; bei Aufgaben geht `phase` auf Planung zurück, `owner` und `freigabe` bleiben unverändert).
 - Alle übrigen Statuswechsel der Pipeline (`task_status`/`phase` laut Phasenmodell) vornimmt ausschließlich die KI (Projektmanager/documenter) — die App greift hier nur lesend zu oder übersetzt über das definierte Mapping.
 - Der Status `Klarung` ist in Übersicht und Listenansicht prominent sichtbar (offene Rückfragen laufen nie verloren).
 - Eine auf `Klarung`/`Offen` stehende Aufgabe bleibt bestehen, bis sie weiterbearbeitet oder `Geschlossen` ist (kein automatisches Verschwinden).
