@@ -8,7 +8,7 @@ priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "coder: P13-Nachlauf (App-Archiv) - Review + fokussierte Tests auf WIP-Stand 976987c"
+aktuell: "PM: P13-Nachlauf fertig (63613ff, 8e43f89; 200+304 Tests gruen) - Abschluss nach zentralem Lauf 2"
 freigabe: true
 ---
 

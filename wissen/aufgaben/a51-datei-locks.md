@@ -10,7 +10,7 @@ feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
 freigabe: true
-aktuell: "coder: P1/P2 (Datei-Sperren) aus 976987c pruefen, dann P3-P7"
+aktuell: "PM: P1-P4 und AK-1-AK-6 fertig (0f236b2, 12 Dateien) - wartet auf zentralen Lauf 2 und Abnahme"
 ---
 
 # Ziel
