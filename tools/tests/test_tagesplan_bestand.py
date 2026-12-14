@@ -86,13 +86,14 @@ def test_t1_blocker_und_parallelitaet_abgebildet(capsys):
 
     a53 = _schritt(bericht, "A53", "P3")
     blockiert = {eintrag["nr"]: eintrag for eintrag in bericht["blockiert"]}
-    assert a53["nr"] in blockiert
-    assert blockiert[a53["nr"]]["grund"].startswith("extern: A50")
+    # A50 ist abgenommen: A53-P3 ist entsperrt (Umsetzung fertig, Review offen).
+    assert a53["status"] in ("wartet", "offen", "läuft")
+    assert a53["nr"] not in blockiert
 
     a58 = _schritt(bericht, "A58")
-    a59 = _schritt(bericht, "A59")
-    assert a59["nr"] in a58["parallel_mit"]
-    assert a58["nr"] in a59["parallel_mit"]
+    a60p4 = _schritt(bericht, "A60", "P4")
+    assert a60p4["nr"] in a58["parallel_mit"]
+    assert a58["nr"] in a60p4["parallel_mit"]
 
     naechster = bericht["naechster"]
     assert naechster is not None

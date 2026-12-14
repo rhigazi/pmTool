@@ -320,3 +320,9 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
 - **Neu:** `definitions/tools/sicherung_wip.sh` (+ Spiegel `tools/sicherung_wip.sh`). Sichert (1) den committeten Stand per Push des aktuellen Branches und (2) uncommittete/untracked Arbeit als WIP-Snapshot (`git stash create`) auf `refs/heads/sicherung/wip` — **ohne** den Arbeitsbaum anzufassen. Ignorierte Dateien (`.env`, `config.json`) bleiben außen vor.
 - **Lauf:** alle 15 Minuten per Hintergrund-Loop (`bash tools/sicherung_wip.sh --leise`, Log `/tmp/opencode/sicherung.log`); erster Lauf 08:11:39 ok. Zusätzlich einmalig `tar.gz` unter `/content/backups/`.
 - **Grenze:** Der Loop lebt im Container und startet nach einem Neustart nicht von selbst — dann einmal `bash tools/sicherung_wip.sh` ausführen (oder in `start.sh` aufnehmen, offen).
+
+## 2026-12-14 — Tagesplan übernommen (A60 P1/P2 + P4-Regel)
+
+- A60-P4 hat die Tagesplan-Regel in die Root-`AGENTS.md` gesetzt (Master führt den Plan, Worker nie; Befehle `tagesplan.py pruefen|naechster`).
+- `wissen/sessions/tagesplan.md` auf den echten Stand gebracht: 10 Schritte (A58-P13 läuft, A60-P4 läuft, A53-P3 wartet auf Review, A56 läuft, A39 offen, zentraler Lauf + A51 + A60-P3/P5/P6/P7 blockiert). `pruefen` → `OK: 10 Schritte, keine Befunde`, `naechster` → A39.
+- Bestandstest nachgezogen (A53-P3 ist durch die A50-Abnahme entsperrt, Parallelität jetzt A58↔A60-P4) — 4 passed, Spiegel `tools/tests/` identisch.

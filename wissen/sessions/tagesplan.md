@@ -18,11 +18,13 @@ schreibt diese Datei.
 
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
-| 1 | A58 P12/P13 Abschluss | [A58](/aufgaben/a58-log-archivierung.md) | coder | — | 2 | Push | wartet | Push wartet auf den zentralen Lauf |
-| 2 | A59 P1 Regel-Tests | [A59](/aufgaben/a59-agents-md-refactoring.md) | coder | — | 1 | — | läuft | AGENTS unangetastet |
-| 3 | Zentraler Lauf + Push | — | PM | 1, 2 | — | Zentraler Lauf | blockiert | wartet auf 1 und 2 |
-| 4 | A60 P1/P2 | [A60](/aufgaben/a60-tagesplan-master.md) | coder | — | — | Aufgabe-Freigabe | läuft | eigene Dateien, dateidisjunkt zu 1 und 2 |
-| 5 | A53-P3 | [A53](/aufgaben/a53-status-ruecksetzung-offen.md) | coder | extern: A50-Merge in main | — | Aufgabe-Freigabe | blockiert | braucht A50 in main |
-| 6 | A60 P3 | [A60](/aufgaben/a60-tagesplan-master.md) | coder | extern: A58-P13 | — | Aufgabe-Freigabe | blockiert | hält tagesstart.py |
-| 7 | A60 P4 | [A60](/aufgaben/a60-tagesplan-master.md) | coder | extern: A59-P6/P7 | — | Aufgabe-Freigabe | blockiert | hält AGENTS.md |
-| 8 | A60 P5 | [A60](/aufgaben/a60-tagesplan-master.md) | coder | extern: A58-Abschluss | — | Aufgabe-Freigabe | blockiert | hält overview.py |
+| 1 | A58 P13-Nachlauf (Archiv in der App) | [A58](/aufgaben/a58-log-archivierung.md) | coder | — | 2, 3, 4 | — | läuft | P12 ausgeführt; Nachlauf: archiv/ in overview, Lazy-Loading, Sortierung |
+| 2 | A60 P4 Tagesplan-Regel in AGENTS.md | [A60](/aufgaben/a60-tagesplan-master.md) | coder | — | 1, 4 | — | läuft | test-first, Detail in docs/agents, kein Push |
+| 3 | A53-P3 Offen-Knopf in der Detailansicht | [A53](/aufgaben/a53-status-ruecksetzung-offen.md) | coder | extern: A50 abgenommen | 1, 4 | Review | wartet | umgesetzt c33177f, T5/T6 grün; Review und zentraler Lauf offen |
+| 4 | A56 P3–P8 Tagesstart | [A56](/aufgaben/a56-tagesstart.md) | coder | — | 1, 2, 3 | — | läuft | eigene Session arbeitet |
+| 5 | A39 gemeinsame Testrunde + README | [A39](/aufgaben/a39-testrunde-readme-abschluss.md) | PM | 1, 2, 3, 4 | — | Abnahme | offen | Runde mit der Projektleitung, S1–S16 |
+| 6 | Zentraler Lauf + main-Push | — | PM | 1, 2, 3, 4 | — | Zentraler Lauf | blockiert | pytest + verify.sh einmal, Merge freigegeben |
+| 7 | A51 Datei-Locks | [A51](/aufgaben/a51-datei-locks.md) | coder | 6 | — | Zentraler Lauf | blockiert | erst nach A50 in main |
+| 8 | A60 P3 Tagesstart-Anbindung | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1 | — | Aufgabe-Freigabe | blockiert | hält tagesstart.py, wartet auf A58-P13 |
+| 9 | A60 P5 App-Block Übersicht | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1, 6 | — | Aufgabe-Freigabe | blockiert | hält overview.py, wartet auf A58-Abschluss |
+| 10 | A60 P6/P7 Doku + Abschluss | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 8, 9 | — | Abnahme | blockiert | danach Abnahme durch die Projektleitung |
