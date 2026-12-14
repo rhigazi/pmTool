@@ -8,7 +8,7 @@ priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: P3/P4/P5 parallel (Scope-Dateien + docs/agents-Inhalte)"
+aktuell: "coder: P6 Root-AGENTS.md umbauen (Single-Writer)"
 freigabe: true
 ---
 
@@ -231,4 +231,7 @@ Akzeptanz: T1/T2/T8/T9 grün, `test_agents_regel*` unverändert grün, `wc -l AG
 - 2026-12-14 (coder P2): `setup.sh`-Abschnitt `1b` (Verteilung `docs/agents/`), `verify.sh`-Warnung, fünf `docs/agents`-Gerüste (+Spiegel), Scope-Gerüste `definitions/tools|app/AGENTS.md` (+`tools/AGENTS.md`-Spiegel); Commit `5f0dae1`, geforderte Tests grün. Voller `verify.sh`-Lauf (App-Suite) lief im Hintergrund; der P1-bedingte App-Suite-Fehler bleibt bis P6 erwartbar.
 - 2026-12-14 (coder P4): `definitions/app/AGENTS.md` ausgearbeitet (52 Z., Modultabelle, Start/Test, UI-Tests, 403-Schreibschutz, Konventionen); Commits `1025661` + Owner-Präzisierung `7c634a9`; T6b/T8 grün.
 - 2026-12-14 (coder P5): fünf `docs/agents/*.md` ausgearbeitet (SOT `definitions/docs/agents/` + byte-identische Spiegel unter `docs/agents/`), Commit `218f1f4`; T5/T8/T9 grün, T3/T4 bleiben bis P6 rot (Root-Trigger fehlen noch).
+- 2026-12-14 (coder P3): `definitions/tools/AGENTS.md` + Spiegel ausgearbeitet (48 Z., Testbefehl, 13 Werkzeuge, CLI-Kurzreferenz/Exit-Codes), Commit `b960097`; T6a/T7/T8/T14 grün.
+- 2026-12-14 (PM/Befund, an Master gemeldet): `session.py aufraeumen` existiert nicht als Unterbefehl; `start.sh` (Z. 322) erwartet ihn vergebens. Nicht A59-Scope — Doku nennt stattdessen das eingebettete `session_abgleich.aufraeumen()`. Entscheidung über echten Unterbefehl oder Korrektur von `start.sh` liegt bei A50/A56.
+- 2026-12-14 (PM): **P6 beauftragt** (Root-Umbau, Single-Writer, danach `cp` nach Root-Spiegel).
 - 2026-12-14 (Master, Freigabe bestätigt): Die Projektleitung hat im Chat bestätigt, dass das `freigabe: true` im Frontmatter **von ihr per App** gesetzt wurde (`POST /api/freigabe`) — kein KI-Setzen, kein Regelverstoß. **A59 ist damit freigegeben (P1–P7).** Leitplanken bleiben: fokussiert testen (eigener Code + direkte Nachbarn), kein `main`-Merge/Push, `AGENTS.md`/`definitions/AGENTS.md` nur im A59-Rahmen (A58/A50 haben sie tabu), Statusmeldung an den Master.
