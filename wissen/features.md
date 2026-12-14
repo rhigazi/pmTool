@@ -18,7 +18,7 @@ tags: [features, steuerung]
 
 # Offene Features
 
-* [Session-Kommunikation & Koordination](features/session-kommunikation.md) — bis zu 10 parallele Sessions im selben Container: gemeinsame Registry, Lebendigkeits-Abgleich, Aufgaben-/Datei-Sperren, Postfach, Übergabe, App-Reiter mit Lösch-Markierung · **in Umsetzung (Welle 3; A45–A49 + A52 abgeschlossen, A50 läuft, A51 offen)** · Priorität **hoch**
+* [Session-Kommunikation & Koordination](features/session-kommunikation.md) — bis zu 10 parallele Sessions im selben Container: gemeinsame Registry, Lebendigkeits-Abgleich, Aufgaben-/Datei-Sperren, Postfach, Übergabe, App-Reiter mit Lösch-Markierung · **in Umsetzung (Welle 3; A45–A50 + A52 abgeschlossen, A51 offen (nach main-Merge))** · Priorität **hoch**
   * Aufgaben: [A45](aufgaben/a45-session-registry.md) (Registry/Heartbeat), [A46](aufgaben/a46-session-abgleich.md) (Lebendigkeit/Start-Abgleich), [A47](aufgaben/a47-aufgaben-claim.md) (Claim/Release), [A48](aufgaben/a48-session-postfach.md) (Postfach/Übergabe), [A49](aufgaben/a49-sessions-reiter.md) (App-Reiter), [A50](aufgaben/a50-sperr-durchsetzung.md) (Durchsetzung/Regeln), [A51](aufgaben/a51-datei-locks.md) (Datei-Locks, Ausbaustufe)
 
 * [OKF Projekt-Manager (SPA)](features/okf-projekt-manager-spa.md) — Tracker auf das OKF-Bundle: Status/owner anzeigen, Nachträge, Aufgaben und Wellen anlegen, Colab-Start · **umgesetzt — MVP abnahmefähig (Abnahme durch Projektleitung ausstehend)** · Priorität **hoch**

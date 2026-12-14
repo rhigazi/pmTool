@@ -60,3 +60,5 @@ Testdateien: `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definiti
 - 2026-12-14 (Master, Abnahme-Vorbereitung): Status auf `zur Abnahme` gesetzt, Planung nachgezogen (`/api/welle` kann kein 409 — Testfall 5 auf die drei blockierbaren Endpunkte präzisiert, Begründung in `wissen/projekt/planung.md`). Der zweite Hinweis (A58-Felder `fortsetzung`/`archiv` in `test_arbeitsstand.py`) geht per Postfach an A58. Fokussierte Tests 625 grün, Reviewer/Tester-Ergebnisse dokumentiert; **kein Push des Codes durch die Session** — Push auf den Sicherungs-Branch erfolgt durch den Master.
 
 - 2026-12-14 (Projektleitung): **abgenommen.** Status auf `abgeschlossen` gesetzt, Live-Status geleert; Stand lokal `4f51b8c` (A50-P1) + `421c75c` (Protokoll), kein Push.
+
+- 2026-12-14 (Abnahme der Projektleitung, Chat): **„A50 abgenommen"** — A50-P1 (API-Sperr-Durchsetzung 409 + UI-Warnung) ist fachlich abgenommen. Umsetzung lokal `4f51b8c`, auf dem Sicherungs-Branch gepusht (`67909e1`). Aufgabe auf `abgeschlossen` gesetzt. Offen bleibt nur der **zentrale Lauf + main-Merge** durch den Master (läuft, sobald A59/A60/A58-P13 fertig sind).

@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: Session bis nach A50-Merge geschlossen (P3 wartet)"
+aktuell: "PM: A50 abgenommen - P3 frei, wartet auf Session/Startprompt"
 freigabe: true
 ---
 
