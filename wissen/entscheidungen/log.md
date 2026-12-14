@@ -2,6 +2,12 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-14: Keine Einzelgenehmigungen in Subagenten – Freigabe zentral durch den Master
+
+- **Entscheidung:** Den Subagenten `planner` und `documenter` werden Shell-Befehle (`action: shell`) und dem `planner` zusätzlich Schreibzugriff (`action: edit`) **ohne Rückfrage** erlaubt (vorher `ask` bzw. `deny`). Der `reviewer` bleibt schreibgeschützt (`edit: deny`), darf aber Shell lesend nutzen (`shell: allow`, vorher `deny`).
+- **Begründung:** Die Einzelabfragen blockierten die Arbeit (A60 fragte laufend für Shellbefehle); sie sind das falsche Steuerinstrument. Inhaltliche Freigaben laufen im Projekt ohnehin über Auftrag, Aufgaben-Gate (`freigabe: true`) und Master-Kontrolle. Die Rollen-Trennung bleibt inhaltlich: `reviewer` ändert nichts, `planner` schreibt nur die Aufgaben-Datei, `coder`/`documenter` setzen um.
+- **Auswirkung:** `definitions/agents/{planner,reviewer,documenter}.md` und der installierte Spiegel `.opencode/agents/*` geändert; `.env`-Schutz (`read *.env` = deny) bleibt bestehen. Wirkt live nach Config-Reload, kein Neustart nötig.
+
 ## 2026-12-14: A60 – Tagesplan des Masters (Q1–Q6 entschieden)
 
 - **Aufgabe:** [A60](/aufgaben/a60-tagesplan-master.md)
