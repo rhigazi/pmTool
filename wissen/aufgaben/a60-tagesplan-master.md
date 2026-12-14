@@ -2,13 +2,13 @@
 type: Task
 title: "A60: Tagesplan des Masters – Aufgaben, Abhängigkeiten, Reihenfolge und Parallelität an einer Stelle"
 description: "Der Master führt je Tag einen verbindlichen Tagesplan: alle offenen Schritte in topologischer Reihenfolge, mit Abhängigkeiten, Parallelisierbarkeit, Gates, Owner-Session und Status – prüfbar per CLI, sichtbar im Tagesstart und in der App. Eine Quelle statt Master-Log-Prosa, Aufgaben-Index und Kopfrechnen."
-task_status: offen
+task_status: in Planung
 phase: 2 Planung
 priority: hoch
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: Aufgabe angelegt – Planung durch planner folgt"
+aktuell: "planner: Feinplan P1–P7 mit Testfällen und AK-Zuordnung wird erstellt"
 ---
 # Ziel
 Der Master hält an **einer** Stelle fest, **was in welcher Reihenfolge** läuft, **was wovon abhängt**, **was parallel laufen darf** und **welches Gate** als Nächstes schließt. Der Tagesplan ist das operative Steuerinstrument des Masters (Tag), die Aufgaben-Dateien bleiben die fachliche Quelle (Details, Pakete, Testfälle), Wellen bleiben das Freigabe-Bündel.
@@ -112,3 +112,21 @@ Verbindliche Auslegung:
 
 # Ergebnisse
 - 2026-12-14 (PM): Aufgabe von der Projektleitung im Chat beauftragt („wir sollten immer einen Tagesplan haben, in dem alle Abhängigkeiten, Aufgaben, Reihenfolge und Parallelität festgehalten werden — das ist eine Aufgabe, die der Master managen muss"). Als **A60** angenommen: Kennung im Titel, Datei `a60-tagesplan-master.md`, Index-Eintrag, `task_status: offen`, `phase: 2 Planung`, **keine Freigabe** (fail-closed). Nächster Schritt: `planner`-Feinplanung nach Q1–Q6; Umsetzung erst nach `freigabe: true`.
+
+# Entscheidungen des Masters (2026-12-14)
+
+Kontext: Die Projektleitung hat die Aufgabe im Chat beauftragt; sie hat für A59 bereits entschieden, dass ich Vorschläge eigenständig entscheide. Die Defaults trage ich als Entscheidung ein.
+
+> **Antwort (Master, 2026-12-14) – Q1 (Datei- und Archivform):** Rolling Datei `wissen/sessions/tagesplan.md` mit Tagesschnitten, neuester oben. Kein Verzeichnis pro Tag.
+
+> **Antwort (Master, 2026-12-14) – Q2 (App-Anzeige):** Lesender Block in der Übersicht, kein neuer Reiter, kein neuer Endpunkt; als **letztes** Paket (nach CLI und Tagesstart-Anbindung), weil `overview.py` hot ist.
+
+> **Antwort (Master, 2026-12-14) – Q3 (Detailtiefe):** Aufgabe + Paket (z. B. „A58 P13"), weil die echten Abhängigkeiten dort hängen.
+
+> **Antwort (Master, 2026-12-14) – Q4 (Pflege):** Nur der Master schreibt den Plan; Worker führen weiterhin nur `aktuell` in ihrer Aufgabe. Worker editieren den Plan nie.
+
+> **Antwort (Master, 2026-12-14) – Q5 (Aufbewahrung):** Nach A58-Mechanik archivieren (Stichtag, ein Archiv je Monat), damit der Plan nicht selbst zum Wachstumsproblem wird. Hängt an A58 P12.
+
+> **Antwort (Master, 2026-12-14) – Q6 (Umfang):** Ausschließlich Tagesablauf; Wellen und Meilensteine bleiben in `wissen/wellen/`.
+
+- 2026-12-14 (Master): Kontrolle der angelegten Aufgabe — Form ok (Kennung im Titel, Dateiname, `owner: ai`, **kein `freigabe`** = fail-closed), Index-Eintrag vorhanden. Q1–Q6 entschieden (Defaults übernommen), `task_status: in Planung`. Nächster Schritt: `planner`-Feinplanung nach TDD; Umsetzung erst nach `freigabe: true`.

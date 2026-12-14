@@ -2,6 +2,13 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-14: A60 – Tagesplan des Masters (Q1–Q6 entschieden)
+
+- **Aufgabe:** [A60](/aufgaben/a60-tagesplan-master.md)
+- **Entscheidung:** (Q1) rolling Datei `wissen/sessions/tagesplan.md`, Tagesschnitte neuester oben; (Q2) App nur als lesender Block in der Übersicht, letztes Paket; (Q3) Detailtiefe Aufgabe + Paket; (Q4) nur der Master schreibt den Plan; (Q5) Archivierung nach A58-Mechanik; (Q6) ausschließlich Tagesablauf, Wellen/Meilensteine bleiben separat.
+- **Begründung:** Eine Datei mit Tagesschnitten ist per CLI und Git am einfachsten prüfbar und erbt die A58-Rotation; der Übersichtsblock ist billig, aber `overview.py` ist hot und kommt deshalb zuletzt. Aufgabe+Paket ist die Ebene, auf der Abhängigkeiten und Gates wirklich entschieden werden. Pflege durch den Master verhindert konkurrierende Schreiber.
+- **Auswirkung:** `planner` erstellt die Feinplanung (TDD-Pakete) in der Aufgabe; Umsetzung erst nach `freigabe: true` der Projektleitung.
+
 <!-- Dateien: `log.md` aktiv, Fortsetzungen `log-2.md`, `log-3.md` … (ebenfalls aktiv, werden gelesen); Archiv `archiv/log-<YYYY-MM>.md`, `-2.md` … (archiviert). Grenzen je Datei: Vorwarnung ab 250 KiB, Split ab 300 KiB — Split ≠ Archivieren. Der Tagesstart splittet mechanisch (ohne Flag), archiviert aber nur mit `--rotieren-bis <YYYY-MM-DD>` durch den Master nach bestätigtem Wellenabschluss (Standard: Trockenlauf-Bericht). Neue Einträge tragen zusätzlich `Aufgabe` und `Kontext` (Schema: `tools/log_schema.py`, Vorlage `definitions/wissen-vorlage/entscheidungen/log.md`); Korrekturen laufen als Revision — der alte Eintrag bleibt stehen und endet mit genau einer `Ersetzt durch:`-Zeile. Einträge sind Fundstellen: kurz halten, Details in der kanonischen Zieldatei verlinken; gelesen wird über QMD (`hole <dokument> --eintrag <anker>` liefert genau einen Abschnitt). Abschnitte werden beim Split/Archiv byte-identisch übernommen, stabil bleiben Datum und Kernsatz (QMD). -->
 
 ## 2026-12-12: Halter-PID statt CLI-PID für Sessions; Selbstschutz beim Aufräumen
