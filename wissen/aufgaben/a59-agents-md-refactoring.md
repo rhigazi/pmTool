@@ -2,13 +2,13 @@
 type: Task
 title: "A59: Refactoring & Modularisierung der AGENTS.md"
 description: "Root-AGENTS.md schlank und handlungsorientiert machen (max. 100–150 Zeilen), domänenspezifische Regeln in Unterverzeichnis-AGENTS.md verschieben und tiefe Workflows per Progressive Disclosure nach docs/agents/ auslagern — ohne Verlust kritischer Befehle, Sicherheitsgrenzen und Stolperfallen."
-task_status: abgeschlossen
-phase: 8 Abgeschlossen
+task_status: zur Abnahme
+phase: 9 Abnahme
 priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: ""
+aktuell: "PM: Abnahme durch Projektleitung offen (Review frei, 30 Tests gruen, 7 Spiegel byte-gleich)"
 freigabe: true
 ---
 
@@ -243,3 +243,5 @@ Akzeptanz: T1/T2/T8/T9 grün, `test_agents_regel*` unverändert grün, `wc -l AG
 - 2026-12-14 (coder P6c): letzte Review-Korrekturen — `release` aus der Liste der `aufraeumen`-Einbettung genommen (aufgeräumt wird in `start` und `claim`), Dev-Repo-Klammern in `AGENTS.md` und `definitions/tools/AGENTS.md` nachgezogen, T9-Tokenliste erweitert, der assertionslose T1-Zielmarken-Test entfernt (Struktur-Tests **12** statt 13). Commit `13531a2`. **Belege:** 30 Struktur-/Regel-Tests grün (12 + 5 + 13), alle sieben `cmp`-Paare byte-gleich.
 - 2026-12-14 (reviewer, Schlussbestätigung — **FREIGEGEBEN**): `release`-Fehler behoben (nur `start`/`claim` räumen auf), sieben `cmp`-Paare byte-gleich, Root 116 Zeilen, Dev-Repo-Klammern, `okf-pflege`-Verweis, T9-/T3-/T12-Wirksamkeit und 30 Tests bestätigt; keine inhaltlichen Restbefunde. Einzige Auflage: `bash definitions/verify.sh .` im Dev-Repo zentral mit großzügigem Zeitbudget einmal grün protokollieren (Abschnitt-8-Rekursion, nicht A59).
 - 2026-12-14 (PM, **Abschluss**): DoD erfüllt — Root 116 Zeilen, 2 Scope-Dateien, 5 Detail-Dokumente, Verteilung + verify-Warnung, 7 Spiegel byte-gleich, 30 Tests grün, Tester GRÜN, Review FREIGEGEBEN. `task_status: abgeschlossen`, `aktuell` geleert. Abnahme durch die Projektleitung (Phase 9) ausstehend; zentraler Dev-Repo-`verify.sh`-Lauf beim Master.
+
+- 2026-12-14 (Master): Status auf `zur Abnahme` gestellt — Abnahme ist ein Menschenrecht (die Session hatte bereits `abgeschlossen` gesetzt). Die neue Root-`AGENTS.md` ist aktiv (116 Zeilen, byte-identischer Spiegel), Scope-Dateien `definitions/app/AGENTS.md` + `tools/AGENTS.md` und fünf `docs/agents/*.md` liegen vor. A60-P4 (`AGENTS.md`-Regel) ist damit entsperrt.
