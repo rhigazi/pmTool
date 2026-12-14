@@ -2,13 +2,13 @@
 type: Task
 title: "A59: Refactoring & Modularisierung der AGENTS.md"
 description: "Root-AGENTS.md schlank und handlungsorientiert machen (max. 100–150 Zeilen), domänenspezifische Regeln in Unterverzeichnis-AGENTS.md verschieben und tiefe Workflows per Progressive Disclosure nach docs/agents/ auslagern — ohne Verlust kritischer Befehle, Sicherheitsgrenzen und Stolperfallen."
-task_status: geplant
-phase: 3b Freigabe
+task_status: in Umsetzung
+phase: 7 Dokumentation
 priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: P6 Root-AGENTS.md umbauen (Single-Writer)"
+aktuell: "documenter: P7 Doku und Projektpflege (Review/Test der Gesamtstruktur ausstehend)"
 freigabe: true
 ---
 
@@ -235,3 +235,6 @@ Akzeptanz: T1/T2/T8/T9 grün, `test_agents_regel*` unverändert grün, `wc -l AG
 - 2026-12-14 (PM/Befund, an Master gemeldet): `session.py aufraeumen` existiert nicht als Unterbefehl; `start.sh` (Z. 322) erwartet ihn vergebens. Nicht A59-Scope — Doku nennt stattdessen das eingebettete `session_abgleich.aufraeumen()`. Entscheidung über echten Unterbefehl oder Korrektur von `start.sh` liegt bei A50/A56.
 - 2026-12-14 (PM): **P6 beauftragt** (Root-Umbau, Single-Writer, danach `cp` nach Root-Spiegel).
 - 2026-12-14 (Master, Freigabe bestätigt): Die Projektleitung hat im Chat bestätigt, dass das `freigabe: true` im Frontmatter **von ihr per App** gesetzt wurde (`POST /api/freigabe`) — kein KI-Setzen, kein Regelverstoß. **A59 ist damit freigegeben (P1–P7).** Leitplanken bleiben: fokussiert testen (eigener Code + direkte Nachbarn), kein `main`-Merge/Push, `AGENTS.md`/`definitions/AGENTS.md` nur im A59-Rahmen (A58/A50 haben sie tabu), Statusmeldung an den Master.
+- 2026-12-14 (coder P6): Root-`AGENTS.md` dreischichtig umgebaut — **105 → 116 Zeilen**, Sektionen gemäß Planung, Extrakt-Blöcke durch Kurzregel + einzeiligen Trigger ersetzt, neue Triggerliste „Bereichsregeln & Trigger" (7 Zeilen), DELETE Z58/Z61/Z85/Z86 ausgeführt; Spiegel per `cp definitions/AGENTS.md AGENTS.md` byte-identisch. Commit `1995792`. **Befund/Beleg:** `test_agents_struktur.py` 11 passed, `test_agents_regel*.py` 18 passed, `test_verteilung.py` T7/T14 2 passed (Nachlauf 2026-12-14 durch den `documenter`); die übrigen `test_verteilung.py`-Fälle liefen im Zeitlimit nicht durch (Setup-/Verify-Rekursion, kein Fehlerbefund) — vollständiger Lauf bleibt dem zentralen Testlauf vorbehalten.
+- 2026-12-14 (documenter P7, Doku & Projektpflege): `README.md` und `definitions/README.md` um den Abschnitt „Projektregeln & Scope-Dateien" ergänzt (drei Schichten, 116-Zeilen-Root, Scope-Dateien, fünf `docs/agents`-Dokumente, Verteilung `setup.sh`-Abschnitt `1b`, `verify.sh`-Warnung; `definitions/README.md` zusätzlich drei Zeilen in der Inhaltstabelle); [Projekt-Log](/log.md) mit `## 2026-12-14`-Eintrag, [Features](/features.md) mit A59-Punkt (Priorität mittel), [Entscheidungslog](/entscheidungen/log.md) mit Umsetzungsstand-Eintrag (Referenz auf Q1/Q2, keine Dopplung), [Aufgaben-Index](/aufgaben/index.md) auf „in Umsetzung" gestellt und diese Aufgabe auf `task_status: in Umsetzung`, `phase: 7 Dokumentation`. Keine Regeldatei-Inhalte geändert (`AGENTS.md`, `definitions/**/AGENTS.md`, `docs/agents/*`, `setup.sh`, `verify.sh` unberührt), kein Push, kein `main`. **Offen:** Review der Gesamtstruktur und Test-Szenarien (a–c aus der Planung) stehen aus.
+- 2026-12-14 (documenter P7, Nebenbefund für den Master): Während des Doku-Laufs waren `definitions/docs/agents/tagesstart-sessions.md`, `okf-pflege.md` und `verteilung-und-spiegel.md` durch eine parallele Session (A56/A58) **ungespiegelt** geändert — `test_t5_docs_spiegel_byte_gleich` wurde dadurch rot (Spiegel `docs/agents/` auseinander). Kein A59-Ursprung, keine dieser Dateien in `A59 P7` committet; der Block bleibt bis zum Spiegel-Lauf der Parallelsession rot. Die 11 Struktur-Tests waren zu Beginn des P7-Laufs grün.

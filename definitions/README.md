@@ -6,7 +6,9 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 
 | Pfad | Inhalt |
 |---|---|
-| `AGENTS.md` | Projektregeln & PM-Workflow (wird von OpenCode automatisch geladen) |
+| `AGENTS.md` | Projektregeln & PM-Workflow (wird von OpenCode automatisch geladen) — Root-Schicht, byte-identischer Spiegel der Projekt-`AGENTS.md` |
+| `app/AGENTS.md`, `tools/AGENTS.md` | Bereichsregeln (Scope-Schicht): App/Server bzw. Werkzeuge; reisen mit `app/` bzw. `tools/` ins Zielprojekt mit |
+| `docs/agents/` | Detail-Dokumente der Regelstruktur (Aufgaben-Lebenszyklus, Tagesstart/Sessions, Wissen- & Code-Navigation, OKF-Pflege, Verteilung & Spiegel) — werden nach `<projekt>/docs/agents/` verteilt |
 | `agents/` | Subagenten: `planner`, `coder`, `reviewer`, `tester`, `documenter` |
 | `opencode.jsonc` | Projekt-Konfiguration: Hauptagenten-Modell `opencode-go/deepseek-v4.1-flash` |
 | `wissen-vorlage/` | Gerüst der OKF-Wissensdatenbank (Index, Log, Features, Aufgaben, Phasen, …) |
@@ -24,6 +26,20 @@ Dieses Verzeichnis bündelt **alle** OpenCode-Definitionen des Projekts. Damit s
 | Subagenten (planner, coder, reviewer, tester, documenter) | `opencode-go/deepseek-v4.1-flash` | `agents/*.md` (Frontmatter `model`) |
 
 Die Subagenten erben das Modell der Session nicht mehr — die Zuordnung ist explizit. Varianten (z. B. `#high`) können bei Bedarf im jeweiligen Agent-Frontmatter ergänzt werden.
+
+## Projektregeln & Scope-Dateien
+
+Die Regeln sind dreischichtig aufgebaut (A59); Quelle aller Schichten ist dieses Verzeichnis:
+
+| Schicht | Datei | Umfang | Verteilung |
+|---|---|---|---|
+| Root | `AGENTS.md` | repo-weite Fakten, Befehle, Git-/Sicherheitsregeln, Trigger-Verweise (116 Zeilen, Ziel ≤150) | Abschnitt 1 → `<ziel>/AGENTS.md` |
+| Scope | `app/AGENTS.md`, `tools/AGENTS.md` | nur die Regeln des jeweiligen Bereichs, keine Wiederholung der Root-Regeln | mit `app/` (Abschnitt 10) bzw. `tools/` (Abschnitt 4) |
+| Details | `docs/agents/*.md` | tiefe Workflows (Aufgaben-Lebenszyklus, Tagesstart/Sessions, Wissen- & Code-Navigation, OKF-Pflege, Verteilung & Spiegel) | Abschnitt `1b` → `<ziel>/docs/agents/` |
+
+- **Änderungen immer in `definitions/`**, nie in der Kopie: `AGENTS.md` und `docs/agents/*.md` werden danach byte-identisch gespiegelt (`cp definitions/AGENTS.md AGENTS.md`, `cp -r definitions/docs/agents/. docs/agents/`); Drift fangen `test_agents_struktur.py` (T1/T2/T5) und `test_verteilung.py` (T7) ab.
+- Die Root-Datei bleibt schlank; neuer Tiefen-Inhalt gehört nach `docs/agents/<thema>.md` mit einzeiligem Trigger-Verweis in der Root- bzw. Scope-Datei.
+- `verify.sh` (Abschnitt 1) prüft die `docs/agents/*.md` nur als **Warnung** — Exit bleibt 0, damit ältere Zielprojekte ohne das Verzeichnis nicht rot werden.
 
 ## Verknüpfung im Projekt `/app`
 

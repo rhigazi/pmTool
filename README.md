@@ -170,6 +170,20 @@ Optionen von `setup.sh`: `--wissen`, `--global` (Subagenten nach `~/.config/open
 
 Die **mitverteilte Vorlagen-README** liegt in [definitions/README.md](definitions/README.md) — sie beschreibt die Installation in Zielprojekten und wird hier bewusst nicht dupliziert.
 
+## Projektregeln & Scope-Dateien
+
+Die Projektregeln liegen in drei Schichten (A59, `definitions/docs/agents/verteilung-und-spiegel.md`):
+
+| Schicht | Datei | Inhalt |
+|---|---|---|
+| Root | [AGENTS.md](AGENTS.md) | repo-weite Fakten, Befehle, Git-/Sicherheitsregeln und Trigger-Verweise; **116 Zeilen** (Ziel ≤150). Quelle ist `definitions/AGENTS.md`, diese Datei ist ihr byte-identischer Spiegel |
+| Scope | `app/AGENTS.md`, `tools/AGENTS.md` | nur die Regeln des jeweiligen Bereichs; im Dev-Repo ist `definitions/app/AGENTS.md` bzw. `definitions/tools/AGENTS.md` die Quelle, `tools/AGENTS.md` die committete Kopie (Drift-Test) |
+| Details | `docs/agents/*.md` | die tiefen Workflows: `aufgaben-lebenszyklus.md`, `tagesstart-sessions.md`, `wissen-und-code-navigation.md`, `okf-pflege.md`, `verteilung-und-spiegel.md` |
+
+- Die Root-Datei bleibt schlank und nimmt keine Bereichsregeln auf; ein neuer Workflow gehört nach `docs/agents/<thema>.md`, in der Root bleibt ein einzeiliger Trigger: „Bei …: lies zuerst `docs/agents/<datei>.md`."
+- **Verteilung:** `setup.sh` Abschnitt `1b` kopiert `definitions/docs/agents/*.md` einzeln nach `<ziel>/docs/agents/` (Bestandsschutz wie bei `AGENTS.md` — ohne `--force` wird nichts überschrieben); die Scope-Dateien reisen mit `definitions/app/` (Abschnitt 10) bzw. `definitions/tools/` (Abschnitt 4) mit.
+- **Prüfung:** `verify.sh` meldet ein fehlendes `docs/agents/*.md` als **Warnung** (Exit bleibt 0), weil ältere Zielprojekte das Verzeichnis noch nicht haben; die Struktur selbst sichern Tests (`test_agents_struktur.py`, `test_verteilung.py`).
+
 ## Neues Projekt beginnen
 
 Ein frischer Klon bringt das Projektwissen des Vorbilds mit. `start.sh` erkennt das an pmTool-spezifischen Markerdateien (`wissen/aufgaben/a1-okf-bundle.md`, `wissen/features/okf-projekt-manager-spa.md`) und bietet beim Start den Reset auf die leere Vorlage an:

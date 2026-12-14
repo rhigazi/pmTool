@@ -88,6 +88,8 @@ tags: [features, steuerung]
 
 * **Code-Navigation (Graphify)** ([A44](aufgaben/a44-graphify-code-navigation.md)) — lokaler Code-Knowledge-Graph für den Programmiercode statt breiter Suche: CLI beim Setup best effort installiert, Graph projektlokal gebaut/aktualisiert (`tools/graphify_setup.sh`), Skill `graphify` unter `.opencode/skills/`, verbindliche Regel in beiden `AGENTS.md`, `rg`-Fallback · **abgenommen 2026-12-12** (verify.sh Exit 0, Graphify-Tests grün) · Priorität **hoch**
 
+* **Projektregeln & Scope-Dateien** ([A59](aufgaben/a59-agents-md-refactoring.md)) — dreischichtige Regelstruktur statt einer langen Root-Datei: Root-`AGENTS.md` (116 Zeilen, repo-weit + Triggerliste), Scope-Dateien `app/AGENTS.md` und `tools/AGENTS.md` (nur Bereichsregeln), fünf Detail-Dokumente `docs/agents/*.md` (Aufgaben-Lebenszyklus, Tagesstart/Sessions, Wissen- & Code-Navigation, OKF-Pflege, Verteilung & Spiegel); Verteilung über `setup.sh`-Abschnitt `1b`, fehlende Detail-Dokumente meldet `verify.sh` nur als Warnung · **in Umsetzung** (P1–P7 umgesetzt, Review/Test der Gesamtstruktur ausstehend) · Priorität **mittel**
+
 # Umgesetzte Features
 
 *Noch keine.*
