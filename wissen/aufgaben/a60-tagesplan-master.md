@@ -9,6 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
 aktuell: "planner: Feinplan P1–P7 mit Testfällen und AK-Zuordnung wird erstellt"
+freigabe: true
 ---
 # Ziel
 Der Master hält an **einer** Stelle fest, **was in welcher Reihenfolge** läuft, **was wovon abhängt**, **was parallel laufen darf** und **welches Gate** als Nächstes schließt. Der Tagesplan ist das operative Steuerinstrument des Masters (Tag), die Aufgaben-Dateien bleiben die fachliche Quelle (Details, Pakete, Testfälle), Wellen bleiben das Freigabe-Bündel.
@@ -130,3 +131,4 @@ Kontext: Die Projektleitung hat die Aufgabe im Chat beauftragt; sie hat für A59
 > **Antwort (Master, 2026-12-14) – Q6 (Umfang):** Ausschließlich Tagesablauf; Wellen und Meilensteine bleiben in `wissen/wellen/`.
 
 - 2026-12-14 (Master): Kontrolle der angelegten Aufgabe — Form ok (Kennung im Titel, Dateiname, `owner: ai`, **kein `freigabe`** = fail-closed), Index-Eintrag vorhanden. Q1–Q6 entschieden (Defaults übernommen), `task_status: in Planung`. Nächster Schritt: `planner`-Feinplanung nach TDD; Umsetzung erst nach `freigabe: true`.
+- 2026-12-14 (Freigabe der Projektleitung, Chat): **„A60 ist freigegeben"** — bestätigt. Gate ist offen (`freigabe: true`). **Auslegung:** Umsetzung der geplanten Pakete (Tagesplan-Datei, CLI, Tagesstart-Anbindung, App-Block zuletzt) ist frei; die Planung selbst ist der Prüf-Stopp — der Master kontrolliert die Feinplanung, bevor der coder die Pakete abarbeitet. Kein Push durch die Session, keine echte Log-Archivierung (A58 P12 bleibt separat), Root-Suite/`verify.sh` laufen zentral durch den Master.
