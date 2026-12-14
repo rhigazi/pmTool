@@ -370,3 +370,14 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
 - **Ursache (klar zugeordnet):** `88ce4a4` (A60 P6) hat `definitions/verify.sh` um `tools/tagesplan.py` und `tools/tests/test_tagesplan.py` in der Projektdateien-Liste erweitert. Fixture-Projekte (reset/neues Projekt, `test_verteilung` t3/t4/t10, `test_verify_fallback`, `test_setup_verteilung`, `test_verify_graphify`) enthalten diese Dateien nicht → `verify.sh` meldet „✗ tools/tagesplan.py fehlt“ und „Unit-Tests fehlgeschlagen“. Laut A60-Aufgabe war der verify.sh-Eintrag **optional**.
 - **Zweiter, kleiner Befund:** `test_tagesplan_bestand.py::test_t1_blocker_und_parallelitaet_abgebildet` erwartete für A53 `("wartet","offen","laeuft")`; nach meiner Planpflege steht A53 auf `erledigt` → Erwartung auf `("wartet","offen","laeuft","erledigt")` erweitern.
 - **Auftrag:** A60 hat die Rücknahme (verify.sh) plus die Testerwartung inkl. Spiegel; fokussiert dieselben Fixture-Tests. Kein Push, Root-Verify des Masters ist nach dem Fix erneut zu fahren.
+
+## 2026-12-14 16:35 — Tagesabschluss 19:00 geplant
+
+- **Automation:** „Tagesabschluss 19:00" (`aut_275678223001XxFWSGghmd4Nui`), einmalig 2026-12-14T19:00 UTC, Prompt an die Master-Session.
+- **Ablauf 19:00:**
+  1. Stand prüfen (Lauf 4 grün? `main` gepusht? Aufgaben auf „zur Abnahme"? Sperren/Registry/Postfach).
+  2. Tagesplan `wissen/sessions/tagesplan.md` abschließen, `tagesplan.py pruefen` OK, committen.
+  3. Wissen pflegen: `log.md`, `features.md`, `entscheidungen/log.md`, `aufgaben/index.md`; QMD-Index und Graphify aktualisieren.
+  4. Offene Punkte für morgen notieren (A39-Runde S1–S16, Claim-Scoping-Folgeaufgabe, Abnahme-Lücken).
+  5. Registry bereinigen, Worktree `/tmp/opencode/lauf2` erst nach bestandenem Lauf entfernen.
+  6. Kurze Tageszusammenfassung an die Projektleitung (geschafft / offen / morgen nötig), kein Push ohne grünen Lauf.
