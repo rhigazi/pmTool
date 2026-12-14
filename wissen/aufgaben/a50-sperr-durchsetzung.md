@@ -4,7 +4,7 @@ title: "A50: Sperr-Durchsetzung und Session-Regeln"
 description: Sperren in der Schreib-API durchsetzen (nur für Session-Aufrufer) und die verbindlichen Regeln für Claim, Postfach, Abgleich und Release in AGENTS.md verankern.
 task_status: in Umsetzung
 phase: 4 Umsetzung
-aktuell: "coder: Umsetzung F4/F5/F7/F8 (Worktree a50-regeln)"
+aktuell: "coder: A50-P1 API-Durchsetzung (409) + UI-Warnung, test-first (Session ses_d8da41a90ffeX585ROaKZYhyG1)"
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
@@ -54,3 +54,4 @@ Testdateien: `definitions/app/tests/test_sperr_durchsetzung.py` (neu), `definiti
 - 2026-12-12 (PM): Aufgabe von der Projektleitung beauftragt („lege alle Aufgaben in Welle 3 an"), als A50 angelegt; Planung durch `planner` folgt. Freigabe steht aus (Menschen-Recht).
 
 - 2026-12-13 08:12 (PM): Session `ses_d926e7bb6ffea6T9rBrEICFc7u` geschlossen (pausiert/idle) – Neustart nach dem A50-Merge gemeinsam mit der Projektleitung.
+- 2026-12-14 (Master): **Stand präzisiert und A50-P1 beauftragt.** F4/F5/F7/F8 sind als A50-P2 (Regeln in beiden `AGENTS.md`) und A50-P3 (Start-Abgleich, Sperr-Einsammeln, Ignore-Verteilung) in `main` bzw. im Baum umgesetzt. Offen ist **A50-P1 (API-Durchsetzung für Session-Aufrufer)**: 409 nur bei `X-Session-Id` und fremdem Halter, ohne Kopf weiter erlaubt, UI-Warnung bei gesperrter Aufgabe, Tests T1–T6. Neue Session `ses_d8da41a90ffeX585ROaKZYhyG1` („A50 – Sperr-Durchsetzung", Rolle coder) per Postfach + Push beauftragt; Basis-Branch `sicherung/tagesschluss-2026-12-13`, kein Push, keine volle Kette. Tabu für diese Session: `AGENTS.md`/`definitions/AGENTS.md` (A59), README, `session.py`, `tagesstart.py`, `log_rotation.py` (A58).
