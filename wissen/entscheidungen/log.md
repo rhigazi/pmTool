@@ -2,6 +2,12 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-14: Suchweg Graphify/QMD gehört in jeden Startprompt
+
+- **Entscheidung:** Jeder von `tagesstart.py` erzeugte Startprompt nennt verbindlich den Suchweg (Code → `graphify query|def|outline`, nach Änderungen `graphify update .`; Wissen → `python3 tools/qmd_wissen.py suche|frage`; `rg` nur Fallback) und verlangt im Abschlussbericht eine Zeile `Suchweg: …`. Die laufenden Sessions (A58, A51) wurden per Postfach nachgezogen.
+- **Begründung:** Die Regel steht in `AGENTS.md`, aber die generierten Prompts nannten sie nicht — Master und Worker griffen deshalb zum `rg`-Fallback, obwohl Graph (6265 Knoten) und QMD-Index vorlagen. Eine Regel, die beim Sessionstart nicht im Prompt steht, wird nicht befolgt.
+- **Auswirkung:** Nachtrag im A56-Paket P5 (neuer Testfall T5b: Prompt enthält die Suchweg-Zeile); Nachweis im Abschlussbericht je Session. Graph und Index werden nach jedem Wellen-Abschluss aufgefrischt.
+
 ## 2026-12-14: Datensicherung alle 15 Minuten per WIP-Snapshot
 
 - **Entscheidung:** `tools/sicherung_wip.sh` (SOT `definitions/tools/`) sichert im 15-Minuten-Takt den Branch-Push und legt uncommittete Arbeit als WIP-Snapshot auf `refs/heads/sicherung/wip` ab; zusätzlich einmalige `tar.gz`-Kopie unter `/content/backups/`.
