@@ -25,6 +25,14 @@ UNBEKANNTER_TYP = "unbekannt"
 TYP_AUFGABE = "Task"
 TYP_WELLE = "Welle"
 AUFGABEN_ORDNER = "aufgaben/"
+
+# A58: Eine Log-Familie besteht aus `log.md` (Teil 1), den aktiven
+# Fortsetzungsdateien `log-2.md`, `log-3.md` … und den Archivteilen
+# `archiv/log-<YYYY-MM>.md` samt Fortsetzungen `archiv/log-<YYYY-MM>-2.md` …
+LOG_TEIL = re.compile(r"^log(?:-(?P<teil>\d+))?\.md$")
+# Teile ohne führende Null, damit `log-2026-11-01.md` nicht als Teil 1 zählt.
+ARCHIV_TEIL = re.compile(r"^log-(?P<monat>\d{4}-\d{2})(?:-(?P<teil>[1-9]\d*))?\.md$")
+ARCHIV_ORDNER = "archiv"
 HINWEIS_NICHT_LESBAR = "nicht lesbar"
 # Einzige Quelle der neutralen Meldungen ist okf_bundle (keine Pfade/OS-Details).
 MELDUNG_NICHT_GEFUNDEN = okf_bundle.MELDUNG_NICHT_GEFUNDEN
@@ -74,6 +82,11 @@ def details(pfad: str) -> dict:
     (``type: Task``) erhalten zusätzlich die abgeleiteten Arbeitsstatus-Felder;
     ``frontmatter`` bleibt roh.
 
+    ``fortsetzung`` und ``archiv`` (A58) listen die übrigen aktiven Teile und
+    die Archivteile derselben Log-Familie; beide Pfade sind über
+    :func:`okf_bundle.resolve_path` geprüft. Für andere Dateien sind beide
+    Listen leer.
+
     Wirft :class:`okf_bundle.BundlePfadFehler` bei Pfadausbruch oder nicht
     zulässiger Endung, :class:`FileNotFoundError`, wenn die Datei fehlt, und
     :class:`PermissionError`, wenn sie nicht lesbar ist. Die Meldungen sind
@@ -97,6 +110,9 @@ def details(pfad: str) -> dict:
         # A36: Schreib-UI-Grenze; auch ein Symlink auf eine reservierte Datei.
         "schreibgeschuetzt": okf_bundle.ist_reserviert(pfad)
         or okf_bundle.ist_reserviert(ziel),
+        # A58: aktive Fortsetzungsteile und Archivteile derselben Log-Familie.
+        "fortsetzung": fortsetzung(pfad),
+        "archiv": archivteile(pfad),
     }
     if _text(frontmatter.get("type")) == TYP_AUFGABE:
         titel = _text(frontmatter.get("title"))
@@ -109,6 +125,111 @@ def details(pfad: str) -> dict:
         _ergaenze_gate(daten, frontmatter)
     _ergaenze_freigabe(daten, frontmatter)
     return daten
+
+
+# --- Log-Familie (A58) -----------------------------------------------------
+
+
+def fortsetzung(pfad: str) -> list[str]:
+    """Aktive Teile derselben Log-Familie ohne ``pfad``, aufsteigend.
+
+    Die Familie umfasst ``log.md`` (Teil 1) und ``log-2.md``, ``log-3.md`` … im
+    selben Ordner; sortiert wird nach Teilnummer. Führende Nullen zählen nicht
+    als eigener Teil — je Nummer bleibt eine Datei (die kanonische Form gewinnt).
+    Jeder Kandidat passiert :func:`okf_bundle.resolve_path`, Dateien außerhalb
+    des Bundles fallen weg. Andere Dateinamen haben keine Familie und liefern
+    eine leere Liste.
+    """
+    name = Path(pfad).name
+    if not LOG_TEIL.match(name):
+        return []
+
+    ordner = Path(pfad).parent
+    teile: dict[int, str] = {}
+    for datei in _md_dateien(okf_bundle.resolve_path(pfad).parent):
+        treffer = LOG_TEIL.match(datei.name)
+        if not treffer or datei.name == name:
+            continue
+        nummer = int(treffer.group("teil") or 1)
+        kanonisch = _teil_name(nummer)
+        if nummer not in teile or datei.name == kanonisch:
+            teile[nummer] = datei.name
+    return _gepruefte_pfade(ordner, [teile[nummer] for nummer in sorted(teile)])
+
+
+def archivteile(pfad: str) -> list[dict]:
+    """Archivteile der Log-Familie, Schlüssel Monat und Teilnummer aufsteigend.
+
+    Gelesen werden ``archiv/log-<YYYY-MM>.md`` und die Fortsetzungen
+    ``archiv/log-<YYYY-MM>-2.md`` … neben dem aktiven Log. Jeder Eintrag ist
+    ``{"monat", "teil", "pfad"}``; der Archivordner selbst und jeder Pfad
+    passieren :func:`okf_bundle.resolve_path` und fallen sonst weg.
+    """
+    if not LOG_TEIL.match(Path(pfad).name):
+        return []
+
+    ordner = Path(pfad).parent / ARCHIV_ORDNER
+    try:
+        archiv_ordner = okf_bundle.resolve_path(ordner.as_posix())
+    except okf_bundle.BundlePfadFehler:
+        return []
+
+    teile = []
+    for datei in _md_dateien(archiv_ordner):
+        treffer = ARCHIV_TEIL.match(datei.name)
+        if not treffer:
+            continue
+        rel = (ordner / datei.name).as_posix()
+        if not _gepruefter_pfad(rel):
+            continue
+        teile.append(
+            {
+                "monat": treffer.group("monat"),
+                "teil": int(treffer.group("teil") or 1),
+                "pfad": rel,
+            }
+        )
+    teile.sort(key=lambda teil: (teil["monat"], teil["teil"]))
+    return teile
+
+
+def _teil_name(nummer: int) -> str:
+    """Kanonischer Dateiname eines aktiven Logteils (``log.md``, ``log-2.md`` …)."""
+    return "log.md" if nummer == 1 else f"log-{nummer}.md"
+
+
+def _md_dateien(ordner: Path) -> list[Path]:
+    """``.md``-Dateien eines absoluten Ordners; fehlender Ordner ist leer."""
+    try:
+        return sorted(
+            (
+                datei
+                for datei in ordner.iterdir()
+                if datei.suffix.lower() == ".md" and datei.is_file()
+            ),
+            key=lambda datei: datei.name,
+        )
+    except OSError:
+        return []
+
+
+def _gepruefte_pfade(ordner: Path, namen: list[str]) -> list[str]:
+    """Bundle-relative Pfade der Namen; nicht schutzkonforme fallen weg."""
+    pfade = []
+    for name in namen:
+        rel = (ordner / name).as_posix()
+        if _gepruefter_pfad(rel):
+            pfade.append(rel)
+    return pfade
+
+
+def _gepruefter_pfad(rel: str) -> bool:
+    """Liegt ``rel`` geschützt im Bundle und ist eine lesbare ``.md``-Datei?"""
+    try:
+        ziel = okf_bundle.resolve_path(rel)
+    except okf_bundle.BundlePfadFehler:
+        return False
+    return ziel.suffix.lower() == ".md" and ziel.is_file()
 
 
 def nachtraege(markdown: str) -> list[dict]:

@@ -144,6 +144,17 @@ class Knoten {
     REGISTRIERT.set(wert, this);
   }
 
+  // Wie im Browser: `open` ist ein Property, das das Attribut spiegelt
+  // (`<details open>`), damit Tests ein fälschliches Aufklappen erkennen.
+  get open() {
+    return this.attribute.open !== undefined;
+  }
+
+  set open(wert) {
+    if (wert) this.attribute.open = "";
+    else delete this.attribute.open;
+  }
+
   get parentElement() {
     return this._eltern;
   }

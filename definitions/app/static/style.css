@@ -313,6 +313,16 @@ tbody tr.klickbar:hover {
   background: var(--farbe-akzent-hell);
 }
 
+/* A58: eingeklappte Archivmonate folgen mit Abstand der aktiven Liste. */
+.archiv-monat {
+  margin-top: var(--abstand);
+}
+
+.archiv-monat > summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+}
+
 .formular {
   display: grid;
   gap: 0.75rem;
