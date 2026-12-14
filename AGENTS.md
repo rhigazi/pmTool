@@ -15,7 +15,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 
 - Bei Arbeit an der App (SPA, `server.py`, JSON-API): lies zuerst `app/AGENTS.md` (Dev-Repo: `definitions/app/AGENTS.md`).
 - Bei Arbeit an den Werkzeugen unter `tools/`: lies zuerst `tools/AGENTS.md`.
-- Bei Aufgaben annehmen, planen, freigeben, abschließen: lies zuerst `docs/agents/aufgaben-lebenszyklus.md`.
+- Bei Aufgaben annehmen, planen, freigeben, abschließen oder Tagesplan pflegen: lies zuerst `docs/agents/aufgaben-lebenszyklus.md`.
 - Bei Tagesstart, Sessions, Sperren, Postfach oder Meldungen: lies zuerst `docs/agents/tagesstart-sessions.md`.
 - Bei Wissens- oder Codesuche (QMD, Graphify, `rg`): lies zuerst `docs/agents/wissen-und-code-navigation.md`.
 - Bei Pflege von `wissen/` (Log, features, Entscheidungen): lies zuerst `docs/agents/okf-pflege.md`.
@@ -46,6 +46,8 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 ## Tagesstart & Sessions
 
 - Zuerst startet die Master-Session den Tagesstart (`python3 tools/tagesstart.py`) und gibt die Startprompts aus; erst danach starten die Worker ihre Sessions.
+- Tagesplan: Der Master führt `wissen/sessions/tagesplan.md` als eine Quelle für Reihenfolge, Abhängigkeiten, Parallelität und Gates; Steuerbefehl ist `python3 tools/tagesplan.py naechster`, die Prüfung `python3 tools/tagesplan.py pruefen`.
+- Nur der Master schreibt den Tagesplan; Worker führen weiterhin nur `aktuell` in ihrer Aufgabe und editieren den Plan nie.
 - Registry-Grundsatz: `tools/session.py claim <aufgabe>` vor der Arbeit, `release` danach. Tote Einträge fallen weg, untätige lebende Sessions gelten als `wartet` und werden nie beendet; nach einem Container-Neustart (neue Boot-ID) sind alte Einträge tot, laufende Arbeit wird nie unterbrochen.
 - Jede Session liest ihr Postfach (`tools/session.py postfach`) bei Rundenstart und -ende sowie vor `claim`/`release`.
 - Berichtskette: Worker melden an die Master-Session; die Master-Session filtert und gibt nur Handlungsbedarf an die Projektleitung weiter.

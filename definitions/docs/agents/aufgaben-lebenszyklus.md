@@ -31,4 +31,15 @@ Freigabe setzt ausschließlich die Projektleitung — über die App (`POST /api/
 
 Bei jeder Beauftragung und jedem Phasenwechsel sofort `task_status`, `phase` und `aktuell: "<Rolle>: <Text>"` in der Aufgaben-Datei fortschreiben (Beispiel: `coder: Umsetzung Paket 2`); bei Abschluss wird `aktuell` geleert. Gültige Rollen: `planner`, `coder`, `reviewer`, `tester`, `documenter`, `PM` — case-insensitiv, mit den Aliassen planer, review, doku, projektmanager und projektleitung. Die App zeigt den Wert als Arbeitsstatus in Übersicht und Detail.
 
+## Tagesplan (Master)
+
+Der Tagesplan ist das operative Steuerinstrument des Masters: eine Quelle für Reihenfolge, Abhängigkeiten, Parallelität und Gates des Tages. Die Aufgaben-Datei bleibt die fachliche Quelle (Pakete, Testfälle, Akzeptanzkriterien); der Plan nennt Schritt und Verweis, nie deren Inhalt.
+
+- **Datei:** `wissen/sessions/tagesplan.md` mit OKF-Frontmatter (`type: Tagesplan`, `stand`) und Tagesschnitten `## YYYY-MM-DD`, neuester oben; die Datei ist rolling, die Historie liegt im Git.
+- **Tagesschnitt:** eine Tabelle mit neun Spalten `#` · `Schritt` · `Aufgabe` · `Rolle/Session` · `Abhängig von` · `Parallel mit` · `Gate` · `Status` · `Notiz`; `Status` ist genau einer aus `offen`, `läuft`, `wartet`, `erledigt`, `blockiert`.
+- **Abhängigkeiten:** nur auf frühere Nummern desselben Tagesschnitts; was außerhalb des Tages liegt, steht als `extern: <Grund>` (z. B. `extern: A50-Merge in main`) und zählt als offen. `Parallel mit` benennt den Partner ausdrücklich, auch innerhalb einer Aufgabe.
+- **Pflegepflicht:** Der Master aktualisiert den Plan im selben Zug wie Annahme, Beauftragung, Phasenwechsel, Abschluss, Blockade und Tagesstart. Nur der Master schreibt den Tagesplan; Worker führen weiterhin nur `aktuell` in ihrer Aufgabe und ändern den Plan nie.
+- **Belege und Gates:** `erledigt` nur mit Beleg (Commit oder Befund) in der Notiz; ein Gate-Konflikt — ein `läuft`-Schritt ohne `freigabe: true` in Aufgabe oder Welle — ist ein Fehler, keine Warnung.
+- **Prüfen und steuern:** `python3 tools/tagesplan.py pruefen` validiert Datei, Nummernkreis, Aufgaben-Verweise, Abhängigkeiten und Gates (Exit `0`/`1`); `python3 tools/tagesplan.py naechster` liefert den ersten startbaren Schritt und bei Blockade den Grund. Beide nehmen `--tag YYYY-MM-DD` und `--json` für App und Werkzeuge.
+
 Kurzregeln stehen in der Root-`AGENTS.md`; die Dokumentationspflichten in [okf-pflege.md](okf-pflege.md).

@@ -13,8 +13,9 @@ zeigen auf vorhandene Dateien und stehen als einzeilige `- Bei …`-Trigger),
 T4 (keine Waisen in ``docs/agents``), T5
 (Dokument-Spiegel byte-gleich), T6a/T6b (Pflicht-Überschriften und -Token der
 Scope-Dateien), T7 (``tools/AGENTS.md`` = Spiegel), T8 (keine wortgleichen
-Doppelregeln), T9 (Token-Erhalt der kritischen Regeln) und T12 (Verteilung von
-``tools/AGENTS.md`` ins Zielprojekt).
+Doppelregeln), T9 (Token-Erhalt der kritischen Regeln), T12 (Verteilung von
+``tools/AGENTS.md`` ins Zielprojekt) sowie T15/T16 (Tagesplan-Regel in Root und
+Detail-Dokument, A60/P4).
 
 Die Tests sind test-first geschrieben (P1) und bewusst rot, solange Scope-Dateien
 und ``docs/agents/`` noch fehlen — sie scheitern dann an fehlenden Dateien bzw.
@@ -127,6 +128,24 @@ TOKEN_ERHALT = (
     "config.json",
 )
 
+# T15/T16: Tagesplan-Regel (A60/P4) — Root kurz, Detail ausführlich.
+LEBENSZYKLUS = DOCS / "aufgaben-lebenszyklus.md"
+TAGESPLAN_TOKEN = (
+    "wissen/sessions/tagesplan.md",
+    "tools/tagesplan.py",
+    "tagesplan.py naechster",
+    "tagesplan.py pruefen",
+    "Nur der Master schreibt den Tagesplan",
+)
+TAGESPLAN_DETAIL_TOKEN = (
+    "wissen/sessions/tagesplan.md",
+    "python3 tools/tagesplan.py naechster",
+    "python3 tools/tagesplan.py pruefen",
+    "--json",
+    "extern:",
+    "Nur der Master",
+)
+
 
 def _ueberschriften(text: str) -> list[str]:
     """Alle ``## ``-Überschriften einer Markdown-Datei (getrimmt)."""
@@ -165,6 +184,23 @@ def _bullets(text: str) -> list[str]:
         if len(inhalt) >= BULLET_MINDESTLAENGE:
             ergebnis.append(inhalt)
     return ergebnis
+
+
+def _abschnitt(text: str, titel: str) -> str:
+    """Text eines Markdown-Abschnitts ab ``## <titel>`` bis zum nächsten ``## ``."""
+    zeilen = text.splitlines()
+    start = next(
+        (i for i, zeile in enumerate(zeilen) if zeile.strip() == f"## {titel}"), None
+    )
+    assert start is not None, f"Abschnitt „{titel}“ fehlt"
+    rest = zeilen[start + 1 :]
+    ende = next((n for n, zeile in enumerate(rest) if zeile.startswith("## ")), len(rest))
+    return "\n".join(rest[:ende])
+
+
+def _zeilen_mit(text: str, marke: str) -> list[str]:
+    """Getrimmte Zeilen, die ``marke`` enthalten."""
+    return [zeile.strip() for zeile in text.splitlines() if marke in zeile]
 
 
 def _regeldateien() -> dict[str, Path]:
@@ -360,3 +396,66 @@ def test_t9_kritische_token_bleiben_erhalten():
         "Kritische Regeln fehlen im Gesamtwerk (Root + Scope + docs/agents): "
         f"{fehlend}"
     )
+
+
+# --- T15: Tagesplan-Regel in der Root (A60/P4) ---------------------------
+
+
+def test_t15a_root_nennt_datei_werkzeug_und_single_writer():
+    """Die Root hält die Tagesplan-Regel im Abschnitt „Tagesstart & Sessions"."""
+    text = QUELLE.read_text(encoding="utf-8")
+    tagesstart = _abschnitt(text, "Tagesstart & Sessions")
+
+    fehlende_token = [token for token in TAGESPLAN_TOKEN if token not in tagesstart]
+    assert not fehlende_token, (
+        "„Tagesstart & Sessions“ ohne Pflicht-Token: " f"{fehlende_token}"
+    )
+
+    assert "Worker" in tagesstart and "`aktuell`" in tagesstart, (
+        "Die Root nennt die Worker-Aufgabe (`aktuell` in der Aufgabe) nicht"
+    )
+
+
+def test_t15b_root_genau_ein_trigger_auf_lebenszyklus():
+    """Genau ein Trigger auf das Lebenszyklus-Dokument, mit Tagesplan-Bezug."""
+    text = QUELLE.read_text(encoding="utf-8")
+    zeilen = _zeilen_mit(text, "docs/agents/aufgaben-lebenszyklus.md")
+
+    assert len(zeilen) == 1, (
+        "Genau ein Trigger auf docs/agents/aufgaben-lebenszyklus.md erwartet, "
+        f"gefunden: {zeilen}"
+    )
+    assert zeilen[0].startswith("- Bei "), (
+        f"Trigger ist keine einzeilige `- Bei …`-Zeile: {zeilen[0]}"
+    )
+    assert "Tagesplan" in zeilen[0], (
+        f"Trigger auf aufgaben-lebenszyklus.md nennt den Tagesplan nicht: {zeilen[0]}"
+    )
+
+
+# --- T16: Tagesplan-Abschnitt im Detail-Dokument (A60/P4) ----------------
+
+
+def test_t16a_detail_abschnitt_tagesplan():
+    """Das Detail-Dokument beschreibt Pflege, Format und Prüfung des Tagesplans."""
+    assert LEBENSZYKLUS.is_file(), f"{LEBENSZYKLUS} fehlt"
+    text = LEBENSZYKLUS.read_text(encoding="utf-8")
+
+    detail = _abschnitt(text, "Tagesplan (Master)")
+    fehlende_token = [
+        token for token in TAGESPLAN_DETAIL_TOKEN if token not in detail
+    ]
+    assert not fehlende_token, f"Tagesplan-Abschnitt ohne Pflicht-Token: {fehlende_token}"
+
+
+def test_t16b_detail_nennt_pflegeanlaesse_und_belege():
+    """Pflege im selben Zug wie die Aufgabenpflege, Belegpflicht, Gate-Fehler."""
+    text = LEBENSZYKLUS.read_text(encoding="utf-8")
+    detail = _abschnitt(text, "Tagesplan (Master)")
+
+    for anlass in ("Annahme", "Beauftragung", "Phasenwechsel", "Abschluss", "Blockade",
+                   "Tagesstart"):
+        assert anlass in detail, f"Pflegeanlass „{anlass}“ fehlt im Tagesplan-Abschnitt"
+
+    assert "Beleg" in detail, "Belegpflicht bei `erledigt` fehlt"
+    assert "Fehler" in detail, "Gate-Konflikt als Fehler fehlt"
