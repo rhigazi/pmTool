@@ -291,3 +291,32 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
 - **Push + Startfreigaben (14:15):** A57 gepusht (`9772c14`, ahead 0), Sperre freigegeben, Aufgabe abgeschlossen
   (Vermerk uncommittet für A54-Koordination). A54 hat das Ahead-0-Gate selbst geprüft und mit P6-T8d gestartet.
   A58-Umsetzung an A56-Session beauftragt (Gate A erfüllt; AGENTS.md-Paket erst nach Absprache mit A54-P7).
+
+## Tagesstart 2026-12-14 (neuer Master)
+- **Stand wiederhergestellt:** `origin/main` stand nur auf `f1896fc`; der echte letzte Stand liegt auf
+  `sicherung/tagesschluss-2026-12-13` @ `35630b0` (5 Commits voraus: A58 P2-Fix `16931f4`, A58 P3
+  `3fc2d55`, Tagesschluss `a1e439e`, PL-Entscheide `0528986`/`35630b0`). Arbeitsbaum auf diesen Branch
+  gestellt; lokaler `main` bleibt unverändert (kein Merge vor grünem Zentral-Lauf).
+- **Umgebung:** Container neu → Registry leer, keine Sperren, kein QMD-Index, kein Graphify-Graph.
+  Die Modell-Umstellung von heute früh (`opencode-go/deepseek-v4.1-flash` in Config/Agenten/Doku +
+  Entscheidungslog-Eintrag 2026-12-14) lag uncommittet im Baum; wiederhergestellt, nicht committet.
+- **Tagesstart:** Session-Log nach `wissen/sessions/logs/2026-12-14.md` rotiert (99 Einträge vom 13.12.).
+  Ein erster Lauf hatte noch den alten main-Log rotiert → verworfen und auf dem richtigen Stand neu gefahren.
+- **A58 beauftragt:** neue Session `ses_d8dae9613ffeu0hsilbVVRh467` (Rolle coder), Postfach-Auftrag +
+  Push; sie hält die Sperre `a58-log-archivierung` bereits. Auftrag: P3-Gegenprüfung → P4 → P5–P10,
+  P11 nur Doku (AGENTS-Teil pausiert bis A59-Entscheid), P12/P13 nur mit Freigabe; kein Push, keine
+  volle Root-Suite/`verify.sh` (läuft zentral vor dem Push).
+- **Master registriert:** `ses_d8db526efffeUj92LZd4HqtS5D` (Rolle PM) — Meldungen der Worker dorthin.
+- **Nächste Schritte:** A58-Strang abwarten → EIN zentraler Lauf (Root + `verify.sh`) auf dem
+  Backup-HEAD → bei Grün `main` fast-forward + Push inkl. Sync-Commit (A58-Doku, master-log,
+  Session-Logs, Modell-Umstellung).
+- **Offen bei der Projektleitung:** A59 annehmen (AGENTS.md verschlanken, 3-Schichten-Modell) und
+  entscheiden, ob A59 das AGENTS-Paket übernimmt (Default: ja, A58-P11 nur Doku). **A50 F1–F3**
+  (Durchsetzung/API-409/UI) fehlen weiterhin in `main` → blockiert A53-P3.
+
+## 2026-12-14 — Datensicherung gegen Absturz
+
+- **Auftrag der Projektleitung:** „Lass zwischendurch eine Datensicherung machen, wenn alles abstürzt war alles für die Katz."
+- **Neu:** `definitions/tools/sicherung_wip.sh` (+ Spiegel `tools/sicherung_wip.sh`). Sichert (1) den committeten Stand per Push des aktuellen Branches und (2) uncommittete/untracked Arbeit als WIP-Snapshot (`git stash create`) auf `refs/heads/sicherung/wip` — **ohne** den Arbeitsbaum anzufassen. Ignorierte Dateien (`.env`, `config.json`) bleiben außen vor.
+- **Lauf:** alle 15 Minuten per Hintergrund-Loop (`bash tools/sicherung_wip.sh --leise`, Log `/tmp/opencode/sicherung.log`); erster Lauf 08:11:39 ok. Zusätzlich einmalig `tar.gz` unter `/content/backups/`.
+- **Grenze:** Der Loop lebt im Container und startet nach einem Neustart nicht von selbst — dann einmal `bash tools/sicherung_wip.sh` ausführen (oder in `start.sh` aufnehmen, offen).

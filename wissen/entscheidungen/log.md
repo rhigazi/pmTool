@@ -2,6 +2,12 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-14: Datensicherung alle 15 Minuten per WIP-Snapshot
+
+- **Entscheidung:** `tools/sicherung_wip.sh` (SOT `definitions/tools/`) sichert im 15-Minuten-Takt den Branch-Push und legt uncommittete Arbeit als WIP-Snapshot auf `refs/heads/sicherung/wip` ab; zusätzlich einmalige `tar.gz`-Kopie unter `/content/backups/`.
+- **Begründung:** Uncommittete Arbeit laufender Sessions war bei einem Container-Reset verloren. `git stash create` sichert sie, ohne den Arbeitsbaum zu verändern oder WIP-Commits in die Merge-Historie zu schreiben. `.env`/`config.json` bleiben durch `.gitignore` außen vor.
+- **Auswirkung:** WIP-Branch `sicherung/wip` wird bei jeder Sicherung erzwungen überschrieben (nur Notfall-Stand, kein Verlauf). Nach einem Neustart den Loop neu starten; Aufnahme in `start.sh` ist offen.
+
 ## 2026-12-14: main-Merge und Push nach grünem zentralem Lauf freigegeben
 
 - **Entscheidung:** Die Projektleitung hat den Merge des Sicherungs-Branches `sicherung/tagesschluss-2026-12-13` nach `main` und den anschließenden Push ausdrücklich freigegeben (Chat). Der Vollzug erfolgt **einmal zentral** durch den Master, sobald `python3 -m pytest -q` und `bash definitions/verify.sh .` auf dem Branch-HEAD grün sind.
