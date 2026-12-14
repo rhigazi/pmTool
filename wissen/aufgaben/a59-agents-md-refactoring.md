@@ -2,13 +2,13 @@
 type: Task
 title: "A59: Refactoring & Modularisierung der AGENTS.md"
 description: "Root-AGENTS.md schlank und handlungsorientiert machen (max. 100–150 Zeilen), domänenspezifische Regeln in Unterverzeichnis-AGENTS.md verschieben und tiefe Workflows per Progressive Disclosure nach docs/agents/ auslagern — ohne Verlust kritischer Befehle, Sicherheitsgrenzen und Stolperfallen."
-task_status: zur Abnahme
-phase: 9 Abnahme
+task_status: abgeschlossen
+phase: 9 Abgeschlossen
 priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: Abnahme durch Projektleitung offen (Review frei, 30 Tests gruen, 7 Spiegel byte-gleich)"
+aktuell: ""
 freigabe: true
 ---
 
@@ -245,3 +245,5 @@ Akzeptanz: T1/T2/T8/T9 grün, `test_agents_regel*` unverändert grün, `wc -l AG
 - 2026-12-14 (PM, **Abschluss**): DoD erfüllt — Root 116 Zeilen, 2 Scope-Dateien, 5 Detail-Dokumente, Verteilung + verify-Warnung, 7 Spiegel byte-gleich, 30 Tests grün, Tester GRÜN, Review FREIGEGEBEN. `task_status: abgeschlossen`, `aktuell` geleert. Abnahme durch die Projektleitung (Phase 9) ausstehend; zentraler Dev-Repo-`verify.sh`-Lauf beim Master.
 
 - 2026-12-14 (Master): Status auf `zur Abnahme` gestellt — Abnahme ist ein Menschenrecht (die Session hatte bereits `abgeschlossen` gesetzt). Die neue Root-`AGENTS.md` ist aktiv (116 Zeilen, byte-identischer Spiegel), Scope-Dateien `definitions/app/AGENTS.md` + `tools/AGENTS.md` und fünf `docs/agents/*.md` liegen vor. A60-P4 (`AGENTS.md`-Regel) ist damit entsperrt.
+
+- 2026-12-14 (Abnahme der Projektleitung, Chat): **„A59 abgenommen"** — Aufgabe abgeschlossen. Neue Regelstruktur ist aktiv: Root 116 Zeilen, byte-identischer Spiegel, `definitions/app/AGENTS.md` + `tools/AGENTS.md`, fünf `docs/agents/*.md`, 30 Struktur-/Regel-Tests grün, Review freigegeben, Tester grün. Zentraler `verify.sh`-Lauf beim Master (Abschnitt-8-Rekursion, nicht A59).

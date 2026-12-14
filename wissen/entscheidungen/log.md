@@ -2,6 +2,12 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-14: main-Merge und Push nach grünem zentralem Lauf freigegeben
+
+- **Entscheidung:** Die Projektleitung hat den Merge des Sicherungs-Branches `sicherung/tagesschluss-2026-12-13` nach `main` und den anschließenden Push ausdrücklich freigegeben (Chat). Der Vollzug erfolgt **einmal zentral** durch den Master, sobald `python3 -m pytest -q` und `bash definitions/verify.sh .` auf dem Branch-HEAD grün sind.
+- **Begründung:** Damit ist die Git-Regel „kein Push/Merge nach `main` ohne ausdrücklichen Auftrag" erfüllt; der zentrale Lauf bleibt die technische Vorbedingung.
+- **Auswirkung:** Bei Grün: `main` per fast-forward auf den Branch-HEAD, Sync-Commit, Push, danach A51 (Datei-Locks) beauftragbar. Bei Rot: kein Merge, Befund an die Projektleitung.
+
 ## 2026-12-14: A59 – Umsetzungsstand der dreischichtigen Regelstruktur (Referenz auf Q1/Q2)
 
 - **Aufgabe:** [A59](/aufgaben/a59-agents-md-refactoring.md)
