@@ -20,7 +20,7 @@ schreibt diese Datei.
 |---|---|---|---|---|---|---|---|---|
 | 1 | A58 P13-Nachlauf (Archiv in der App) | [A58](/aufgaben/a58-log-archivierung.md) | coder | — | 2, 3, 4 | — | läuft | P12 ausgeführt; Nachlauf: archiv/ in overview, Lazy-Loading, Sortierung |
 | 2 | A60 P4 Tagesplan-Regel in AGENTS.md | [A60](/aufgaben/a60-tagesplan-master.md) | coder | — | 1, 4 | — | läuft | test-first, Detail in docs/agents, kein Push |
-| 3 | A53-P3 Offen-Knopf in der Detailansicht | [A53](/aufgaben/a53-status-ruecksetzung-offen.md) | coder | extern: A50 abgenommen | 1, 4 | Review | wartet | umgesetzt c33177f, T5/T6 grün; Review und zentraler Lauf offen |
+| 3 | A53-P3 Offen-Knopf in der Detailansicht | [A53](/aufgaben/a53-status-ruecksetzung-offen.md) | coder | extern: A50 abgenommen | 1, 4 | Zentraler Lauf | wartet | umgesetzt c33177f + Review frei d26dde0, 110 Tests grün; zentraler Lauf offen |
 | 4 | A56 P3–P8 Tagesstart | [A56](/aufgaben/a56-tagesstart.md) | coder | — | 1, 2, 3 | — | läuft | eigene Session arbeitet |
 | 5 | A39 gemeinsame Testrunde + README | [A39](/aufgaben/a39-testrunde-readme-abschluss.md) | PM | 1, 2, 3, 4 | — | Abnahme | offen | Runde mit der Projektleitung, S1–S16 |
 | 6 | Zentraler Lauf + main-Push | — | PM | 1, 2, 3, 4 | — | Zentraler Lauf | blockiert | pytest + verify.sh einmal, Merge freigegeben |
