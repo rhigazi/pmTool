@@ -2,6 +2,12 @@
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
 
+## 2026-12-14: Chat-Freigabe der Projektleitung für A56-P7-Rest
+
+- **Entscheidung:** Die Projektleitung hat im Chat „freigegeben" erteilt, nachdem der Master den P7-Rest (A56: `wissen/aufgaben/index.md`, A56-Eintrag in `wissen/features.md`, Zeile in `wissen/log.md`) und den P5-Nachtrag (Suchweg-Zeile im Startprompt, T5b) zur Umsetzung gestellt hatte. Beide Gates stehen bereits auf `freigabe: true` (Aufgabe A56 und Welle w3) — es war keine Feldänderung nötig; die Freigabe gilt für den Rest von A56 ohne neue Vollläufe und ohne Push.
+- **Begründung:** Freigabe ist ein Menschen-Recht; die Chat-Freigabe wird protokolliert, damit die spätere Prüfung nicht bei einer unbelegten Beauftragung ansetzt.
+- **Auswirkung:** A56 setzt P5–P8 im Hauptbaum um, nur fokussierte Tests; der zentrale Lauf 2 (Worktree `/tmp/opencode/lauf2`) bleibt ungestört, der Push macht der Master nach Grün.
+
 ## 2026-12-14: Suchweg Graphify/QMD gehört in jeden Startprompt
 
 - **Entscheidung:** Jeder von `tagesstart.py` erzeugte Startprompt nennt verbindlich den Suchweg (Code → `graphify query|def|outline`, nach Änderungen `graphify update .`; Wissen → `python3 tools/qmd_wissen.py suche|frage`; `rg` nur Fallback) und verlangt im Abschlussbericht eine Zeile `Suchweg: …`. Die laufenden Sessions (A58, A51) wurden per Postfach nachgezogen.
