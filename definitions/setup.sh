@@ -163,6 +163,14 @@ echo "→ Zielprojekt: $TARGET"
 echo "1) Projektregeln (AGENTS.md)"
 install_file "$SRC/AGENTS.md" "$TARGET/AGENTS.md"
 
+echo "1b) Regel-Details (docs/agents/)"
+# Detail-Dokumente der 3-Schichten-Struktur (A59): Quelle ist definitions/docs/agents/,
+# jedes Dokument wird einzeln verteilt (Bestandsschutz wie bei AGENTS.md).
+for f in "$SRC"/docs/agents/*.md; do
+  [ -e "$f" ] || continue
+  install_file "$f" "$TARGET/docs/agents/$(basename "$f")"
+done
+
 echo "2) Subagenten (.opencode/agents/)"
 for f in "$SRC"/agents/*.md; do
   install_file "$f" "$TARGET/.opencode/agents/$(basename "$f")"

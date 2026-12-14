@@ -22,6 +22,14 @@ for f in AGENTS.md opencode.jsonc \
          tools/telegram_send.py tools/tests/test_telegram_send.py; do
   [ -e "$TARGET/$f" ] && ok "$f" || bad "$f fehlt"
 done
+# Regel-Details (A59): optional — ein fehlendes docs/agents/ ist eine Warnung,
+# kein Befund (der Exit bleibt 0); setup.sh Abschnitt 1b legt die Dateien an.
+DOCS_AGENTS="aufgaben-lebenszyklus.md tagesstart-sessions.md
+wissen-und-code-navigation.md okf-pflege.md verteilung-und-spiegel.md"
+for f in $DOCS_AGENTS; do
+  [ -e "$TARGET/docs/agents/$f" ] && ok "docs/agents/$f" \
+    || warn "docs/agents/$f fehlt — setup.sh nachlaufen lassen (Abschnitt 1b)"
+done
 
 # OKF-Wissensgerüst: nur mit `setup.sh --wissen` verteilt. Fehlt es, ist die
 # generische „fehlt"-Meldung wenig hilfreich — daher ein eigener Hinweis.
