@@ -706,8 +706,8 @@ def verify_kopie_bauen(root):
 
     (root / "tools" / "tests").mkdir(parents=True)
     # telegram_send importiert für Detail-Links tagesstart,
-    # tagesstart importiert session und log_rotation.
-    for modul in ("telegram_send", "tagesstart", "session", "log_rotation"):
+    # tagesstart importiert session, log_rotation und tagesplan.
+    for modul in ("telegram_send", "tagesstart", "session", "log_rotation", "tagesplan"):
         shutil.copy2(REPO_ROOT / "tools" / f"{modul}.py", root / "tools" / f"{modul}.py")
     shutil.copy2(
         REPO_ROOT / "tools" / "tests" / "test_telegram_send.py",
