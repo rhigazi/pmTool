@@ -13,3 +13,5 @@ Alle Projektentscheidungen, neueste zuerst. `tools/log_schema.py` prüft dieses 
 - **Auswirkung:** Was sich ändert, welche Dateien und Aufgaben betroffen sind.
 
 **Revision:** Ein Eintrag wird nicht umgeschrieben, sondern ersetzt. Der neue Eintrag trägt den Rückverweis `- **Ersetzt:** [YYYY-MM-DD: <Kernsatz>](#<anker>)` auf den Vorgänger. Der alte Eintrag bleibt als Historie stehen: Sein Kerntext bleibt byte-identisch und er endet mit genau einer Statuszeile `- **Ersetzt durch:** [YYYY-MM-DD: <Kernsatz>](#<anker>)` auf den neuen Eintrag. `<anker>` ist der A38-Anker der jeweiligen Überschrift (`erstelle_anker` in `tools/log_rotation.py`).
+
+**Regeln:** Genau ein Eintrag je Entscheidung (kein Sammelabschnitt; Codezäune zählen nicht mit). Der Bestand wird nicht nachträglich umgeschrieben — Korrekturen laufen über eine Revision. Werte dürfen umbrochen werden (Fortsetzungszeilen ohne Feldnamen). Fragment-Links können nach Split/Archiv ins Leere zeigen; stabil bleiben Datum und Kernsatz (QMD).

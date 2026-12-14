@@ -163,3 +163,125 @@ def test_zaehlprobe():
         "- Eintrag im Projekt-Log, keine Entscheidung\n"
     )
     assert log_schema.zaehle_eintraege(log) == 2
+
+
+# --- Härtungen aus dem P10-Review (M1, M2, N8, N9) --------------------------
+
+
+@pytest.mark.parametrize("zaun", ["```", "~~~"])
+def test_feld_nur_im_zaun_zaehlt_nicht(zaun):
+    eintrag = _eintrag("2026-12-13", "Titel", {"Auswirkung": None})
+    eintrag += f"\nBeispiel:\n\n{zaun}markdown\n- **Auswirkung:** nur ein Doku-Beispiel\n{zaun}\n"
+
+    meldungen = log_schema.pruefe_eintrag(eintrag)
+
+    assert len(meldungen) == 1
+    assert "Auswirkung" in meldungen[0]
+
+
+def test_ueberschrift_im_zaun_zaehlt_nicht():
+    log = (
+        f"{ALT}\n"
+        "```markdown\n"
+        "## 2026-12-05: Beispiel im Codezaun\n"
+        "```\n"
+        f"{_eintrag('2026-12-13', 'Echter Eintrag')}\n"
+    )
+    assert log_schema.zaehle_eintraege(log) == 2
+
+
+def test_statuszeile_nur_im_zaun_zaehlt_nicht():
+    alt = ALT + "\n```markdown\n- **Ersetzt durch:** [2026-12-05: X](#x)\n```\n"
+
+    meldungen = log_schema.pruefe_revision(alt, NEU)
+
+    assert len(meldungen) == 1
+    assert "Ersetzt durch" in meldungen[0]
+
+
+def test_zweiter_eintrag_im_abschnitt_gemeldet():
+    text = _eintrag("2026-12-13", "Erster Eintrag") + "\n" + _eintrag(
+        "2026-12-12", "Zweiter Eintrag"
+    )
+
+    meldungen = log_schema.pruefe_eintrag(text)
+
+    assert len(meldungen) == 1
+    assert "mehr als einen Eintrag" in meldungen[0]
+
+
+def test_zweiter_eintrag_maskiert_fehlendes_feld_nicht():
+    erster = _eintrag("2026-12-13", "Erster Eintrag", {"Auswirkung": None})
+    text = erster + "\n" + _eintrag("2026-12-12", "Zweiter Eintrag")
+
+    meldungen = log_schema.pruefe_eintrag(text)
+
+    assert any("mehr als einen Eintrag" in m for m in meldungen)
+    assert any("Pflichtfeld fehlt: **Auswirkung:**" in m for m in meldungen)
+
+
+@pytest.mark.parametrize("ueberschrift", ["# Unterabschnitt", "### Unterpunkt", "## 2026-12-12"])
+def test_weitere_ueberschrift_verschiedener_ebenen_gemeldet(ueberschrift):
+    text = _eintrag("2026-12-13", "Erster Eintrag") + "\n" + f"{ueberschrift}\n"
+
+    meldungen = log_schema.pruefe_eintrag(text)
+
+    assert len(meldungen) == 1
+    assert "mehr als einen Eintrag" in meldungen[0]
+
+
+def test_ueberschrift_im_zaun_gilt_nicht_als_zweiter_eintrag():
+    eintrag = _eintrag("2026-12-13", "Erster Eintrag")
+    eintrag += "\n```markdown\n# Beispielüberschrift\n## 2026-12-12: Beispiel\n```\n"
+
+    assert log_schema.pruefe_eintrag(eintrag) == []
+
+
+def test_verweis_akzeptiert_anker_mit_nummer_suffix():
+    alt_anker = log_rotation.erstelle_anker(f"{ALT_DATUM}: {ALT_TITEL}")
+    neu_anker = log_rotation.erstelle_anker(f"{NEU_DATUM}: {NEU_TITEL}")
+    neu = _eintrag(
+        NEU_DATUM,
+        NEU_TITEL,
+        {"Ersetzt": f"[{ALT_DATUM}: {ALT_TITEL}](#{alt_anker}-2)"},
+    )
+    alt = ALT + f"\n- **Ersetzt durch:** [{NEU_DATUM}: {NEU_TITEL}](#{neu_anker}-3)\n"
+
+    assert log_schema.pruefe_revision(alt, neu) == []
+
+
+def test_verweis_mit_fremdem_suffix_bleibt_fehler():
+    alt_anker = log_rotation.erstelle_anker(f"{ALT_DATUM}: {ALT_TITEL}")
+    neu = _eintrag(
+        NEU_DATUM,
+        NEU_TITEL,
+        {"Ersetzt": f"[{ALT_DATUM}: {ALT_TITEL}](#{alt_anker}-zwei)"},
+    )
+
+    meldungen = log_schema.pruefe_revision(ALT_ERSETZT, neu)
+
+    assert len(meldungen) == 1
+    assert "zeigt nicht auf den alten Eintrag" in meldungen[0]
+
+
+def test_ueberschrift_mit_leerraum_nach_doppelpunkt_gueltig():
+    eintrag = _eintrag("2026-12-13", "Titel")
+    eintrag = eintrag.replace("## 2026-12-13: ", "## 2026-12-13:   ")
+
+    assert log_schema.pruefe_eintrag(eintrag) == []
+
+
+@pytest.mark.parametrize("kopf", ["## 2026-12-13:", "## 2026-12-13:   "])
+def test_ueberschrift_ohne_kernsatz_bleibt_ungueltig(kopf):
+    felder = [f"- **{name}:** {wert}" for name, wert in FELDER.items()]
+    eintrag = "\n".join([kopf, ""] + felder) + "\n"
+
+    meldungen = log_schema.pruefe_eintrag(eintrag)
+
+    assert len(meldungen) == 1
+    assert "Überschrift" in meldungen[0]
+
+
+def test_ist_ersatz_ist_alias_von_ist_revision():
+    assert log_schema.ist_ersatz(NEU) is True
+    assert log_schema.ist_ersatz(ALT) is False
