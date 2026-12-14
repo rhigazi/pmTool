@@ -6,6 +6,7 @@ damit die Argumente ohne Netz, Modelle oder echte QMD-Installation geprüft
 werden können.
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -153,6 +154,180 @@ def test_hole_liest_zeilenfenster(projekt, qmd_log):
     assert qmd_log.read_text(encoding="utf-8").strip() == (
         "get #abc123 --from 10 -l 5 --full-path"
     )
+
+
+LOG_DREI_EINTRAEGE = """# Entscheidungslog
+
+## 2026-12-11: Erster Eintrag
+
+- **Entscheidung:** rumpf eins
+
+## 2026-12-12: Zweiter Eintrag
+
+- **Entscheidung:** rumpf zwei
+
+## 2026-12-13: Dritter Eintrag
+
+- **Entscheidung:** rumpf drei
+"""
+
+
+@pytest.fixture()
+def qmd_mit_dokumenten(projekt, tmp_path, monkeypatch):
+    """Fake-QMD, der ``get`` am Projektdateisystem auflöst (für ``hole --eintrag``)."""
+    skript = tmp_path / "qmd_get"
+    log = tmp_path / "qmd_get.log"
+    skript.write_text(
+        "#!/usr/bin/env bash\n"
+        'printf \'%s\\n\' "$*" >> "$QMD_LOG"\n'
+        '[ "$1" = "get" ] || exit 0\n'
+        'datei="$QMD_PROJEKT/$2"\n'
+        '[ -f "$datei" ] || { echo "Document not found: $2" >&2; exit 1; }\n'
+        'for arg in "$@"; do [ "$arg" = "--full-path" ] && { echo "$2"; exit 0; }; done\n'
+        'awk \'{ printf "%d: %s\\n", NR, $0 }\' "$datei"\n'
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    skript.chmod(0o755)
+    monkeypatch.setenv("QMD_BIN", str(skript))
+    monkeypatch.setenv("QMD_LOG", str(log))
+    monkeypatch.setenv("QMD_PROJEKT", str(projekt))
+    return log
+
+
+def _log_anlegen(projekt: Path, inhalt: str = LOG_DREI_EINTRAEGE) -> str:
+    """Schreibt das Fixture-Log und liefert den Dokumentbezug für ``hole``."""
+    (projekt / "wissen" / "aufgaben" / "log.md").write_text(inhalt, encoding="utf-8")
+    return "wissen/aufgaben/log.md"
+
+
+@pytest.mark.parametrize("anker", ["2026-12-12-zweiter-eintrag", "#2026-12-12-zweiter-eintrag"])
+def test_hole_eintrag_gibt_nur_mittleren_abschnitt_aus(projekt, qmd_mit_dokumenten, capsys, anker):
+    dokument = _log_anlegen(projekt)
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", dokument, "--eintrag", anker]) == 0
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out.startswith("## 2026-12-12: Zweiter Eintrag\n")
+    assert "rumpf zwei" in ausgabe.out
+    assert "Erster Eintrag" not in ausgabe.out
+    assert "rumpf eins" not in ausgabe.out
+    assert "Dritter Eintrag" not in ausgabe.out
+    assert "rumpf drei" not in ausgabe.out
+
+
+def test_hole_eintrag_unbekannter_anker_meldet_fehler_ohne_volltext(
+    projekt, qmd_mit_dokumenten, capsys
+):
+    dokument = _log_anlegen(projekt)
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", dokument, "--eintrag", "gibt-es-nicht"])
+        == 1
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == ""
+    assert "Anker" in ausgabe.err
+    assert "gibt-es-nicht" in ausgabe.err
+
+
+def test_hole_eintrag_json_enthaelt_nur_abschnitt(projekt, qmd_mit_dokumenten, capsys):
+    dokument = _log_anlegen(projekt)
+
+    assert (
+        qmd_wissen.main(
+            [
+                "--projekt",
+                str(projekt),
+                "hole",
+                dokument,
+                "--eintrag",
+                "2026-12-12-zweiter-eintrag",
+                "--json",
+            ]
+        )
+        == 0
+    )
+
+    daten = json.loads(capsys.readouterr().out)
+    assert daten["dokument"] == dokument
+    assert daten["eintrag"] == "2026-12-12-zweiter-eintrag"
+    assert daten["inhalt"].startswith("## 2026-12-12: Zweiter Eintrag\n")
+    assert "rumpf zwei" in daten["inhalt"]
+    assert "rumpf eins" not in daten["inhalt"]
+
+
+def test_hole_eintrag_zaehlt_doppelte_ueberschriften_hoch(projekt, qmd_mit_dokumenten, capsys):
+    inhalt = "## Gleich\n\nerster rumpf\n\n## Gleich\n\nzweiter rumpf\n"
+    dokument = _log_anlegen(projekt, inhalt)
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", dokument, "--eintrag", "gleich"]) == 0
+    )
+    assert "erster rumpf" in capsys.readouterr().out
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", dokument, "--eintrag", "gleich-2"]) == 0
+    )
+    ausgabe = capsys.readouterr().out
+    assert "zweiter rumpf" in ausgabe
+    assert "erster rumpf" not in ausgabe
+
+
+def test_hole_eintrag_uebersieht_ueberschriften_im_codezaun(projekt, qmd_mit_dokumenten, capsys):
+    inhalt = "## Eins\n\n```\n## Kein Abschnitt\n```\n\n## Zwei\n\nrumpf zwei\n"
+    dokument = _log_anlegen(projekt, inhalt)
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", dokument, "--eintrag", "eins"]) == 0
+    )
+
+    ausgabe = capsys.readouterr().out
+    assert "## Kein Abschnitt" in ausgabe
+    assert "rumpf zwei" not in ausgabe
+
+
+def test_hole_eintrag_erhaelt_crlf(projekt, qmd_mit_dokumenten, capsys):
+    """Der Abschnitt kommt byte-nah zurück – CRLF bleibt CRLF (wie beim Split)."""
+    inhalt = "## Eins\r\n\r\nrumpf eins\r\n\r\n## Zwei\r\n\r\nrumpf zwei\r\n"
+    (projekt / "wissen" / "aufgaben" / "log.md").write_bytes(inhalt.encode("utf-8"))
+
+    assert (
+        qmd_wissen.main(
+            ["--projekt", str(projekt), "hole", "wissen/aufgaben/log.md", "--eintrag", "eins"]
+        )
+        == 0
+    )
+
+    assert capsys.readouterr().out == "## Eins\r\n\r\nrumpf eins\r\n"
+
+
+def test_hole_eintrag_lehnt_zeilenfenster_ab(projekt, qmd_mit_dokumenten, capsys):
+    dokument = _log_anlegen(projekt)
+
+    assert (
+        qmd_wissen.main(
+            ["--projekt", str(projekt), "hole", dokument, "--eintrag", "eins", "--von", "2"]
+        )
+        == 1
+    )
+
+    assert "nicht kombinierbar" in capsys.readouterr().err
+
+
+def test_hole_ohne_eintrag_gibt_dokument_unveraendert_aus(projekt, qmd_mit_dokumenten, capfd):
+    dokument = _log_anlegen(projekt)
+
+    assert qmd_wissen.main(["--projekt", str(projekt), "hole", dokument]) == 0
+
+    # QMD ist ein Subprozess: seine Ausgabe erreicht nur ``capfd``.
+    ausgabe = capfd.readouterr()
+    assert "rumpf eins" in ausgabe.out
+    assert "rumpf drei" in ausgabe.out
+    assert qmd_mit_dokumenten.read_text(encoding="utf-8").strip() == f"get {dokument}"
 
 
 def test_mehr_liest_glob(projekt, qmd_log):
@@ -327,7 +502,9 @@ def test_update_schreibt_stand(projekt, qmd_log):
 def test_qmd_setup_legt_konfiguration_an(projekt):
     """``qmd_setup.sh`` bleibt ohne QMD/Netz erfolgreich und legt die Config an."""
     (projekt / "tools").mkdir()
-    shutil.copy2(TOOLS / "qmd_wissen.py", projekt / "tools" / "qmd_wissen.py")
+    # ``qmd_wissen.py`` nutzt das Nachbarmodul ``log_rotation.py`` (A38-Anker).
+    for werkzeug in ("qmd_wissen.py", "log_rotation.py"):
+        shutil.copy2(TOOLS / werkzeug, projekt / "tools" / werkzeug)
     env = {
         **os.environ,
         "QMD_SKIP_INSTALL": "1",

@@ -16,6 +16,7 @@ Aufrufe (Auszug)::
     python3 tools/qmd_wissen.py suche "Wellen Freigabe" -n 8
     python3 tools/qmd_wissen.py frage $'intent: ...\\nlex: ...\\nvec: ...'
     python3 tools/qmd_wissen.py hole "#abc123:120:40"
+    python3 tools/qmd_wissen.py hole "entscheidungen/log.md" --eintrag 2026-12-12-titel
     python3 tools/qmd_wissen.py mehr "aufgaben/a2*.md" --format md
     python3 tools/qmd_wissen.py aktualisieren
     python3 tools/qmd_wissen.py status
@@ -30,10 +31,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import log_rotation
 
 WISSEN_ORDNER = "wissen"
 COLLECTION = "wissen"
@@ -41,6 +45,10 @@ CONFIG_REL = Path(".qmd") / "index.yml"
 INDEX_REL = Path(".qmd") / "index.sqlite"
 STAND_REL = Path(".qmd") / ".stand.json"
 DEFAULT_EMBED_TIMEOUT = 3600
+
+# Grenzen für `hole --eintrag`: H2-Überschriften außerhalb von Codezäunen.
+CODEZAUN = "```"
+H2_MUSTER = re.compile(r"^##\s+(?P<titel>.+)$")
 
 # Pfadpräfix im Bundle → Beschreibung für QMD. Der längste passende Präfix
 # gewinnt; die Beschreibungen helfen dem Reranker, die richtige Datei zu wählen.
@@ -263,17 +271,24 @@ def _embed_timeout() -> int:
     return wert if wert > 0 else DEFAULT_EMBED_TIMEOUT
 
 
-def _run(projekt: Path, argumente: list[str], timeout: int | None = None) -> None:
-    """Führt QMD im Projektroot aus und reicht die Ausgabe unverändert durch."""
+def _starte(
+    projekt: Path,
+    argumente: list[str],
+    timeout: int | None = None,
+    erfassen: bool = False,
+) -> subprocess.CompletedProcess:
+    """Führt QMD im Projektroot aus; ``erfassen`` sammelt die Ausgabe statt sie durchzureichen."""
     qmd = finde_qmd(projekt)
     befehl = [qmd, *argumente]
     print(f"→ qmd {' '.join(argumente)}", file=sys.stderr, flush=True)
     try:
-        ergebnis = subprocess.run(
+        return subprocess.run(
             befehl,
             cwd=str(projekt),
             timeout=timeout,
             check=False,
+            capture_output=erfassen,
+            text=erfassen,
         )
     except FileNotFoundError as fehler:
         raise QmdNichtInstalliert(f"QMD nicht ausführbar: {qmd}") from fehler
@@ -284,11 +299,100 @@ def _run(projekt: Path, argumente: list[str], timeout: int | None = None) -> Non
             f"QMD-Befehl nach {timeout} Sekunden abgebrochen: {' '.join(argumente)}"
         ) from fehler
 
+
+def _pruefe(ergebnis: subprocess.CompletedProcess, argumente: list[str]) -> None:
+    """Übersetzt einen QMD-Fehlerexit in einen ``QmdError``."""
     if ergebnis.returncode != 0:
         raise QmdError(
             f"QMD-Befehl fehlgeschlagen (Exit {ergebnis.returncode}): "
             f"{' '.join(argumente)}"
         )
+
+
+def _run(projekt: Path, argumente: list[str], timeout: int | None = None) -> None:
+    """Führt QMD im Projektroot aus und reicht die Ausgabe unverändert durch."""
+    _pruefe(_starte(projekt, argumente, timeout=timeout), argumente)
+
+
+def _dokument_pfad(projekt: Path, dokument: str) -> Path:
+    """Löst einen Dokumentbezug (Pfad, ``qmd://``-URI, ``#docid``) zur Datei auf."""
+    argumente = ["get", dokument, "--full-path"]
+    ergebnis = _starte(projekt, argumente, erfassen=True)
+    _pruefe(ergebnis, argumente)
+    # QMD gibt mit ``--full-path`` den Pfad in der ersten Zeile aus.
+    angabe = (ergebnis.stdout or "").splitlines()
+    pfad = Path(angabe[0].strip()) if angabe else Path()
+    if not pfad.name:
+        raise QmdError(f"QMD liefert keinen Dateipfad für {dokument}")
+    return pfad if pfad.is_absolute() else projekt / pfad
+
+
+def _ohne_leerzeilen(text: str) -> str:
+    """Entfernt Leerzeilen am Ende; der Text endet mit genau einem Zeilenumbruch."""
+    zeilen = text.splitlines(keepends=True)
+    while zeilen and not zeilen[-1].strip():
+        zeilen.pop()
+    ergebnis = "".join(zeilen)
+    if not ergebnis.endswith("\n"):
+        ergebnis += "\n"
+    return ergebnis
+
+
+def _h2_abschnitte(text: str) -> list[tuple[str, str]]:
+    """Zerlegt Markdown in H2-Abschnitte samt A38-Anker (Überschrift + Rumpf).
+
+    Ein Abschnitt reicht bis zur nächsten H2 (oder bis zum Dateiende); Zeilen in
+    Codezäunen gelten nicht als Überschrift. Die Anker entstehen in
+    Dateireihenfolge über alle H2, gleiche Titel werden ``-2``, ``-3`` … (A38).
+    """
+    zeilen = text.splitlines(keepends=True)
+    vergib = log_rotation.erstelle_anker_vergabe()
+    ueberschriften: list[tuple[str, int]] = []
+    im_zaun = False
+    for nummer, zeile in enumerate(zeilen):
+        geprueft = zeile.strip()
+        if geprueft.startswith(CODEZAUN):
+            im_zaun = not im_zaun
+            continue
+        treffer = None if im_zaun else H2_MUSTER.match(geprueft)
+        if treffer:
+            ueberschriften.append((vergib(treffer.group("titel")), nummer))
+
+    abschnitte = []
+    for stelle, (anker, start) in enumerate(ueberschriften):
+        ende = (
+            ueberschriften[stelle + 1][1]
+            if stelle + 1 < len(ueberschriften)
+            else len(zeilen)
+        )
+        abschnitte.append((anker, _ohne_leerzeilen("".join(zeilen[start:ende]))))
+    return abschnitte
+
+
+def _hole_eintrag(projekt: Path, dokument: str, anker: str, als_json: bool) -> int:
+    """Gibt ausschließlich den H2-Abschnitt mit dem A38-Anker aus.
+
+    Ein unbekannter Anker ist ein Fehler (Exit 1) – es gibt bewusst keinen
+    Rückfall auf das ganze Dokument.
+    """
+    gesucht = anker.strip().lstrip("#")
+    with _dokument_pfad(projekt, dokument).open(encoding="utf-8", newline="") as datei:
+        text = datei.read()
+    abschnitte = dict(_h2_abschnitte(text))
+    if gesucht not in abschnitte:
+        raise QmdError(
+            f"Anker '{gesucht}' nicht gefunden in {dokument} "
+            f"({len(abschnitte)} H2-Abschnitte). Anker entstehen aus den "
+            "H2-Überschriften (A38); ohne --eintrag liest `hole` das ganze Dokument."
+        )
+
+    abschnitt = abschnitte[gesucht]
+    if als_json:
+        ausgabe = {"dokument": dokument, "eintrag": gesucht, "inhalt": abschnitt}
+        print(json.dumps(ausgabe, ensure_ascii=False, indent=2))
+        return 0
+    sys.stdout.write(abschnitt)
+    return 0
 
 
 def _auto_update(projekt: Path, aktiv: bool) -> None:
@@ -402,6 +506,12 @@ def _build_parser() -> argparse.ArgumentParser:
     hole.add_argument("--von", type=int, default=None, metavar="ZEILE", help="Startzeile (1-basiert)")
     hole.add_argument("--zeilen", type=int, default=None, metavar="N", help="maximale Zeilenzahl")
     hole.add_argument("--vollpfad", action="store_true", help="Dateisystempfad statt qmd:// ausgeben")
+    hole.add_argument(
+        "--eintrag",
+        default=None,
+        metavar="ANKER",
+        help="nur den H2-Abschnitt mit diesem A38-Anker ausgeben",
+    )
     hole.add_argument("--json", action="store_true", help="JSON-Ausgabe")
 
     mehr = unter.add_parser("mehr", help="mehrere Dokumente per Glob/Kommataufzählung lesen")
@@ -474,6 +584,10 @@ def _dispatch(args: argparse.Namespace) -> int:
         _run(projekt, _suche_argumente(args, "query"))
         return 0
     if args.befehl == "hole":
+        if args.eintrag is not None:
+            if args.von is not None or args.zeilen is not None:
+                raise QmdError("--von/--zeilen sind mit --eintrag nicht kombinierbar")
+            return _hole_eintrag(projekt, args.dokument, args.eintrag, als_json=args.json)
         argumente = ["get", args.dokument]
         if args.von is not None:
             argumente += ["--from", str(args.von)]
