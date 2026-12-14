@@ -356,3 +356,10 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
   Tagesstand auf GitHub; ein weiterer Container-Reset kostet nichts mehr.
 - **Belastung:** A58 und A51 laufen und starten eigene Vollläufe — per Postfach gebeten, nur fokussierte Tests zu
   fahren (2 CPUs). Lauf 2 (echtes Gate) fährt der Master auf einem eingefrorenen Commit nach Welle 1.
+
+## 2026-12-14 15:35 — Lauf 2 abgebrochen, Lauf 3 auf dem Endstand
+
+- **Entscheidung der Projektleitung:** „mach es" — Lauf 2 (35+ min, 98 %, Stand `0e47faa`, 1 unbekannter Fehlschlag bei ~94 %) abbrechen und den zentralen Lauf auf dem Endstand starten.
+- **Lauf 3:** Worktree `/tmp/opencode/lauf2` (gleicher Pfad) auf `main` = `25c62b8` umgestellt; Root-Suite + `definitions/verify.sh` laufen ohne Worker-Konkurrenz. Logs: `/tmp/opencode/lauf3-pytest.log`, `lauf3-verify.log`, Ergebniszeilen in `/tmp/opencode/lauf3.txt`.
+- **Stand `25c62b8`:** enthält A58 `63613ff`+`8e43f89`, A51 `0f236b2`, A53 `c33177f`+`d26dde0`+`5558de2`, A56 `68090fc`, A60 P3 `09b7fc7` P4 `8082731` P5 `e455439` P6 `88ce4a4` + Testfix `9a31f09`.
+- **Nächste Schritte:** bei Grün Push `main`, dann Abnahme-Übergabe (A58/A51/A53/A56/A60) und A39-Runde; bei Rot Fehlername auswerten.
