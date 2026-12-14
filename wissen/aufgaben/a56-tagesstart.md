@@ -9,7 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "PM: Q1-Q5 beantwortet - P5-P8 warten auf A58-P13 (tagesstart.py), P7-Rest nach A53-Abschluss"
+aktuell: "coder: P5 Suchweg-Zeile in Startprompts (T5b), danach P6-P8"
 freigabe: true
 ---
 

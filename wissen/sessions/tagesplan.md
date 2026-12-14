@@ -17,10 +17,10 @@ schreibt diese Datei.
 | 1 | A58 P13-Nachlauf (Archiv in der App) | [A58](/aufgaben/a58-log-archivierung.md) | coder | — | 2, 5, 9 | — | erledigt | `63613ff`+`8e43f89`: Archiv schreibgeschützt, Lazy Loading, Sortierung; 200+304 Tests grün, Review frei |
 | 2 | A60 P4 Tagesplan-Regel in AGENTS.md | [A60](/aufgaben/a60-tagesplan-master.md) | coder | — | 1 | — | erledigt | 8082731, 16 Strukturtests grün, Spiegel byte-gleich |
 | 3 | A53-P3 Offen-Knopf in der Detailansicht | [A53](/aufgaben/a53-status-ruecksetzung-offen.md) | coder | extern: A50 abgenommen | — | Zentraler Lauf | wartet | umgesetzt c33177f + Review frei d26dde0, 110 Tests grün; zentraler Lauf offen |
-| 4 | A56 P5–P8 Tagesstart | [A56](/aufgaben/a56-tagesstart.md) | coder | 1 | — | — | läuft | Session gestartet 15:00, Claim gesetzt; tagesstart.py frei (A58 fertig), Q1–Q5 beantwortet, P5-Nachtrag Suchweg |
+| 4 | A56 P5–P8 Tagesstart | [A56](/aufgaben/a56-tagesstart.md) | coder | 1 | 7 | — | läuft | Session gestartet 15:00, Claim gesetzt; tagesstart.py frei (A58 fertig), Q1–Q5 beantwortet, P5-Nachtrag Suchweg |
 | 5 | A51 P1–P4 Datei-Locks | [A51](/aufgaben/a51-datei-locks.md) | coder | — | 1, 9 | — | erledigt | `0f236b2`: Datei-Sperren, Reaper, pre-commit-Barriere, Doku + Spiegel; Graph 6381 Knoten (P5–P7 gibt es in der Planung nicht) |
 | 6 | A60 P3 Tagesstart-Anbindung | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1, 4 | — | — | blockiert | hält tagesstart.py; erst nach A56 |
-| 7 | A60 P5 App-Block Übersicht | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1 | — | — | blockiert | hält overview.py; erst nach A58-Abschluss |
+| 7 | A60 P5 App-Block Übersicht | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1 | 4 | — | läuft | overview.py ist frei (A58 fertig); P3 wartet weiter auf A56 (tagesstart.py) |
 | 8 | A60 P6/P7 Doku + Abschluss | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 6, 7 | — | Abnahme | blockiert | danach Abnahme durch die Projektleitung |
 | 9 | Zentraler Lauf + main-Push | — | PM | 1, 3, 5 | 1, 5 | Zentraler Lauf | läuft | Lauf 1 auf `976987c`: 2549 passed, 2 rot (eigener Tagesplan-Fehler, behoben) - Push auf `main` `31ae7ca` erfolgt (PL-Auftrag); Lauf 2 nach Welle 1 auf eingefrorenem Commit |
 | 10 | A39 gemeinsame Testrunde + README | [A39](/aufgaben/a39-testrunde-readme-abschluss.md) | PM | 9 | — | Abnahme | offen | in den Plan aufgenommen (A39-Q6); Szenarien-Entwurf S1–S16 liegt vor, Runde mit der Projektleitung |
