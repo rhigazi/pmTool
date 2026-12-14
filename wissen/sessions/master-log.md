@@ -326,3 +326,23 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
 - A60-P4 hat die Tagesplan-Regel in die Root-`AGENTS.md` gesetzt (Master führt den Plan, Worker nie; Befehle `tagesplan.py pruefen|naechster`).
 - `wissen/sessions/tagesplan.md` auf den echten Stand gebracht: 10 Schritte (A58-P13 läuft, A60-P4 läuft, A53-P3 wartet auf Review, A56 läuft, A39 offen, zentraler Lauf + A51 + A60-P3/P5/P6/P7 blockiert). `pruefen` → `OK: 10 Schritte, keine Befunde`, `naechster` → A39.
 - Bestandstest nachgezogen (A53-P3 ist durch die A50-Abnahme entsperrt, Parallelität jetzt A58↔A60-P4) — 4 passed, Spiegel `tools/tests/` identisch.
+
+## 2026-12-14 — Crash-Recovery: Backup-Stand zurückgeholt
+- **Befund:** Das System ist abgestürzt, der Container wurde neu aufgesetzt. Das lokale Repo war ein frischer
+  Klon von `origin/main` (`f1896fc`) — `main` lag **68 Commits** hinter der Arbeit. Verloren war nichts:
+  `sicherung/tagesschluss-2026-12-13` (`4927f7a`, letzter Commit-Stand: A58 P4–P10, A59 abgenommen,
+  A60 P1/P2/P4, A53-P3, A50 abgenommen) und `sicherung/wip` (`dca9b5b`, Snapshot 09:57:17Z) waren gepusht.
+- **Wiederhergestellt:** lokaler `main` per Fast-Forward auf `4927f7a`; WIP-Snapshot als `git apply --3way`
+  eingespielt und als `976987c` committet — enthält **A51 P1/P2** (Datei-Sperren in `session.py`/`session_abgleich.py`)
+  und **A58 P13** (App-Archiv in `okf_bundle.py`/`overview.py`/`projekt.js` + Tests). Zusätzlich nach
+  `origin/sicherung/restore-2026-12-14` gepusht (kein Push nach `main`).
+- **Verworfen:** die im WIP-Stand enthaltene Session-Log-Rotation (Kopfzeile weg, Archivdatei war untracked und
+  damit nicht im Snapshot). Der volle Log-Inhalt bleibt in `4927f7a`; die Rotation läuft beim nächsten Tagesstart
+  regulär.
+- **Registry:** leer (neuer Container) — Master neu registriert, keine Sperren, kein Postfach.
+- **Zentraler Lauf:** auf `976987c` gestartet (Root-Suite + `definitions/verify.sh`); Ergebnis wird hier nachgetragen.
+  Push nach `main` nur mit ausdrücklichem Auftrag der Projektleitung.
+- **Fragen beantwortet:** A56 Q1–Q5 und A39 Q1–Q6 (Antworten in den Aufgaben-Dateien). A39 steht jetzt als
+  Schritt 10 im Tagesplan.
+- **Benötigte Sessions:** A58 (P13-Nachlauf), A51 (P3–P7) parallel; danach A56 (tagesstart.py), dann A60-P3/P5;
+  A53 nur noch Abschluss nach grünem Lauf; A39-Runde am Ende mit der Projektleitung.

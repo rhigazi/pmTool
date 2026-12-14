@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "coder: P4 Tagesplan-Regel in AGENTS.md + Detail-Dokument (test-first, kein Push)"
+aktuell: "PM: P4 erledigt (8082731) - P3 wartet auf A56 (tagesstart.py), P5 auf A58-Abschluss (overview.py)"
 freigabe: true
 ---
 # Ziel

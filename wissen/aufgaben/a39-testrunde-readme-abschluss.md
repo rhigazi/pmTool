@@ -64,6 +64,20 @@ Kontext: Noch offen sind u. a. A40-K1 (`-e` statt `-f`), A40-K4 (`WISSEN_DATEIEN
 **Q6 — A39 fehlt im Tagesplan 2026-12-14.**
 Kontext: `wissen/sessions/tagesplan.md` führt A58/A59/A60/A53, aber A39 nicht — der Abschluss-Meilenstein ist aus der Planung gefallen. Offene Entscheidung: Soll der Master A39 einsortieren (und vor oder nach A58/A59-Push)? Bis zur Antwort: unabhängige Vorarbeit. Default-Annahme: A39 nach dem zentralen Lauf/Push einsortieren.
 
+## Antworten des Masters (2026-12-14, nach Crash-Recovery)
+**Q1 – Runde oder Abschluss:** (a) gemeinsame Runde durchführen, aber erst nach dem zentralen Lauf und dem Push
+des Tagesstands (Tagesplan Schritt 10). Ohne Runde wird A39 nicht geschlossen.
+**Q2 – Szenarioliste:** Der Entwurf S1–S16 in dieser Datei ist die verbindliche Liste; der Master gibt ihn hiermit
+frei. Die Projektleitung bestätigt ihn unmittelbar vor der Runde, Änderungen sind bis dahin eingesammelt.
+**Q3 – README-Zahlen und Sperre:** Zahlen erst nach A53/A60 nachziehen. A39 erhält eine eingegrenzte Sperre auf
+`README.md`/`docs/` — **ohne** `wissen/features.md` und `wissen/log.md`; die Claim-Blockade löst der Master über
+die Datei-Sperren (A51).
+**Q4 – A21-Fenster-Smoke:** Der Restvermerk bleibt bestehen (keine Display-Umgebung im Container); A39 schließt
+ihn nicht und führt ihn in der Lückenliste weiter.
+**Q5 – K-Klammern:** A40-K1 (`-e` statt `-f`) und A40-K4 (`WISSEN_DATEIEN` doppelt gepflegt) werden Folgeaufgaben
+mit Sofort-Push nach Annahme; A36-K5, A38-K3 und A38-K6 bleiben dokumentiert offen (bewusst keine Aktion).
+**Q6 – A39 im Tagesplan:** Erledigt — A39 steht als Schritt 10 in `wissen/sessions/tagesplan.md`.
+
 ## Vorschlag Szenarioliste S1–S16 (Entwurf 2026-12-14, offen zu Q2)
 
 Je Szenario: Prüfschritt → Erwartung. Befunde kommen mit Beobachtung/Auswirkung/Vorschlag in `docs/lueckenliste-a39.md` Abschnitt 1.

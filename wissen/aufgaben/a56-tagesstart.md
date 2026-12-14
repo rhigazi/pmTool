@@ -9,7 +9,7 @@ assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "PM: lokaler Commit nur A56-exklusiv, Push wartet auf zentralen Lauf und Master-Freigabe"
+aktuell: "PM: Q1-Q5 beantwortet - P5-P8 warten auf A58-P13 (tagesstart.py), P7-Rest nach A53-Abschluss"
 freigabe: true
 ---
 
@@ -175,3 +175,16 @@ Kontext: `task_status: in Umsetzung`; Abnahme ist Menschenrecht.
 Offene Entscheidung: Soll A56 nach grünem Lauf auf „zur Abnahme“ gesetzt werden, und wer nimmt ab?
 Weiter möglich bis zur Antwort: Status unverändert lassen.
 Default-Annahme: erst nach grünem Gesamtlauf und Master-Entscheid umstellen.
+
+## Antworten des Masters (2026-12-14, nach Crash-Recovery)
+**Q1 – P7-Rest:** Ja, nachziehen: `wissen/aufgaben/index.md` (A56 nicht mehr „in Planung") und A56-Eintrag in
+`wissen/features.md`. Reihenfolge: erst nach dem A53-Abschluss, weil A53 `features.md` hält; `log.md` hält A60 —
+A56 schreibt dort nur eine Zeile, nachdem A60 den Plan-Commit gemacht hat.
+**Q2 – Zentraler Lauf:** Der Master fährt genau einen Gesamtlauf (Root-Suite + `definitions/verify.sh`) zentral —
+er lief am 14.12. auf `976987c`. A56 macht nur fokussierte Tests, danach „Lauf frei" melden.
+**Q3 – Baseline-Rotpunkt:** A56 behebt ihn (A54 ist abgeschlossen, `definitions/tools/tests/test_neues_projekt.py`
+ist frei). Test-first: `tagesstart` in die Fixture-Kopie aufnehmen, roter Fall zuerst.
+**Q4 – Push:** Kein Push durch Worker-Sessions. Der Master pusht nach grünem Lauf und ausdrücklichem Auftrag der
+Projektleitung; lokal committen ist erlaubt und erwünscht.
+**Q5 – Abschluss:** Nach grünem Gesamtlauf setzt der Master `task_status: zur Abnahme`; die Abnahme erteilt die
+Projektleitung. Bis dahin bleibt der Status `in Umsetzung`.
