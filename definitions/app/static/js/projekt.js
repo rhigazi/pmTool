@@ -171,7 +171,13 @@ function archivTitel(monat, anzahl) {
   return `${monat} (${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträge"})`;
 }
 
-/** Liest die Teile eines Archivmonats; `fehler` markiert unlesbare Teile. */
+/**
+ * Liest die Teile eines Archivmonats; `fehler` markiert unlesbare Teile.
+ *
+ * Die Einträge mehrerer Teile werden anschließend nach `datum` absteigend
+ * sortiert (A58-Nachlauf): Auch im Archiv gilt „neueste zuerst" damit aus den
+ * Daten und nicht aus der Konvention „Teil 1 = neuester Inhalt".
+ */
 async function ladeArchivMonat(monatsteile, parse) {
   const eintraege = [];
   let fehler = false;
@@ -183,16 +189,22 @@ async function ladeArchivMonat(monatsteile, parse) {
     }
     eintraege.push(...parse(daten.markdown, teil.pfad));
   }
-  return { eintraege, fehler };
+  return { eintraege: sortiereNachDatum(eintraege), fehler };
 }
 
 /**
  * Eingeklappte Gruppe je Archivmonat (`<details>` ohne `open`); aufklappen
  * zeigt die Einträge mit Link in die tatsächliche Archivdatei (A58, A38).
- * Geladen wird erst beim ersten Aufklappen — die eingeklappten Monate kosten
- * beim Aufbau der Ansicht keine Lesevorgänge. Ein unlesbarer Teil ergänzt
- * einen lokalen Hinweis, ersetzt die lesbaren Einträge der Geschwisterteile
- * aber nicht; ein globales Fehlerband entsteht nie.
+ * Geladen wird erst beim ersten erfolgreichen Aufklappen — die eingeklappten
+ * Monate kosten beim Aufbau der Ansicht keine Lesevorgänge. Ein unlesbarer Teil
+ * ergänzt einen lokalen Hinweis, ersetzt die lesbaren Einträge der
+ * Geschwisterteile aber nicht; ein globales Fehlerband entsteht nie.
+ *
+ * Scheitert der Ladeversuch vollständig (Netz-/Serverfehler, kein einziger
+ * lesbarer Teil), bleibt die Gruppe erneut aufklappbar: der nächste Versuch
+ * lädt noch einmal, statt den Monat dauerhaft „nicht lesbar" zu zeigen. Der
+ * Inhalt wird je Versuch ersetzt, damit Wiederholungen keine doppelten Listen
+ * oder Hinweise erzeugen.
  */
 function erstelleArchivGruppe(monat, monatsteile, parse) {
   const gruppe = document.createElement("details");
@@ -203,25 +215,33 @@ function erstelleArchivGruppe(monat, monatsteile, parse) {
   gruppe.append(titel);
 
   let geladen = false;
+  let laedt = false;
   gruppe.addEventListener("toggle", async () => {
-    // `toggle` feuert auch beim Schließen; nachgeladen wird genau einmal.
-    if (!gruppe.open || geladen) return;
-    geladen = true;
+    // `toggle` feuert auch beim Schließen; geladen wird genau einmal.
+    if (!gruppe.open || geladen || laedt) return;
+    laedt = true;
     try {
       const { eintraege, fehler } = await ladeArchivMonat(monatsteile, parse);
+      const inhalt = [];
       titel.textContent = archivTitel(monat, eintraege.length);
       if (eintraege.length > 0) {
-        gruppe.append(erstelleEintragsListe(eintraege, monatsteile[0].pfad));
+        inhalt.push(erstelleEintragsListe(eintraege, monatsteile[0].pfad));
       }
       if (fehler) {
-        gruppe.append(erstelleHinweis(ARCHIV_FEHLER));
+        inhalt.push(erstelleHinweis(ARCHIV_FEHLER));
       } else if (eintraege.length === 0) {
-        gruppe.append(erstelleHinweis(LEER_ARCHIV));
+        inhalt.push(erstelleHinweis(LEER_ARCHIV));
       }
+      gruppe.replaceChildren(titel, ...inhalt);
+      // Teilfehler mit lesbaren Einträgen gelten als geladen; ein kompletter
+      // Fehlschlag bleibt wiederholbar.
+      geladen = !fehler || eintraege.length > 0;
     } catch {
       // Ein Parse-/DOM-Fehler bleibt lokal: die Gruppe zeigt ihren Hinweis,
       // statt als unbehandelte Rejection zu enden (Netzfehler fängt api.js).
-      gruppe.append(erstelleHinweis(ARCHIV_FEHLER));
+      gruppe.replaceChildren(titel, erstelleHinweis(ARCHIV_FEHLER));
+    } finally {
+      laedt = false;
     }
   });
   return gruppe;

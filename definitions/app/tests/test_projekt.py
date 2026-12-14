@@ -1178,6 +1178,108 @@ def test_t6_aufklappen_mit_unlesbarem_monat_zeigt_nur_den_hinweis():
     assert ergebnis["fehler"]["sichtbar"] is False
 
 
+# A58-Nachlauf: Ein kompletter Ladefehler darf nicht endgültig sein; nach einem
+# erneuten Aufklappen wird noch einmal geladen (der Antwortstab wird ersetzt).
+SZENARIO_A58_ERNEUT_LADEN = r"""
+__LADEN__
+const gruppen = bei("__CONTAINER__").alleKnoten().filter((k) => k.marke === "details");
+const ziel = gruppen[0];
+const erfasse = () => ({
+  titel: ziel.kinder[0].textContent,
+  links: ziel.alleKnoten().filter((k) => k.marke === "a").map((k) => k.textContent),
+  hinweise: ziel.alleKnoten()
+    .filter((k) => k.classList.contains("leer"))
+    .map((k) => k.textContent),
+  abgerufen: aufrufe.length,
+});
+ziel.open = true;
+await ausloesen(ziel, "toggle");
+const nachFehler = erfasse();
+antworten["__ARCHIV__"] = __ANTWORT__;
+ziel.open = false;
+await ausloesen(ziel, "toggle");
+ziel.open = true;
+await ausloesen(ziel, "toggle");
+return { nachFehler, nachWiederholung: erfasse() };
+"""
+
+
+def szenario_erneut_laden(container: str, laden: str, archiv: str, antwort: dict) -> str:
+    return (
+        SZENARIO_A58_ERNEUT_LADEN.replace("__CONTAINER__", container)
+        .replace("__LADEN__", laden)
+        .replace("__ARCHIV__", archiv)
+        .replace("__ANTWORT__", json.dumps(antwort))
+    )
+
+
+@ohne_node
+def test_t6_archivmonat_sortiert_eintraege_nach_datum():
+    # Zwei Teile eines Monats: Teil 1 endet am 02., Teil 2 beginnt am 14.
+    # In Dateireihenfolge stünde der 14. hinten; „neueste zuerst" gilt auch im
+    # Archiv (A58-Nachlauf).
+    teil2 = "entscheidungen/archiv/log-2026-11-2.md"
+    ergebnis = dom(
+        szenario_aufklappen("liste-entscheidungen", "await projekt.ladeEntscheidungenAnsicht();"),
+        antworten={
+            ENTSCHEIDUNGEN_PFAD: antwort_mit_teilen(
+                archiv=[
+                    {"monat": "2026-11", "teil": 1, "pfad": ARCHIV_NOV},
+                    {"monat": "2026-11", "teil": 2, "pfad": teil2},
+                ],
+            ),
+            ARCHIV_NOV: teil_antwort(ARCHIV_NOV_MD),
+            teil2: teil_antwort(
+                "# Entscheidungslog – Archiv 2026-11 (Teil 2)\n"
+                "\n"
+                "## 2026-11-14: Neueste Entscheidung\n"
+                "\n"
+                "**Entscheidung:** Text vier.\n"
+            ),
+        },
+    )
+
+    assert [link["text"] for link in ergebnis["nachErstem"]["links"]] == [
+        "2026-11-14: Neueste Entscheidung",
+        "2026-11-02: Erste Entscheidung",
+        "2026-11-01: Zweite Entscheidung",
+    ]
+    assert ergebnis["nachErstem"]["titel"] == "2026-11 (3 Einträge)"
+
+
+@ohne_node
+def test_t6_aufklappen_laedt_nach_komplettem_fehler_erneut():
+    ergebnis = dom(
+        szenario_erneut_laden(
+            "liste-entscheidungen",
+            "await projekt.ladeEntscheidungenAnsicht();",
+            ARCHIV_NOV,
+            teil_antwort(ARCHIV_NOV_MD),
+        ),
+        antworten={
+            ENTSCHEIDUNGEN_PFAD: antwort_mit_teilen(
+                archiv=[{"monat": "2026-11", "teil": 1, "pfad": ARCHIV_NOV}],
+            ),
+            ARCHIV_NOV: {"status": 404, "koerper": {"error": "Datei nicht gefunden."}},
+        },
+    )
+
+    # Erster Versuch: nur der Hinweis, kein Eintrag — und genau ein Archiv-Request.
+    assert ergebnis["nachFehler"]["hinweise"] == ["Archiv nicht lesbar."]
+    assert ergebnis["nachFehler"]["links"] == []
+    assert ergebnis["nachFehler"]["abgerufen"] == 2
+
+    # Zweiter Versuch lädt erneut und ersetzt den Hinweis durch die Einträge.
+    assert ergebnis["nachWiederholung"]["abgerufen"] == 3
+    assert ergebnis["nachWiederholung"]["hinweise"] == []
+    assert ergebnis["nachWiederholung"]["links"] == [
+        "2026-11-02: Erste Entscheidung",
+        "2026-11-01: Zweite Entscheidung",
+    ]
+    assert ergebnis["nachWiederholung"]["titel"] == "2026-11 (2 Einträge)"
+
+
+
 # A58-Nachlauf: Ein Fehler beim Aufbau der Gruppe (Parse/DOM) bleibt lokal.
 SZENARIO_A58_AUFKLAPPEN_MIT_DOM_FEHLER = r"""
 await projekt.ladeEntscheidungenAnsicht();

@@ -155,6 +155,25 @@ def test_archiv_ignoriert_datumssuffix_als_teil(bundle):
     assert _archiv() == []
 
 
+def test_archivordner_wird_schreibweisenunabhaengig_gefunden(bundle):
+    # Der Schreibschutz (okf_bundle.ist_archiv) vergleicht `casefold`; die
+    # Leseseite muss mitziehen, sonst wäre `Archiv/` gesperrt, aber unsichtbar.
+    _schreibe(bundle, ENTSCHEIDUNGEN_PFAD)
+    _schreibe(bundle, "entscheidungen/Archiv/log-2026-11.md")
+
+    assert _archiv() == [
+        {
+            "monat": "2026-11",
+            "teil": 1,
+            "pfad": "entscheidungen/Archiv/log-2026-11.md",
+        }
+    ]
+    assert overview.details(ENTSCHEIDUNGEN_PFAD)["archiv"][0]["pfad"] == (
+        "entscheidungen/Archiv/log-2026-11.md"
+    )
+
+
+
 # --- Pfadschutz ------------------------------------------------------------
 
 

@@ -34,7 +34,8 @@ AUFGABEN_ORDNER = "aufgaben/"
 LOG_TEIL = re.compile(r"^log(?:-(?P<teil>\d+))?\.md$")
 # Teile ohne führende Null, damit `log-2026-11-01.md` nicht als Teil 1 zählt.
 ARCHIV_TEIL = re.compile(r"^log-(?P<monat>\d{4}-\d{2})(?:-(?P<teil>[1-9]\d*))?\.md$")
-ARCHIV_ORDNER = "archiv"
+# Einzige Quelle für den Ordnernamen ist der Schreibschutz in okf_bundle (A58).
+ARCHIV_ORDNER = okf_bundle.ARCHIV_ORDNER
 HINWEIS_NICHT_LESBAR = "nicht lesbar"
 # Einzige Quelle der neutralen Meldungen ist okf_bundle (keine Pfade/OS-Details).
 MELDUNG_NICHT_GEFUNDEN = okf_bundle.MELDUNG_NICHT_GEFUNDEN
@@ -169,13 +170,19 @@ def archivteile(pfad: str) -> list[dict]:
     ``archiv/log-<YYYY-MM>-2.md`` … neben dem aktiven Log. Jeder Eintrag ist
     ``{"monat", "teil", "pfad"}``; der Archivordner selbst und jeder Pfad
     passieren :func:`okf_bundle.resolve_path` und fallen sonst weg.
+
+    Der Ordner wird schreibweisenunabhängig gefunden — genau wie der
+    Schreibschutz in :func:`okf_bundle.ist_archiv`. Sonst wäre ein real
+    vorhandenes ``Archiv/`` gesperrt, aber über die Ansicht unsichtbar.
     """
     if not LOG_TEIL.match(Path(pfad).name):
         return []
 
-    ordner = Path(pfad).parent / ARCHIV_ORDNER
+    ordner = _archiv_ordner(Path(pfad))
+    if ordner is None:
+        return []
     try:
-        archiv_ordner = okf_bundle.resolve_path(ordner.as_posix())
+        archiv_ordner = okf_bundle.resolve_path(ordner)
     except okf_bundle.BundlePfadFehler:
         return []
 
@@ -184,7 +191,7 @@ def archivteile(pfad: str) -> list[dict]:
         treffer = ARCHIV_TEIL.match(datei.name)
         if not treffer:
             continue
-        rel = (ordner / datei.name).as_posix()
+        rel = f"{ordner}/{datei.name}"
         if not _gepruefter_pfad(rel):
             continue
         teile.append(
@@ -196,6 +203,21 @@ def archivteile(pfad: str) -> list[dict]:
         )
     teile.sort(key=lambda teil: (teil["monat"], teil["teil"]))
     return teile
+
+
+def _archiv_ordner(pfad: Path) -> str | None:
+    """Bundle-relativer Archivordner neben dem Log; ``None``, wenn keiner existiert."""
+    eltern = pfad.parent
+    try:
+        verzeichnis = okf_bundle.resolve_path(eltern.as_posix() or ".")
+    except okf_bundle.BundlePfadFehler:
+        return None
+    if not verzeichnis.is_dir():
+        return None
+    for eintrag in sorted(verzeichnis.iterdir()):
+        if eintrag.is_dir() and eintrag.name.casefold() == ARCHIV_ORDNER.casefold():
+            return (eltern / eintrag.name).as_posix()
+    return None
 
 
 def _teil_name(nummer: int) -> str:
