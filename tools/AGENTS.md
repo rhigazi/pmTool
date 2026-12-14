@@ -1,10 +1,15 @@
 # Werkzeug-Regeln (Scope: tools/)
 
-Single Source of Truth ist `definitions/tools/AGENTS.md`; `tools/AGENTS.md` ist der byte-identische Spiegel, den `setup.sh` erneuert. Jede Abweichung meldet der Drift-Test `definitions/tools/tests/test_verteilung.py::test_t7`. Diese Datei ist reine Werkzeug-Referenz: Rollen, Freigabe-Gate und Projekt-Workflow stehen in der Root-`AGENTS.md`, Abläufe in `docs/agents/`.
+Single Source of Truth ist im Dev-Repo `definitions/tools/AGENTS.md`; `tools/AGENTS.md` ist dort der byte-identische Spiegel, den `setup.sh` ins Zielprojekt legt. Jede Abweichung meldet der Drift-Test `definitions/tools/tests/test_verteilung.py::test_t7`. Diese Datei ist reine Werkzeug-Referenz: Rollen, Freigabe-Gate und Projekt-Workflow stehen in der Root-`AGENTS.md`, Abläufe in `docs/agents/`.
 
 ## Testbefehl
 
-`python3 -m pytest definitions/tools/tests/ -q` — fokussiert mit `-k "<muster>"`.
+| Umgebung | Testbefehl |
+|---|---|
+| Dev-Repo | `python3 -m pytest definitions/tools/tests/ -q` |
+| Zielprojekt | `python3 -m pytest tools/tests/ -q` |
+
+Fokussiert mit `-k "<muster>"`.
 
 - Getestet wird die Quelle `definitions/tools/tests/`; die Root-`conftest.py` blendet den Spiegel `tools/tests/` per `collect_ignore` aus, sonst kollektiert pytest dieselben Module zweimal.
 - Testdatei-Basisnamen bleiben repo-weit eindeutig: pytest importiert Testmodule über den Basisnamen, ein zweites `test_session.py` in einem anderen Baum bricht die Collection mit `import file mismatch` ab. Neue Werkzeug-Tests entstehen deshalb nur in der Quelle.
@@ -17,7 +22,6 @@ Single Source of Truth ist `definitions/tools/AGENTS.md`; `tools/AGENTS.md` ist 
 | `session_abgleich.py` | Lebendigkeit (PID + Prozess-Startzeit + Boot-ID) und Aufräumen toter Sessions samt ihrer Sperren unter `aufraeumen.lock` |
 | `session_master_worker.py` | Master-Worker-Protokoll: Wache, Push, Eskalation, Automationen |
 | `tagesstart.py` | Startprozedur: Logs auswerten, Session-Log rotieren, Registry bereinigen, Startprompts, `app_url` setzen |
-| `tagesplan.py` | Tagesplan prüfen (`pruefen`) und nächsten Schritt liefern (`naechster`) |
 | `fragen.py` | Fragen-Kanal: Fragen, Antworten und Nachträge in Aufgaben-Dateien erkennen (reine Textfunktionen) |
 | `telegram_send.py` | Klartext-Meldung über die Telegram Bot API, optional mit `--session`, `--problem`, `--stand`, `--aktion`, `--datei` |
 | `qmd_wissen.py` | QMD-Suche im OKF-Bundle: `suche`, `frage`, `hole`, `mehr`, `update`, `aktualisieren`, `info` |

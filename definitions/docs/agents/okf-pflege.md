@@ -14,4 +14,4 @@ Zu jedem Punkt in `wissen/features.md` gehören Aufgaben-Dateien in `wissen/aufg
 
 ## Status und Phasen
 
-`task_status`, `phase` und `aktuell` ändern nur die Master-Session (PM) und der `documenter`; alle anderen Rollen melden ihren Stand zurück, statt Felder zu setzen. Keine sensiblen Daten (API-Keys, Passwörter, Tokens) im Bundle ablegen.
+Statusrecht und Sicherheitsgrenzen gelten wie in der Root-`AGENTS.md` festgehalten: `task_status`, `phase` und `aktuell` setzen nur PM und `documenter`, sensible Daten bleiben aus dem Bundle heraus.

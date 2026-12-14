@@ -1,6 +1,6 @@
 # Projekt-Regeln
 
-Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei ist die Root-Schicht: repo-weite Fakten, globale Befehle, Git- und Sicherheitsregeln sowie Verweise. Bereichsregeln stehen in den Scope-Dateien, tiefe Workflows in den Detail-Dokumenten; die Triggerliste unten führt dorthin. Quelle ist `definitions/AGENTS.md`, `AGENTS.md` ist ihr byte-identischer Spiegel.
+Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei ist die Root-Schicht: repo-weite Fakten, globale Befehle, Git- und Sicherheitsregeln sowie Verweise. Bereichsregeln stehen in den Scope-Dateien, tiefe Workflows in den Detail-Dokumenten; die Triggerliste unten führt dorthin. Im Dev-Repo ist `definitions/AGENTS.md` die Quelle und diese Datei ihr byte-identischer Spiegel; im verteilten Zielprojekt ist diese Datei selbst die Quelle.
 
 ## Rolle & Projekt-Workflow (Projektmanager)
 
@@ -25,7 +25,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 
 - Freigabe ist ein Menschen-Recht: Umsetzen erst, wenn exakt `freigabe: true` in der Aufgaben-Datei steht; fehlt das Feld oder weicht es ab, ist die Aufgabe nicht freigegeben (fail-closed).
 - Wellen-Gate als UND-Regel: zusätzlich `freigabe: true` in der zugeordneten Welle; ohne Zuordnung genügt die Aufgaben-Freigabe. Die Wellen-Freigabe löst die Umsetzung aus, ein Entzug sperrt nur weitere Beauftragungen.
-- Die KI setzt `freigabe` nie selbst — der Weg `POST /api/meta` endet mit `403`; freigeben darf nur die Projektleitung (App `POST /api/freigabe` oder ausdrücklicher Chat-Auftrag).
+- Die KI setzt `freigabe` nie aus eigenem Antrieb — der Weg `POST /api/meta` endet mit `403`. Auf ausdrücklichen Chat-Auftrag der Projektleitung trägt die Master-Session `freigabe: true` ein und protokolliert es; sonst gibt nur die App (`POST /api/freigabe`) frei.
 - Kennung: Hauptaufgabe `A<N>` im Titel, Datei `a<N>-<slug>.md`; Unter-Aufgabe `A{xxx}.{uuu}` mit drei Ziffern `001`–`999`, Datei `a{xxx}.{uuu}-<slug>.md`, genau eine Ebene.
 - Kennung sofort bei der Annahme vergeben, Titel auf `A<N>: <Titel>` stellen, Datei umbenennen und Aufgabe samt Index-Eintrag sofort committen und pushen (Sofort-Push) — vor Planung und Beauftragung.
 - `task_status`, `phase` und `aktuell: "<Rolle>: <Text>"` bei jeder Beauftragung und jedem Phasenwechsel fortschreiben, `aktuell` bei Abschluss leeren; setzen dürfen sie nur PM und `documenter`.
@@ -108,7 +108,7 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 - **Anstoßen und Unterbrechen:** Der Master darf hängende Worker nativ anstoßen (`opencode run --session <ID> "<Text>"`) und nach erfolgloser Wiederholung unterbrechen. Frist: 10 Minuten ohne Reaktion, bei Bedarf anpassbar.
 - **Subagenten:** Sie bleiben im `unter_agenten`-Baum des Workers; der Worker hält diesen Baum aktuell.
 - **Abschluss:** Ist eine Worker-Session fertig (Aufgabe abgeschlossen, Sperre frei), sendet der Master der Projektleitung eine Telegram-Nachricht mit Session, Ergebnis und dem Hinweis, das Fenster zu schließen.
-- **Start-Abgleich:** `start.sh` räumt beim Start (Schritt 6c) über `tools/session.py aufraeumen` tote Sessions und ihre Sperren auf.
+- **Start-Abgleich:** Aufgeräumt wird über `session_abgleich.aufraeumen()`, das `start`, `claim` und `release` einbetten (eigener Lock, immer Exit `0`); einen eigenen Unterbefehl `session.py aufraeumen` gibt es derzeit nicht — `start.sh` ruft ihn auf, der Aufruf bleibt Best effort mit Warnung.
 - **Claim vor der Arbeit:** Vor jeder Beauftragung wird die Aufgabe geclaimt (`tools/session.py claim <aufgabe>`); ohne Sperre wird nicht gearbeitet.
 - **Halter ist die Arbeitssession:** Unter-Agenten arbeiten unter der Sperre der Arbeitssession („verliehen") und werden nur in `unter_agenten` eingetragen, nie als Halter.
 - **Release nach Abschluss:** Ist die Aufgabe erledigt, wird die Sperre freigegeben (`tools/session.py release <aufgabe>`).

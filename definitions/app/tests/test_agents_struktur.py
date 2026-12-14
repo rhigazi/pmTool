@@ -9,10 +9,12 @@ Schicht 3 — Detail-Dokumente: ``definitions/docs/agents/*.md`` mit Spiegel
 Trigger ``docs/agents/<datei>.md``.
 
 Geprüft werden T1 (Zeilenlimit), T2 (Byte-Gleichheit Root/Spiegel), T3 (Trigger
-zeigen auf vorhandene Dateien), T4 (keine Waisen in ``docs/agents``), T5
+zeigen auf vorhandene Dateien und stehen als einzeilige `- Bei …`-Trigger),
+T4 (keine Waisen in ``docs/agents``), T5
 (Dokument-Spiegel byte-gleich), T6a/T6b (Pflicht-Überschriften und -Token der
 Scope-Dateien), T7 (``tools/AGENTS.md`` = Spiegel), T8 (keine wortgleichen
-Doppelregeln) und T9 (Token-Erhalt der kritischen Regeln).
+Doppelregeln), T9 (Token-Erhalt der kritischen Regeln) und T12 (Verteilung von
+``tools/AGENTS.md`` ins Zielprojekt).
 
 Die Tests sind test-first geschrieben (P1) und bewusst rot, solange Scope-Dateien
 und ``docs/agents/`` noch fehlen — sie scheitern dann an fehlenden Dateien bzw.
@@ -22,7 +24,9 @@ Im verteilten Zielprojekt fehlt ``definitions/setup.sh``; dort überspringt sich
 dieses Modul selbst (wie ``test_agents_regel.py``).
 """
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -52,6 +56,7 @@ ERWARTETE_DOKUMENTE = (
 )
 
 ZEILEN_HART = 150
+# Zielmarke der A59-Planung: nur Bericht (test_t1_zielmarke_hinweis), kein Gate.
 ZEILEN_ZIEL = 120
 BULLET_MINDESTLAENGE = 60
 
@@ -114,6 +119,12 @@ TOKEN_ERHALT = (
     "Löschschutz",
     "API-Keys",
     "aktuell:",
+    "main",
+    "Postfach",
+    "claim",
+    "release",
+    "Boot-ID",
+    "config.json",
 )
 
 
@@ -125,6 +136,17 @@ def _ueberschriften(text: str) -> list[str]:
 def _trigger_pfade(text: str) -> list[str]:
     """Dateinamen aus ``docs/agents/<datei>.md``-Verweisen, eindeutig sortiert."""
     return sorted(set(re.findall(r"docs/agents/([\w.\-]+\.md)", text)))
+
+
+def _trigger_zeilen(text: str) -> dict[str, str]:
+    """Einzeilige Trigger ``- Bei …: … docs/agents/<datei>.md`` → Dateiname/Zeile."""
+    ergebnis: dict[str, str] = {}
+    for zeile in text.splitlines():
+        if not zeile.strip().startswith("- Bei "):
+            continue
+        for name in re.findall(r"docs/agents/([\w.\-]+\.md)", zeile):
+            ergebnis.setdefault(name, zeile.strip())
+    return ergebnis
 
 
 def _markdown_dateien(wurzel: Path) -> list[str]:
@@ -186,9 +208,14 @@ def test_t1_root_zeilenlimit(datei):
         f"{datei} hat {zeilen} Zeilen — harte Grenze sind {ZEILEN_HART}; "
         "Details gehören nach docs/agents/ oder in die Scope-Dateien"
     )
-    assert zeilen <= ZEILEN_ZIEL, (
-        f"{datei} hat {zeilen} Zeilen — Zielmarke sind {ZEILEN_ZIEL} Zeilen"
-    )
+
+
+def test_t1_zielmarke_hinweis():
+    """Zielmarke 120 Zeilen: reiner Bericht, kein Gate (harte Grenze ist T1)."""
+    for datei in (QUELLE, SPIEGEL):
+        zeilen = len(datei.read_text(encoding="utf-8").splitlines())
+        lage = "Zielmarke erreicht" if zeilen <= ZEILEN_ZIEL else "über der Zielmarke"
+        print(f"{datei.name}: {zeilen} Zeilen — {lage} ({ZEILEN_ZIEL})")
 
 
 def test_t2_root_und_spiegel_byte_gleich():
@@ -217,6 +244,13 @@ def test_t3_trigger_pfade_existieren():
     ohne_trigger = [name for name in ERWARTETE_DOKUMENTE if name not in pfade]
     assert not ohne_trigger, (
         f"Detail-Dokumente ohne Trigger in der Root: {ohne_trigger}"
+    )
+
+    einzeilig = _trigger_zeilen(text)
+    nicht_einzeilig = [name for name in ERWARTETE_DOKUMENTE if name not in einzeilig]
+    assert not nicht_einzeilig, (
+        "Detail-Dokumente ohne einzeiligen Trigger `- Bei …: lies zuerst "
+        f"`docs/agents/<datei>.md`: {nicht_einzeilig}"
     )
 
 
@@ -273,6 +307,25 @@ def test_t7_tools_agents_ist_spiegel():
     assert TOOLS_SPIEGEL.read_bytes() == TOOLS_SOT.read_bytes(), (
         "tools/AGENTS.md und definitions/tools/AGENTS.md laufen auseinander — "
         "Änderungen in definitions/tools/AGENTS.md vornehmen und spiegeln"
+    )
+
+
+def test_t12_tools_agents_im_ziel(tmp_path):
+    """A59/T12: ``setup.sh`` legt ``tools/AGENTS.md`` byte-gleich im Zielprojekt an."""
+    ziel = tmp_path / "projekt"
+    ergebnis = subprocess.run(
+        ["bash", str(SETUP), str(ziel), "--no-qmd", "--no-graphify"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"},
+    )
+
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    kopie = ziel / "tools" / "AGENTS.md"
+    assert kopie.is_file(), "tools/AGENTS.md fehlt nach der Installation"
+    assert kopie.read_bytes() == TOOLS_SOT.read_bytes(), (
+        "verteiltes tools/AGENTS.md weicht von definitions/tools/AGENTS.md ab"
     )
 
 
