@@ -11,7 +11,7 @@ Single Source of Truth ist im Dev-Repo `definitions/tools/AGENTS.md`; `tools/AGE
 
 Fokussiert mit `-k "<muster>"`.
 
-- Getestet wird die Quelle `definitions/tools/tests/`; die Root-`conftest.py` blendet den Spiegel `tools/tests/` per `collect_ignore` aus, sonst kollektiert pytest dieselben Module zweimal.
+- (Dev-Repo) Getestet wird die Quelle `definitions/tools/tests/`; die Root-`conftest.py` blendet den Spiegel `tools/tests/` per `collect_ignore` aus, sonst kollektiert pytest dieselben Module zweimal.
 - Testdatei-Basisnamen bleiben repo-weit eindeutig: pytest importiert Testmodule über den Basisnamen, ein zweites `test_session.py` in einem anderen Baum bricht die Collection mit `import file mismatch` ab. Neue Werkzeug-Tests entstehen deshalb nur in der Quelle.
 
 ## Werkzeuge
@@ -47,6 +47,6 @@ Exit-Codes von `session.py`: `0` ok, `1` unerwarteter Fehler, `2` Eingabe/ID/Zus
 | `python3 tools/qmd_wissen.py {suche\|frage\|hole\|mehr\|update\|aktualisieren\|info}` | Wissenssuche; Exit `0` ok, `1` QMD-/Projektfehler, `2` nicht installiert |
 | `bash tools/graphify_setup.sh [PROJEKT] [--update] [--force]` | Code-Graph; Exit `0` auch ohne CLI, `1` unbekannte Option, `2` Ziel fehlt |
 
-Aufgeräumt wird innerhalb von `session.py`: `start`, `claim` und `release` stoßen vorher `session_abgleich.aufraeumen()` an (eigener `aufraeumen.lock`, immer Exit `0`, beim zweiten Lauf „läuft bereits“); einen eigenen Unterbefehl `aufraeumen` gibt es derzeit nicht.
+Aufgeräumt wird innerhalb von `session.py`: `start` und `claim` stoßen vorher `session_abgleich.aufraeumen()` an (eigener `aufraeumen.lock`, immer Exit `0`, beim zweiten Lauf „läuft bereits“); einen eigenen Unterbefehl `aufraeumen` gibt es derzeit nicht.
 
 Startprozedur, Registry, Boot-ID und Berichtskette: [docs/agents/tagesstart-sessions.md](../docs/agents/tagesstart-sessions.md).

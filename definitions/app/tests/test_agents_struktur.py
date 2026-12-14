@@ -56,7 +56,7 @@ ERWARTETE_DOKUMENTE = (
 )
 
 ZEILEN_HART = 150
-# Zielmarke der A59-Planung: nur Bericht (test_t1_zielmarke_hinweis), kein Gate.
+# Zielmarke der A59-Planung: nur Hinweis in T1, keine Assertion.
 ZEILEN_ZIEL = 120
 BULLET_MINDESTLAENGE = 60
 
@@ -119,7 +119,7 @@ TOKEN_ERHALT = (
     "Löschschutz",
     "API-Keys",
     "aktuell:",
-    "main",
+    "Push oder Merge nach `main`",
     "Postfach",
     "claim",
     "release",
@@ -208,14 +208,7 @@ def test_t1_root_zeilenlimit(datei):
         f"{datei} hat {zeilen} Zeilen — harte Grenze sind {ZEILEN_HART}; "
         "Details gehören nach docs/agents/ oder in die Scope-Dateien"
     )
-
-
-def test_t1_zielmarke_hinweis():
-    """Zielmarke 120 Zeilen: reiner Bericht, kein Gate (harte Grenze ist T1)."""
-    for datei in (QUELLE, SPIEGEL):
-        zeilen = len(datei.read_text(encoding="utf-8").splitlines())
-        lage = "Zielmarke erreicht" if zeilen <= ZEILEN_ZIEL else "über der Zielmarke"
-        print(f"{datei.name}: {zeilen} Zeilen — {lage} ({ZEILEN_ZIEL})")
+    print(f"{datei.name}: {zeilen} Zeilen (Zielmarke {ZEILEN_ZIEL}, hart {ZEILEN_HART})")
 
 
 def test_t2_root_und_spiegel_byte_gleich():

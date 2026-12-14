@@ -14,7 +14,7 @@ Zuerst startet die Master-Session: `python3 tools/tagesstart.py` liest die Logs 
 
 - Sperren: `tools/session.py claim <aufgabe>` vor der Arbeit, `release` danach; Unter-Agenten arbeiten unter der Sperre ihrer Arbeitssession und stehen nur in `unter_agenten`.
 - Postfach: bei Rundenstart und -ende, nach jedem Subagenten und vor `claim`/`release` prüfen (`tools/session.py postfach`).
-- Bereinigung: tote Einträge und ihre Sperren fallen weg, sobald `start`, `claim` oder `release` das eingebettete `session_abgleich.aufraeumen()` ausführen (eigener `aufraeumen.lock`, immer Exit `0`); einen eigenen Unterbefehl `session.py aufraeumen` gibt es derzeit nicht — `start.sh` ruft ihn auf, der Aufruf bleibt Best effort mit Warnung. Untätige lebende Sessions werden als `wartet` markiert und nie beendet. Nach einem Container-Neustart (neue Boot-ID) gelten alte Einträge als tot; laufende Arbeit wird nicht unterbrochen.
+- Bereinigung: tote Einträge und ihre Sperren fallen weg, sobald `start` oder `claim` das eingebettete `session_abgleich.aufraeumen()` ausführen (eigener `aufraeumen.lock`, immer Exit `0`); einen eigenen Unterbefehl `session.py aufraeumen` gibt es derzeit nicht — `start.sh` ruft ihn auf, der Aufruf bleibt Best effort mit Warnung. Untätige lebende Sessions werden als `wartet` markiert und nie beendet. Nach einem Container-Neustart (neue Boot-ID) gelten alte Einträge als tot; laufende Arbeit wird nicht unterbrochen.
 
 ## Meldungen
 

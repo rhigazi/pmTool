@@ -14,4 +14,4 @@ Zu jedem Punkt in `wissen/features.md` gehören Aufgaben-Dateien in `wissen/aufg
 
 ## Status und Phasen
 
-Statusrecht und Sicherheitsgrenzen gelten wie in der Root-`AGENTS.md` festgehalten: `task_status`, `phase` und `aktuell` setzen nur PM und `documenter`, sensible Daten bleiben aus dem Bundle heraus.
+Statusrecht und Sicherheitsgrenzen: siehe Root-`AGENTS.md`.

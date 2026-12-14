@@ -58,8 +58,8 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 
 ## Repo, Verteilung & Tests
 
-- Single Source of Truth ist `definitions/` (Regeln, Subagenten, Skills, Vorlagen); dort ändern und spiegeln, `bash definitions/setup.sh <ziel>` verteilt alles in neue Projekte.
-- `bash definitions/verify.sh .` prüft das Definitions-Repo; Tests laufen mit `python3 -m pytest definitions/app/tests/ definitions/tools/tests/ -q`.
+- Single Source of Truth ist `definitions/` (Dev-Repo-Regel; im verteilten Projekt sind die installierten Dateien die Quelle); dort ändern und spiegeln, `bash definitions/setup.sh <ziel>` (Dev-Repo) verteilt alles in neue Projekte.
+- `bash definitions/verify.sh .` prüft das Definitions-Repo; Tests laufen im Dev-Repo mit `python3 -m pytest definitions/app/tests/ definitions/tools/tests/ -q`.
 - Arbeiten und Committen auf dem Arbeitsbranch; kein Push oder Merge nach `main` ohne ausdrücklichen Auftrag der Projektleitung.
 - Keine neuen Abhängigkeiten ohne Ansage und Begründung; generierte Dateien nicht von Hand bearbeiten.
 
@@ -108,7 +108,7 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 - **Anstoßen und Unterbrechen:** Der Master darf hängende Worker nativ anstoßen (`opencode run --session <ID> "<Text>"`) und nach erfolgloser Wiederholung unterbrechen. Frist: 10 Minuten ohne Reaktion, bei Bedarf anpassbar.
 - **Subagenten:** Sie bleiben im `unter_agenten`-Baum des Workers; der Worker hält diesen Baum aktuell.
 - **Abschluss:** Ist eine Worker-Session fertig (Aufgabe abgeschlossen, Sperre frei), sendet der Master der Projektleitung eine Telegram-Nachricht mit Session, Ergebnis und dem Hinweis, das Fenster zu schließen.
-- **Start-Abgleich:** Aufgeräumt wird über `session_abgleich.aufraeumen()`, das `start`, `claim` und `release` einbetten (eigener Lock, immer Exit `0`); einen eigenen Unterbefehl `session.py aufraeumen` gibt es derzeit nicht — `start.sh` ruft ihn auf, der Aufruf bleibt Best effort mit Warnung.
+- **Start-Abgleich:** Aufgeräumt wird über `session_abgleich.aufraeumen()`, das `start` und `claim` einbetten (eigener Lock, immer Exit `0`); einen eigenen Unterbefehl `session.py aufraeumen` gibt es derzeit nicht — `start.sh` ruft ihn auf, der Aufruf bleibt Best effort mit Warnung.
 - **Claim vor der Arbeit:** Vor jeder Beauftragung wird die Aufgabe geclaimt (`tools/session.py claim <aufgabe>`); ohne Sperre wird nicht gearbeitet.
 - **Halter ist die Arbeitssession:** Unter-Agenten arbeiten unter der Sperre der Arbeitssession („verliehen") und werden nur in `unter_agenten` eingetragen, nie als Halter.
 - **Release nach Abschluss:** Ist die Aufgabe erledigt, wird die Sperre freigegeben (`tools/session.py release <aufgabe>`).
