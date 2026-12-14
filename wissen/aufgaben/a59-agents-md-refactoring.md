@@ -8,7 +8,7 @@ priority: normal
 assigned_to: planner
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: Kontrolle abgeschlossen 2026-12-14 (Sachkorrektur app-Pfad) – planner-Inventur und Klassifikation ausstehend"
+aktuell: "planner: Inventur + Klassifikationstabelle (Q1/Q2 entschieden 2026-12-14) – Freigabe der Projektleitung steht aus"
 ---
 
 # Ziel
@@ -93,12 +93,13 @@ Die bestehende `AGENTS.md` im Repository wird nach den Prinzipien **Progressive 
 # Fragen an die Projektleitung
 
 **Q1 – Prüf-Stopp-Auslegung:** Der Arbeitsablauf verlangt die Bestätigung der Zielstruktur und der `DELETE`-Liste vor dem Schreiben. Reicht dafür die ohnehin nötige Planungs-/Freigabestufe (Plan mit Klassifikationstabelle und `DELETE`-Liste → `freigabe: true`), oder soll zusätzlich eine separate Bestätigung vor dem Coder-Lauf erfolgen?
-- **Default-Annahme bis zur Antwort:** Der Planungs-/Freigabe-Schritt gilt als Prüf-Stopp; der `planner` liefert Zielstruktur und `DELETE`-Liste in der Planung, die Projektleitung bestätigt mit `freigabe: true`.
+> **Entscheidung (Master im Auftrag der Projektleitung, 2026-12-14):** Der Planungs-/Freigabe-Schritt **ist** der Prüf-Stopp — kein separater zweiter Bestätigungsschritt. Der `planner` liefert Zielstruktur + Klassifikationstabelle/`DELETE`-Liste in der Planung; gesetzt wird erst nach `freigabe: true`.
 
 **Q2 – Scope-Zuschnitt:** Sollen Unterverzeichnis-`AGENTS.md` nur für `definitions/app/`, `tools/` und `definitions/` entstehen (die realen Bereiche mit eigenen Regeln), oder ausdrücklich auch für `docs/` und `wissen/`?
-- **Default-Annahme bis zur Antwort:** Nur wo eigenständige, nicht in der Root wiederholte Regeln existieren — voraussichtlich `definitions/app/` und `tools/`; `definitions/` bleibt als Single Source of Truth über die Root-Datei plus `docs/agents/` erschlossen.
+> **Entscheidung (Master im Auftrag der Projektleitung, 2026-12-14):** Unterverzeichnis-`AGENTS.md` nur für **`definitions/app/`** und **`tools/`** (dort existieren eigene Regeln). `definitions/`, `docs/` und `wissen/` bekommen keine eigenen Scope-Dateien; tiefe Workflows gehen nach `docs/agents/` mit Trigger-Verweis aus der Root-Datei. `definitions/` bleibt Single Source of Truth.
 
 # Ergebnisse
 
 - 2026-12-14: Aufgabe vom PM angenommen (PL-Auftrag „erweitern" im Chat). Inhalt = Vorschlag A59 „AGENTS.md verschlanken (3-Schichten-Modell)" plus detaillierte Leitlinien, Arbeitsablauf und Akzeptanzkriterien der Projektleitung. Noch keine Planung, keine Umsetzung, keine Freigabe.
 - 2026-12-14 (Master, Kontrolle der A59-Aufgabe): Form geprüft — Kennung/Titel `A59: …` + Dateiname `a59-agents-md-refactoring.md`, `task_status: offen`, `phase: 2 Planung`, `owner: ai`, **kein `freigabe`** (fail-closed, korrekt); Index-Eintrag vorhanden. **Sachkorrekturen:** `app/` → `definitions/app/` (ein Root-`app/` existiert nur im verteilten Zielprojekt), `bash verify.sh` → `bash definitions/verify.sh`, Scope-Liste und Q2-Default auf die realen Verzeichnisse umgestellt. **Offen:** `planner`-Inventur + Klassifikationstabelle (Originalabschnitt → KEEP_ROOT/MOVE_SUBDIR/EXTRACT_DOC/DELETE) als Prüf-Stopp, danach Freigabe durch die Projektleitung. Keine Umsetzung, kein AGENTS-Edit.
+- 2026-12-14 (Master, Entscheid im PL-Auftrag): Q1 = Planung/Freigabe ist der Prüf-Stopp; Q2 = Scope-Dateien nur `definitions/app/AGENTS.md` und `tools/AGENTS.md`, alles Übrige über Root + `docs/agents/`. Auftrag an den `planner`: Inventur + Klassifikationstabelle + Zielstruktur, keine Umsetzung, keinen AGENTS-Edit; danach `task_status: geplant` und Freigabe einholen.
