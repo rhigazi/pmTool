@@ -94,9 +94,11 @@ Die bestehende `AGENTS.md` im Repository wird nach den Prinzipien **Progressive 
 
 **Q1 – Prüf-Stopp-Auslegung:** Der Arbeitsablauf verlangt die Bestätigung der Zielstruktur und der `DELETE`-Liste vor dem Schreiben. Reicht dafür die ohnehin nötige Planungs-/Freigabestufe (Plan mit Klassifikationstabelle und `DELETE`-Liste → `freigabe: true`), oder soll zusätzlich eine separate Bestätigung vor dem Coder-Lauf erfolgen?
 > **Entscheidung (Master im Auftrag der Projektleitung, 2026-12-14):** Der Planungs-/Freigabe-Schritt **ist** der Prüf-Stopp — kein separater zweiter Bestätigungsschritt. Der `planner` liefert Zielstruktur + Klassifikationstabelle/`DELETE`-Liste in der Planung; gesetzt wird erst nach `freigabe: true`.
+> **Verarbeitet (Worker, 2026-12-14):** In der planner-Planung berücksichtigt; keine weitere Rückfrage nötig.
 
 **Q2 – Scope-Zuschnitt:** Sollen Unterverzeichnis-`AGENTS.md` nur für `definitions/app/`, `tools/` und `definitions/` entstehen (die realen Bereiche mit eigenen Regeln), oder ausdrücklich auch für `docs/` und `wissen/`?
 > **Entscheidung (Master im Auftrag der Projektleitung, 2026-12-14):** Unterverzeichnis-`AGENTS.md` nur für **`definitions/app/`** und **`tools/`** (dort existieren eigene Regeln). `definitions/`, `docs/` und `wissen/` bekommen keine eigenen Scope-Dateien; tiefe Workflows gehen nach `docs/agents/` mit Trigger-Verweis aus der Root-Datei. `definitions/` bleibt Single Source of Truth.
+> **Verarbeitet (Worker, 2026-12-14):** An den `planner` weitergegeben (inkl. Verteilmechanik `definitions/*` → Zielpfad); Scope wird nicht ausgeweitet.
 
 # Ergebnisse
 
