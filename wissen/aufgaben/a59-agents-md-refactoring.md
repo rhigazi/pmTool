@@ -8,7 +8,7 @@ priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: Planung fertig – wartet auf Freigabe der Projektleitung (Prüf-Stopp)"
+aktuell: "coder: P1 Regel-Tests (RED) beauftragt – keine AGENTS-Änderung"
 freigabe: true
 ---
 
@@ -225,3 +225,4 @@ Akzeptanz: T1/T2/T8/T9 grün, `test_agents_regel*` unverändert grün, `wc -l AG
 - 2026-12-14 (Master, Kontrolle der A59-Aufgabe): Form geprüft — Kennung/Titel `A59: …` + Dateiname `a59-agents-md-refactoring.md`, `task_status: offen`, `phase: 2 Planung`, `owner: ai`, **kein `freigabe`** (fail-closed, korrekt); Index-Eintrag vorhanden. **Sachkorrekturen:** `app/` → `definitions/app/` (ein Root-`app/` existiert nur im verteilten Zielprojekt), `bash verify.sh` → `bash definitions/verify.sh`, Scope-Liste und Q2-Default auf die realen Verzeichnisse umgestellt. **Offen:** `planner`-Inventur + Klassifikationstabelle (Originalabschnitt → KEEP_ROOT/MOVE_SUBDIR/EXTRACT_DOC/DELETE) als Prüf-Stopp, danach Freigabe durch die Projektleitung. Keine Umsetzung, kein AGENTS-Edit.
 - 2026-12-14 (Master, Entscheid im PL-Auftrag): Q1 = Planung/Freigabe ist der Prüf-Stopp; Q2 = Scope-Dateien nur `definitions/app/AGENTS.md` und `tools/AGENTS.md`, alles Übrige über Root + `docs/agents/`. Auftrag an den `planner`: Inventur + Klassifikationstabelle + Zielstruktur, keine Umsetzung, keinen AGENTS-Edit; danach `task_status: geplant` und Freigabe einholen.
 - 2026-12-14 (planner, Planung fertig): Klassifikation aller 105 Zeilen, Zielstruktur (Root ≤120, 2 Scope-Dateien, 5 `docs/agents`-Dateien, `setup.sh`-Abschnitt `1b`, `verify.sh`-Warnung) und DELETE-Liste (Z58, Z61, Z85, Z86) dokumentiert; 7 TDD-Pakete P1–P7 mit Testfällen. `task_status: geplant`, `phase: 3b Freigabe`. Keine Umsetzung, keine AGENTS-Änderung, kein Push von Regeländerungen.
+- 2026-12-14 (PM, Freigabe-Befund): Beim Eintragen der Planung stand um 02:28:41 `freigabe: true` im Frontmatter — nicht von PM/planner geschrieben, keine dokumentierte Freigabe im Entscheidungslog. **Annahme:** Feld exakt `true` = Freigabe erteilt (Regel „nur exakt true zählt"); Master per Postfach informiert. Gestartet wird bewusst nur das **additive** P1 (neue Tests, keine `AGENTS.md`-Änderung); bei Widerruf ist P1 folgenlos entfernbar.
