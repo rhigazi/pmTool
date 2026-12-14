@@ -39,6 +39,9 @@ ANKER_MAX = 80
 ANKER_FALLBACK = "abschnitt"
 VORWARNUNG_BYTES = 250 * 1024
 HARTE_GRENZE_BYTES = 300 * 1024
+# Ein injizierter Writer/Entferner darf auch ``ValueError``/``RuntimeError``
+# melden: solche Fehler landen im Report, statt aus der Funktion zu fliegen.
+_SCHREIBFEHLER = (OSError, ValueError, RuntimeError)
 
 _DATUMS_H2 = re.compile(r"^## (\d{4}-\d{2}-\d{2})(?::.*)?$")
 _ZEILE = re.compile(r"[^\n]*\n|[^\n]+")
@@ -261,15 +264,24 @@ def _lese(pfad):
         return datei.read()
 
 
+def _temp_weg(pfad):
+    """Entfernt eine Temp-Datei, ohne den ursprünglichen Fehler zu verdecken."""
+    try:
+        os.remove(pfad)
+    except OSError:
+        pass
+
+
 def _schreibe(pfad, inhalt):
     """Default-Writer: schreibt atomar über eine Temp-Datei im Zielverzeichnis.
 
-    Textmodus ohne Zeilenenden-Übersetzung – die Bytes bleiben exakt. Erst wenn
-    der Text vollständig geschrieben ist, ersetzt ``os.replace`` die Zieldatei;
-    ein Fehler hinterlässt weder eine halbe Datei noch Temp-Reste. Fehlende
-    Zielverzeichnisse werden angelegt (ein injizierter Writer regelt das selbst).
-    Die Dateirechte bleiben erhalten (neue Dateien bekommen die üblichen Rechte
-    laut umask) – eine Temp-Datei bringt sonst 0600 mit.
+    Bytes exakt (kein Zeilenenden-Umbau). Erst wenn der Text vollständig
+    geschrieben ist, ersetzt ``os.replace`` die Zieldatei. Bei jeder Ausnahme
+    wird die Temp-Datei entfernt und der Deskriptor geschlossen – es bleibt
+    weder eine halbe Datei noch ein ``.tmp``-Rest oder ein offener fd zurück.
+    Fehlende Zielverzeichnisse werden angelegt (ein injizierter Writer regelt
+    das selbst). Die Dateirechte bleiben erhalten; neue Dateien bekommen die
+    üblichen Rechte laut umask (eine Temp-Datei bringt sonst 0600 mit).
     """
     ziel = Path(pfad)
     ziel.parent.mkdir(parents=True, exist_ok=True)
@@ -278,19 +290,22 @@ def _schreibe(pfad, inhalt):
         dir=ziel.parent, prefix=f".{ziel.name}.", suffix=".tmp"
     )
     try:
-        with os.fdopen(griff, "w", encoding="utf-8", newline="") as datei:
-            datei.write(inhalt)
+        datei = os.fdopen(griff, "wb")
+    except BaseException:
+        os.close(griff)
+        _temp_weg(temp)
+        raise
+    try:
+        with datei:
+            datei.write(inhalt.encode("utf-8"))
         if rechte is None:
             umask = os.umask(0)
             os.umask(umask)
             rechte = 0o666 & ~umask
         os.chmod(temp, rechte)
         os.replace(temp, ziel)
-    except OSError:
-        try:
-            os.remove(temp)
-        except OSError:
-            pass
+    except BaseException:
+        _temp_weg(temp)
         raise
 
 
@@ -304,14 +319,18 @@ def _entferne_nichts(pfad):
 
 
 def _waehle_entferner(schreibe, entferne):
-    """Entferner des Laufs: injiziert, sonst No-op bei injiziertem Writer.
+    """Entfern-Funktion des Laufs und ob sie echte Dateien löscht.
 
-    So kann ein Test Writer und Entferner doppelt kontrollieren, ohne dass echte
-    Dateien verschwinden; der Report listet die geplanten Entfernungen weiter.
+    Inijiziert hat Vorrang; ohne ``entferne``, aber mit injiziertem Writer,
+    läuft ein No-op, damit ein Test keine echten Dateien verliert. Der Report
+    unterscheidet danach geplante (``entfernen``) und tatsächlich erfolgte
+    Entfernungen (``entfernt``).
     """
     if entferne is not None:
-        return entferne
-    return _entferne_nichts if schreibe is not None else _entferne
+        return entferne, True
+    if schreibe is not None:
+        return _entferne_nichts, False
+    return _entferne, True
 
 
 def _verteile(kopf, abschnitte, grenze):
@@ -360,21 +379,28 @@ def _lese_familie(teil_dateien):
     return texte, fehler
 
 
-def _familienabschnitte(texte):
+def _familienabschnitte(texte, verworfen=None):
     """Abschnitte mehrerer Teile in Familienreihenfolge, dateiübergreifend dedupliziert.
 
     Textgleiche Einträge **innerhalb** einer Datei bleiben erhalten – es sind
-    eigenständige Einträge. Erst ab dem zweiten Teil wird gegen die vorherigen
-    Teile dedupliziert, weil eine Fortsetzung denselben Eintrag erneut tragen
-    kann. Abschließende Umbrüche zählen beim Vergleich nicht mit (der Split
-    ergänzt Leerzeilen-Blocktrenner, ohne den Abschnitt zu ändern).
+    eigenständige Einträge, auch in einer Fortsetzung. Erst ab dem zweiten Teil
+    wird gegen die Abschnitte der *vorherigen* Teile dedupliziert (eine
+    Fortsetzung kann denselben Eintrag erneut tragen); dafür wird je Teil ein
+    Schnappschuss des Vorherbestands gebildet, damit sich der laufende Teil
+    nicht selbst wegdedupliziert. Abschließende Umbrüche zählen beim Vergleich
+    nicht mit (der Split ergänzt Leerzeilen-Blocktrenner, ohne den Abschnitt zu
+    ändern). ``verworfen`` ist ein optionaler ``Counter``, der genau diese
+    zulässigen Dedup-Treffer zählt.
     """
     abschnitte = []
     gesehen = set()
     for nummer, text in enumerate(texte):
+        vorherige = set(gesehen)
         for abschnitt in zerlege_log(text)[1]:
             schluessel = abschnitt["text"].rstrip("\r\n")
-            if nummer and schluessel in gesehen:
+            if nummer and schluessel in vorherige:
+                if verworfen is not None:
+                    verworfen[schluessel] += 1
                 continue
             gesehen.add(schluessel)
             abschnitte.append(abschnitt)
@@ -386,14 +412,23 @@ def _multiset_der_abschnitte(abschnitte):
     return Counter(abschnitt["text"].rstrip("\r\n") for abschnitt in abschnitte)
 
 
+def _roh_multiset(texte):
+    """Multiset aller Abschnitte je Datei – ohne jede Dedup, Duplikate zählen mit."""
+    zaehler = Counter()
+    for text in texte:
+        zaehler.update(_multiset_der_abschnitte(zerlege_log(text)[1]))
+    return zaehler
+
+
 def _fuehre_zusammen(teil_dateien, texte):
     """Führt die Teile einer Familie zusammen.
 
-    Liefert ``(kopf, abschnitte, eintraege_vorher, fehler)``: Der erste
-    vorhandene Kopf gilt; ein abweichender Kopf in einer Fortsetzung ist ein
-    Fehler (ein identischer wird still dedupliziert). Abschnitte stehen in
+    Liefert ``(kopf, abschnitte, eintraege_vorher, verworfen, fehler)``: Der
+    erste vorhandene Kopf gilt; ein abweichender Kopf in einer Fortsetzung ist
+    ein Fehler (ein identischer wird still dedupliziert). Abschnitte stehen in
     Familienreihenfolge und sind nur dateiübergreifend dedupliziert (siehe
-    ``_familienabschnitte``).
+    ``_familienabschnitte``); ``verworfen`` zählt diese Dedup-Treffer, damit die
+    Zählprobe Rohbestand minus bewusste Dedup prüfen kann.
     """
     kopf = ""
     fehler = []
@@ -406,8 +441,11 @@ def _fuehre_zusammen(teil_dateien, texte):
             elif teil_kopf != kopf:
                 fehler.append(f"{teil}: Fortsetzung enthält einen eigenen Kopf")
         vorher += len(teil_abschnitte)
-    abschnitte = _familienabschnitte(texte[teil] for teil in teil_dateien)
-    return kopf, abschnitte, vorher, fehler
+    verworfen = Counter()
+    abschnitte = _familienabschnitte(
+        (texte[teil] for teil in teil_dateien), verworfen
+    )
+    return kopf, abschnitte, vorher, verworfen, fehler
 
 
 def _plane_familie(basis, kopf, abschnitte, alt_texte):
@@ -477,25 +515,30 @@ def splitte(pfad, jetzt=None, schreibe=None, entferne=None):
     inhaltlich ausgewählt. Überzählige Fortsetzungen der Familie werden nach
     erfolgreichem Schreiben entfernt; Fremddateien nie.
 
-    Auslöser ist allein die Hartgrenze: bleibt die Familie insgesamt darunter,
-    ist der Lauf ein No-op und lässt jede Datei byte-identisch – auch wenn die
-    Einträge nicht absteigend sortiert sind.
+    Auslöser ist allein die harte Grenze **je Datei**: überschreitet keine Datei
+    der Familie ``HARTE_GRENZE_BYTES``, ist der Lauf ein No-op und lässt jede
+    Datei byte-identisch – auch wenn die Summe darüber liegt oder die Einträge
+    nicht absteigend sortiert sind.
 
     ``jetzt`` wird für die einheitliche Signatur mit dem Archivieren akzeptiert
     (der Split braucht keinen Zeitbezug). ``schreibe`` ist ein injizierbarer
     Writer ``(pfad, inhalt)``, ``entferne`` ein injizierbarer Entferner
     ``(pfad)`` (P4); bei injiziertem Writer wird ohne ``entferne`` nichts
-    gelöscht. Der Default-Writer schreibt atomar und erhält Zeichen wie
-    Zeilenenden (CRLF) byte-identisch. Geschrieben wird von hinten nach vorn,
-    die aktive Datei zuletzt; jede Datei ist alles-oder-nichts.
+    gelöscht. Beide dürfen ``OSError``, ``ValueError`` oder ``RuntimeError``
+    melden – der Fehler landet im Report, statt aus der Funktion zu fliegen.
+    Der Default-Writer schreibt atomar und erhält Zeichen wie Zeilenenden (CRLF)
+    byte-identisch. Geschrieben wird von hinten nach vorn, die aktive Datei
+    zuletzt; jede Datei ist alles-oder-nichts.
 
     Liefert den Bericht: ``datei``, ``basis``, ``teile`` (je Teil ``datei``,
-    ``teil``, ``bytes_vorher``, ``bytes_nachher``, ``eintraege``), ``entfernt``
-    (je Datei ``datei``, ``bytes``), ``eintraege_vorher``, ``eintraege_nachher``,
-    ``zaehlprobe_ok`` (Multiset der Abschnittstexte vorher == nachher, ``None``
-    bei Fehlern), ``geschrieben`` und ``fehler``. Ist die Teilung kanonisch und
-    nichts zu entfernen, ist der Lauf ein No-op und schreibt nichts.
-    ``eintraege_vorher`` zählt die vorhandenen Einträge (mit Duplikaten),
+    ``teil``, ``bytes_vorher``, ``bytes_nachher``, ``eintraege``), ``verworfen``
+    (Anzahl der dateiübergreifend deduplizierten Abschnitte), ``entfernen``
+    (geplante Entfernungen, je Datei ``datei``/``bytes``), ``entfernt``
+    (tatsächlich entfernte Dateien), ``eintraege_vorher``, ``eintraege_nachher``,
+    ``zaehlprobe_ok`` (Rohbestand minus ``verworfen`` == geplanter Bestand,
+    ``None`` bei Fehlern), ``geschrieben`` und ``fehler``. Ist die Teilung
+    kanonisch und nichts zu entfernen, ist der Lauf ein No-op und schreibt
+    nichts. ``eintraege_vorher`` zählt die vorhandenen Einträge (mit Duplikaten),
     ``eintraege_nachher`` den zusammengeführten Bestand. Bei jedem Fehler wird
     nicht geschrieben und nicht gelöscht.
     """
@@ -505,6 +548,8 @@ def splitte(pfad, jetzt=None, schreibe=None, entferne=None):
         "datei": str(pfad),
         "basis": str(basis),
         "teile": [],
+        "verworfen": 0,
+        "entfernen": [],
         "entfernt": [],
         "eintraege_vorher": 0,
         "eintraege_nachher": 0,
@@ -522,18 +567,22 @@ def splitte(pfad, jetzt=None, schreibe=None, entferne=None):
     if lesefehler:
         return bericht
 
-    kopf, abschnitte, bericht["eintraege_vorher"], kopf_fehler = _fuehre_zusammen(
-        teil_dateien, alt_texte
+    kopf, abschnitte, bericht["eintraege_vorher"], verworfen, kopf_fehler = (
+        _fuehre_zusammen(teil_dateien, alt_texte)
     )
     bericht["fehler"].extend(kopf_fehler)
     bericht["eintraege_nachher"] = len(abschnitte)
+    bericht["verworfen"] = sum(verworfen.values())
     # Jeder Fehler bis hier (lesen, Kopfkonflikt) bricht ab, bevor geschrieben
     # oder gelöscht wird.
     if bericht["fehler"]:
         return bericht
 
-    # P2-Auslöser: nur eine Familie über der harten Grenze wird umverteilt.
-    if sum(_bytes(inhalt) for inhalt in alt_texte.values()) <= HARTE_GRENZE_BYTES:
+    # P2-Auslöser: nur eine Datei über der harten Grenze wird umverteilt.
+    groesster_teil = max((_bytes(inhalt) for inhalt in alt_texte.values()), default=0)
+    if groesster_teil <= HARTE_GRENZE_BYTES:
+        # Nichts geschrieben: der Bestand bleibt, wie er ist.
+        bericht["zaehlprobe_ok"] = True
         return bericht
 
     abschnitte.sort(key=lambda abschnitt: abschnitt["datum"], reverse=True)
@@ -545,15 +594,13 @@ def splitte(pfad, jetzt=None, schreibe=None, entferne=None):
         bericht["fehler"].append(verteilfehler)
         return bericht
 
-    erwartet = _multiset_der_abschnitte(
-        _familienabschnitte(alt_texte[teil] for teil in teil_dateien)
-    )
+    erwartet = _roh_multiset(alt_texte[teil] for teil in teil_dateien)
     geplant = _multiset_der_abschnitte(
         abschnitt
         for inhalt in ziele.values()
         for abschnitt in zerlege_log(inhalt)[1]
     )
-    bericht["zaehlprobe_ok"] = erwartet == geplant
+    bericht["zaehlprobe_ok"] = (erwartet - verworfen) == geplant
     if not bericht["zaehlprobe_ok"]:
         bericht["fehler"].append(
             "Zählprobe fehlgeschlagen: Bestand der Teile weicht vom Ausgangsbestand ab"
@@ -567,30 +614,34 @@ def splitte(pfad, jetzt=None, schreibe=None, entferne=None):
         if alt_texte.get(ziel) != text
     ]
     zu_entfernen = [teil for teil in teil_dateien if teil not in ziele]
+    bericht["entfernen"] = [
+        {"datei": str(alt), "bytes": _bytes(alt_texte[alt])} for alt in zu_entfernen
+    ]
     if not zu_schreiben and not zu_entfernen:
         return bericht
 
     schreiber = schreibe or _schreibe
-    entfern = _waehle_entferner(schreibe, entferne)
+    entfern, entfernt_echt = _waehle_entferner(schreibe, entferne)
     for ziel, inhalt in zu_schreiben:
         try:
             schreiber(str(ziel), inhalt)
-        except OSError as schreibfehler:
+        except _SCHREIBFEHLER as schreibfehler:
             bericht["fehler"].append(
                 f"{ziel}: Schreiben fehlgeschlagen ({schreibfehler})"
             )
             return bericht
         bericht["geschrieben"] = True
-    for alt in zu_entfernen:
+    for eintrag in bericht["entfernen"]:
         try:
-            entfern(str(alt))
-        except OSError as entfernenfehler:
+            entfern(eintrag["datei"])
+        except _SCHREIBFEHLER as entfernenfehler:
             bericht["fehler"].append(
-                f"{alt}: Entfernen fehlgeschlagen ({entfernenfehler})"
+                f"{eintrag['datei']}: Entfernen fehlgeschlagen ({entfernenfehler})"
             )
             continue
         bericht["geschrieben"] = True
-        bericht["entfernt"].append({"datei": str(alt), "bytes": _bytes(alt_texte[alt])})
+        if entfernt_echt:
+            bericht["entfernt"].append(eintrag)
     return bericht
 
 
@@ -628,26 +679,31 @@ def archiviere(
     Stichtag löst ``ValueError`` aus (P6: Exit 2). ``schreibe`` ist ein
     injizierbarer Writer ``(pfad, inhalt)``, ``entferne`` ein injizierbarer
     Entferner ``(pfad)`` (P4); bei injiziertem Writer wird ohne ``entferne``
-    nichts gelöscht. Der Default-Writer schreibt atomar (Temp-Datei +
+    nichts gelöscht. Beide dürfen ``OSError``, ``ValueError`` oder
+    ``RuntimeError`` melden – der Fehler landet im Report, statt aus der
+    Funktion zu fliegen. Der Default-Writer schreibt atomar (Temp-Datei +
     ``os.replace``) und erhält Zeichen und Zeilenenden (CRLF) byte-identisch.
     Eine fehlende Eingabedatei ist kein Fehler (nichts zu archivieren, wie T4).
 
     Geschrieben wird von hinten nach vorn: Archivteile (höchste Teilnummer
     zuerst), dann die aktiven Teile, die aktive Datei zuletzt; jede Datei ist
-    alles-oder-nichts. Vor jedem Schreiben läuft eine Zählprobe über das
-    Multiset der Abschnittstexte (Bestand vorher == nachher, Duplikate
-    eingerechnet); bei Abweichung wird laut gemeldet und nicht geschrieben. Bei
-    jedem Fehler unterbleibt das Schreiben bzw. Löschen; ``geschrieben`` ist nur
-    dann ``True``, wenn tatsächlich eine Datei geschrieben oder entfernt wurde.
+    alles-oder-nichts. Vor jedem Schreiben läuft eine Zählprobe: Rohbestand
+    (Multiset je Datei, Duplikate eingerechnet) minus der gezählten zulässigen
+    Dedup muss dem geplanten Bestand entsprechen; bei Abweichung wird laut
+    gemeldet und nicht geschrieben bzw. gelöscht. Bei jedem Fehler unterbleibt
+    das Schreiben bzw. Löschen; ``geschrieben`` ist nur dann ``True``, wenn
+    tatsächlich eine Datei geschrieben oder entfernt wurde.
 
     Bericht: ``datei``, ``basis``, ``archiv``, ``stichtag``, ``trockenlauf``,
     ``aktiv`` und ``archive`` (je Zieldatei ``datei``/``teil``/``bytes_vorher``/
     ``bytes_nachher``/``eintraege``; je Monat zusätzlich ``monat``, ``migriert``
     (aus dem aktiven Bestand entnommen), ``duplikate`` (davon im Archiv schon
-    vorhanden) und ``entfernt``), ``entfernt`` (aktive Teile), ``migriert``,
-    ``duplikate``, ``eintraege_vorher``/``eintraege_nachher`` (je ``aktiv``,
-    ``archiv`` der berührten Monatsarchive und ``gesamt``), ``zaehlprobe_ok``
-    (Multiset-Gleichheit, ``None`` bei Fehlern), ``geschrieben`` und ``fehler``.
+    vorhanden) und ``entfernen``), ``verworfen`` (Summe der Familien-Dedup),
+    ``duplikate``, ``entfallen`` (``verworfen`` + ``duplikate``), ``entfernen``
+    (geplante Entfernungen der aktiven Teile), ``entfernt`` (tatsächlich
+    entfernte Dateien), ``migriert``, ``eintraege_vorher``/``eintraege_nachher``
+    (je ``aktiv``, ``archiv`` der berührten Monatsarchive und ``gesamt``),
+    ``zaehlprobe_ok`` (``None`` bei Fehlern), ``geschrieben`` und ``fehler``.
     """
     grenze = _stichtag_iso(stichtag)
     pfad = Path(pfad)
@@ -661,9 +717,12 @@ def archiviere(
         "trockenlauf": trockenlauf,
         "aktiv": [],
         "archive": [],
+        "verworfen": 0,
+        "duplikate": 0,
+        "entfallen": 0,
+        "entfernen": [],
         "entfernt": [],
         "migriert": 0,
-        "duplikate": 0,
         "eintraege_vorher": {"aktiv": 0, "archiv": 0, "gesamt": 0},
         "eintraege_nachher": {"aktiv": 0, "archiv": 0, "gesamt": 0},
         "zaehlprobe_ok": None,
@@ -678,9 +737,13 @@ def archiviere(
     if lesefehler:
         bericht["fehler"].extend(lesefehler)
         return bericht
-    kopf_aktiv, abschnitte_aktiv, vorher_aktiv, kopf_fehler = _fuehre_zusammen(
-        teil_dateien, alt_aktiv
-    )
+    (
+        kopf_aktiv,
+        abschnitte_aktiv,
+        vorher_aktiv,
+        aktiv_verworfen,
+        kopf_fehler,
+    ) = _fuehre_zusammen(teil_dateien, alt_aktiv)
     bericht["fehler"].extend(kopf_fehler)
 
     zu_archivieren = stichtag_filter(abschnitte_aktiv, grenze)
@@ -690,12 +753,11 @@ def archiviere(
     bleibt.sort(key=lambda abschnitt: abschnitt["datum"], reverse=True)
     monate = gruppiere_nach_monat(zu_archivieren)
 
-    # Zählprobe-Bestand: Multiset der Abschnitte vor dem Lauf, unabhängig vom
-    # Zusammenführen oben direkt aus den Dateitexten gelesen.
-    erwartet = _multiset_der_abschnitte(
-        _familienabschnitte(alt_aktiv[teil] for teil in teil_dateien)
-    )
-    entfallen = Counter()
+    # Zählprobe-Bestand: Roh-Multiset je Datei (Duplikate eingerechnet) direkt
+    # aus den Dateitexten; zulässige Dedup wird explizit gezählt und abgezogen.
+    erwartet = _roh_multiset(alt_aktiv[teil] for teil in teil_dateien)
+    verworfen = Counter(aktiv_verworfen)
+    entfallen = Counter(aktiv_verworfen)
     alt_bestaende = dict(alt_aktiv)
     archiv_vorher = 0
     archiv_nachher = 0
@@ -711,15 +773,17 @@ def archiviere(
             bericht["fehler"].extend(archiv_lesefehler)
             continue
         alt_bestaende.update(alt_archiv)
-        erwartet.update(
-            _multiset_der_abschnitte(
-                _familienabschnitte(alt_archiv[teil] for teil in archiv_teile)
-            )
-        )
-        kopf_archiv, abschnitte_archiv, vorher_archiv, archiv_kopf_fehler = (
-            _fuehre_zusammen(archiv_teile, alt_archiv)
-        )
+        erwartet.update(_roh_multiset(alt_archiv[teil] for teil in archiv_teile))
+        (
+            kopf_archiv,
+            abschnitte_archiv,
+            vorher_archiv,
+            archiv_verworfen,
+            archiv_kopf_fehler,
+        ) = _fuehre_zusammen(archiv_teile, alt_archiv)
         bericht["fehler"].extend(archiv_kopf_fehler)
+        verworfen.update(archiv_verworfen)
+        entfallen.update(archiv_verworfen)
         archiv_vorher += vorher_archiv
         # Dedup gegen den vorhandenen Archivbestand – mehrfach vorhandene
         # Einträge migrieren entsprechend ihrer Anzahl.
@@ -751,7 +815,7 @@ def archiviere(
                 "migriert": len(neue),
                 "duplikate": len(neue) - len(neu),
                 "teile": teile,
-                "entfernt": [
+                "entfernen": [
                     {"datei": str(alt), "bytes": _bytes(alt_archiv[alt])}
                     for alt in archiv_teile
                     if alt not in ziele
@@ -769,12 +833,14 @@ def archiviere(
             bericht["fehler"].append(f"{basis}: {aktiver_verteilfehler}")
         else:
             zu_schreiben.update(reversed(list(aktive_ziele.items())))
-            bericht["entfernt"] = [
+            bericht["entfernen"] = [
                 {"datei": str(alt), "bytes": _bytes(alt_aktiv[alt])}
                 for alt in teil_dateien
                 if alt not in aktive_ziele
             ]
 
+    bericht["verworfen"] = sum(verworfen.values())
+    bericht["entfallen"] = sum(entfallen.values())
     bericht["eintraege_vorher"] = {
         "aktiv": vorher_aktiv,
         "archiv": archiv_vorher,
@@ -807,35 +873,32 @@ def archiviere(
         return bericht
 
     schreiber = schreibe or _schreibe
-    entfern = _waehle_entferner(schreibe, entferne)
+    entfern, entfernt_echt = _waehle_entferner(schreibe, entferne)
     for ziel, inhalt in zu_schreiben.items():
         if alt_bestaende.get(ziel) == inhalt:
             continue
         try:
             schreiber(str(ziel), inhalt)
-        except OSError as schreibfehler:
+        except _SCHREIBFEHLER as schreibfehler:
             bericht["fehler"].append(
                 f"{ziel}: Schreiben fehlgeschlagen ({schreibfehler})"
             )
             return bericht
         bericht["geschrieben"] = True
-    zu_entfernen = [
-        (Path(eintrag["datei"]), eintrag["bytes"]) for eintrag in bericht["entfernt"]
-    ]
+    geplante_entfernungen = list(bericht["entfernen"])
     for archiv_eintrag in bericht["archive"]:
-        zu_entfernen.extend(
-            (Path(eintrag["datei"]), eintrag["bytes"])
-            for eintrag in archiv_eintrag["entfernt"]
-        )
-    for alt, _ in zu_entfernen:
+        geplante_entfernungen.extend(archiv_eintrag["entfernen"])
+    for eintrag in geplante_entfernungen:
         try:
-            entfern(str(alt))
-        except OSError as entfernenfehler:
+            entfern(eintrag["datei"])
+        except _SCHREIBFEHLER as entfernenfehler:
             bericht["fehler"].append(
-                f"{alt}: Entfernen fehlgeschlagen ({entfernenfehler})"
+                f"{eintrag['datei']}: Entfernen fehlgeschlagen ({entfernenfehler})"
             )
             continue
         bericht["geschrieben"] = True
+        if entfernt_echt:
+            bericht["entfernt"].append(eintrag)
     return bericht
 
 

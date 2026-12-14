@@ -281,6 +281,7 @@ def test_splitte_kleine_datei_ist_noop(tmp_path):
 
     assert bericht["fehler"] == []
     assert bericht["geschrieben"] is False
+    assert bericht["zaehlprobe_ok"] is True
     assert pfad.stat().st_mtime_ns == vorher
     assert bericht["teile"] == []
 
@@ -304,15 +305,17 @@ def test_splitte_einzeleintrag_ueber_grenze_ohne_schreiben(tmp_path):
 
 
 def test_splitte_von_fortsetzung_aus_und_entfernt_verwaiste(tmp_path):
-    # Die Familie liegt über der harten Grenze (textgleiche Einträge in zwei
-    # Teilen); nach dem Zusammenführen passt der Bestand in Teil 1, die
-    # Fortsetzungen entfallen.
+    # Teil 1 liegt über der harten Grenze; Teil 2 wiederholt einen Eintrag
+    # (Kreuz-Dedup), Teil 3 rutscht beim Neupacken in Teil 2 und wird überzählig.
     gross = "x" * 200000
     (tmp_path / "log.md").write_text(
-        "# Projekt-Log\n\n## 2026-12-12\n- A\n" + gross + "\n\n", encoding="utf-8"
+        "# Projekt-Log\n\n"
+        "## 2026-12-13\n- A\n" + gross + "\n\n"
+        "## 2026-12-12\n- B\n" + gross + "\n\n",
+        encoding="utf-8",
     )
     (tmp_path / "log-2.md").write_text(
-        "## 2026-12-12\n- A\n" + gross + "\n\n## 2026-12-13\n- B\n", encoding="utf-8"
+        "## 2026-12-12\n- B\n" + gross + "\n\n", encoding="utf-8"
     )
     (tmp_path / "log-3.md").write_text("## 2026-11-01\n- C\n", encoding="utf-8")
     fremd = tmp_path / "notizen.md"
@@ -322,15 +325,15 @@ def test_splitte_von_fortsetzung_aus_und_entfernt_verwaiste(tmp_path):
 
     assert bericht["fehler"] == []
     assert bericht["geschrieben"] is True
-    # Nach Zusammenführung passt alles in Teil 1 → überzählige Fortsetzungen weg.
-    assert not (tmp_path / "log-2.md").exists()
-    assert not (tmp_path / "log-3.md").exists()
+    assert bericht["verworfen"] == 1
+    assert bericht["zaehlprobe_ok"] is True
+    # Nach dem Neupacken passen die Einträge in zwei Teile → Teil 3 entfällt.
+    assert [teil.name for teil in _aktive_teile(tmp_path)] == ["log.md", "log-2.md"]
     assert {eintrag["datei"] for eintrag in bericht["entfernt"]} == {
-        str(tmp_path / "log-2.md"),
-        str(tmp_path / "log-3.md"),
+        str(tmp_path / "log-3.md")
     }
-    inhalt = (tmp_path / "log.md").read_text(encoding="utf-8")
-    assert inhalt.count("## 2026-12-12") == 1  # exakter Text dedupliziert
+    inhalt = "".join(teil.read_text(encoding="utf-8") for teil in _aktive_teile(tmp_path))
+    assert inhalt.count("## 2026-12-12") == 1  # Kreuz-Dedup, nicht doppelt
     assert [zeile for zeile in inhalt.splitlines() if zeile.startswith("## ")] == [
         "## 2026-12-13",
         "## 2026-12-12",
@@ -880,6 +883,7 @@ def test_splitte_kleine_aufsteigende_datei_bleibt_byte_identisch(tmp_path):
 
     assert bericht["fehler"] == []
     assert bericht["geschrieben"] is False
+    assert bericht["zaehlprobe_ok"] is True
     assert _stand(tmp_path) == stand
     assert pfad.read_bytes() == text.encode("utf-8")
 
@@ -919,7 +923,8 @@ def test_splitte_erhaelt_textgleiche_eintraege(tmp_path):
     teile = _aktive_teile(tmp_path)
     assert len(teile) > 1
     assert [
-        log_rotation.zaehle_eintraege(teil.read_text(encoding="utf-8")) for teil in teile
+        log_rotation.zaehle_eintraege(teil.read_text(encoding="utf-8"))
+        for teil in teile
     ] == [1, 1]
 
 
@@ -962,8 +967,8 @@ def test_splitte_zaehlprobe_meldet_verlust_laut(tmp_path, monkeypatch):
     echt = log_rotation._fuehre_zusammen
 
     def ohne_letzten(teil_dateien, texte):
-        kopf, abschnitte, anzahl, fehler = echt(teil_dateien, texte)
-        return kopf, abschnitte[:-1], anzahl, fehler
+        kopf, abschnitte, anzahl, verworfen, fehler = echt(teil_dateien, texte)
+        return kopf, abschnitte[:-1], anzahl, verworfen, fehler
 
     monkeypatch.setattr(log_rotation, "_fuehre_zusammen", ohne_letzten)
 
@@ -1112,32 +1117,45 @@ def test_t5c_archiv_schreibfehler_aktiv_unveraendert_und_wiederholbar(tmp_path):
     ] == ["2026-12-13"]
 
 
-def test_injizierter_schreiber_loescht_keine_dateien(tmp_path):
+def _familie_mit_verwaistem_teil(verzeichnis):
+    """Drei Teile, von denen beim Neupacken nur zwei übrig bleiben.
+
+    ``log.md`` liegt mit zwei großen Einträgen über der harten Grenze (Split-
+    Auslöser); ``log-2.md`` wiederholt einen Eintrag (Kreuz-Dedup) und
+    ``log-3.md`` rutscht in Teil 2 – wird damit überzählig.
+    """
     gross = "x" * 200000
-    (tmp_path / "log.md").write_text(
-        "# Projekt-Log\n\n## 2026-12-12\n- A\n" + gross + "\n\n", encoding="utf-8"
+    (verzeichnis / "log.md").write_text(
+        "# Projekt-Log\n\n"
+        "## 2026-12-13\n- A\n" + gross + "\n\n"
+        "## 2026-12-12\n- B\n" + gross + "\n\n",
+        encoding="utf-8",
     )
-    (tmp_path / "log-2.md").write_text(
-        "## 2026-12-12\n- A\n" + gross + "\n\n", encoding="utf-8"
+    (verzeichnis / "log-2.md").write_text(
+        "## 2026-12-12\n- B\n" + gross + "\n\n", encoding="utf-8"
     )
+    (verzeichnis / "log-3.md").write_text("## 2026-11-01\n- C\n", encoding="utf-8")
+
+
+def test_injizierter_schreiber_loescht_keine_dateien(tmp_path):
+    _familie_mit_verwaistem_teil(tmp_path)
     stand = _stand(tmp_path)
 
-    bericht = log_rotation.splitte(tmp_path / "log.md", schreibe=lambda ziel, inhalt: None)
+    bericht = log_rotation.splitte(
+        tmp_path / "log.md", schreibe=lambda ziel, inhalt: None
+    )
 
     assert bericht["fehler"] == []
-    assert bericht["entfernt"]
+    assert [eintrag["datei"] for eintrag in bericht["entfernen"]] == [
+        str(tmp_path / "log-3.md")
+    ]
     # Ohne injizierten Entferner wird keine echte Datei gelöscht.
+    assert bericht["entfernt"] == []
     assert _stand(tmp_path) == stand
 
 
 def test_injizierter_entferner_wird_genutzt(tmp_path):
-    gross = "x" * 200000
-    (tmp_path / "log.md").write_text(
-        "# Projekt-Log\n\n## 2026-12-12\n- A\n" + gross + "\n\n", encoding="utf-8"
-    )
-    (tmp_path / "log-2.md").write_text(
-        "## 2026-12-12\n- A\n" + gross + "\n\n", encoding="utf-8"
-    )
+    _familie_mit_verwaistem_teil(tmp_path)
     entfernt = []
 
     bericht = log_rotation.splitte(
@@ -1146,8 +1164,10 @@ def test_injizierter_entferner_wird_genutzt(tmp_path):
         entferne=lambda pfad: entfernt.append(pfad),
     )
 
-    assert entfernt == [eintrag["datei"] for eintrag in bericht["entfernt"]]
-    assert (tmp_path / "log-2.md").exists()
+    assert entfernt == [eintrag["datei"] for eintrag in bericht["entfernen"]]
+    assert entfernt == [str(tmp_path / "log-3.md")]
+    assert bericht["entfernt"] == bericht["entfernen"]
+    assert (tmp_path / "log-3.md").exists()
 
 
 # --- P5: Vorwarnung und Hartgrenze (AK-4) -----------------------------------
@@ -1203,3 +1223,223 @@ def test_kandidat_meldet_archivteil(tmp_path):
 
 def test_kandidat_fehlende_datei_ist_none(tmp_path):
     assert log_rotation.kandidat(tmp_path / "fehlt.md") is None
+
+
+# --- Rücklauf Review 2: Dedup je Teil, Roh-Zählprobe, Seams, Trigger --------
+
+
+def test_splitte_erhaelt_textgleiche_eintraege_in_fortsetzung(tmp_path):
+    gross = "x" * 200000
+    (tmp_path / "log.md").write_text(
+        "# Projekt-Log\n\n"
+        "## 2026-12-13\n- A\n" + gross + "\n\n"
+        "## 2026-12-12\n- B\n" + gross + "\n\n",
+        encoding="utf-8",
+    )
+    doppelt = "## 2026-11-05\n- Gleicher Eintrag\n"
+    (tmp_path / "log-2.md").write_text(doppelt + doppelt, encoding="utf-8")
+
+    bericht = log_rotation.splitte(tmp_path / "log.md")
+
+    assert bericht["fehler"] == []
+    assert bericht["verworfen"] == 0
+    assert bericht["zaehlprobe_ok"] is True
+    teile = _aktive_teile(tmp_path)
+    assert sum(
+        log_rotation.zaehle_eintraege(teil.read_text(encoding="utf-8"))
+        for teil in teile
+    ) == 4
+    inhalt = "".join(teil.read_text(encoding="utf-8") for teil in teile)
+    assert inhalt.count("## 2026-11-05") == 2
+
+    # Zweiter Lauf: No-op, beide Kopien bleiben erhalten.
+    zweiter = log_rotation.splitte(tmp_path / "log.md")
+    assert zweiter["geschrieben"] is False
+    assert zweiter["zaehlprobe_ok"] is True
+    inhalt = "".join(
+        teil.read_text(encoding="utf-8") for teil in _aktive_teile(tmp_path)
+    )
+    assert inhalt.count("## 2026-11-05") == 2
+
+
+def test_archiviere_erhaelt_textgleiche_eintraege_in_fortsetzung(tmp_path):
+    (tmp_path / "log.md").write_text(
+        "# Entscheidungslog\n\n## 2026-12-13: Dez\n- X\n", encoding="utf-8"
+    )
+    doppelt = "## 2026-11-05: Gleich\n- **Entscheidung:** Y\n\n"
+    (tmp_path / "log-2.md").write_text(doppelt + doppelt, encoding="utf-8")
+    archiv = tmp_path / "archiv"
+
+    bericht = log_rotation.archiviere(
+        tmp_path / "log.md", archiv, "2026-11-30", trockenlauf=False
+    )
+
+    assert bericht["fehler"] == []
+    assert bericht["verworfen"] == 0
+    assert bericht["migriert"] == 2
+    assert bericht["zaehlprobe_ok"] is True
+    inhalt = (archiv / "log-2026-11.md").read_text(encoding="utf-8")
+    assert inhalt.count("## 2026-11-05") == 2
+
+
+def test_archiviere_zaehlt_kreuz_dedup_als_verworfen(tmp_path):
+    (tmp_path / "log.md").write_text(
+        "# Entscheidungslog\n\n## 2026-12-13: Dez\n- X\n", encoding="utf-8"
+    )
+    (tmp_path / "log-2.md").write_text(
+        "## 2026-12-13: Dez\n- X\n\n## 2026-11-05: Nov\n- Y\n", encoding="utf-8"
+    )
+    log = tmp_path / "log.md"
+
+    bericht = log_rotation.archiviere(
+        log, tmp_path / "archiv", "2026-11-30", trockenlauf=False
+    )
+
+    assert bericht["fehler"] == []
+    assert bericht["verworfen"] == 1
+    assert bericht["duplikate"] == 0
+    assert bericht["entfallen"] == 1
+    assert bericht["zaehlprobe_ok"] is True
+    assert bericht["migriert"] == 1
+    assert log.read_text(encoding="utf-8").count("## 2026-12-13") == 1
+
+
+def test_splitte_zaehlprobe_fehler_verhindert_loeschen(tmp_path, monkeypatch):
+    _familie_mit_verwaistem_teil(tmp_path)
+    echt = log_rotation._fuehre_zusammen
+
+    def ohne_letzten(teil_dateien, texte):
+        kopf, abschnitte, anzahl, verworfen, fehler = echt(teil_dateien, texte)
+        return kopf, abschnitte[:-1], anzahl, verworfen, fehler
+
+    monkeypatch.setattr(log_rotation, "_fuehre_zusammen", ohne_letzten)
+
+    bericht = log_rotation.splitte(tmp_path / "log.md")
+
+    assert bericht["zaehlprobe_ok"] is False
+    assert any("Zählprobe" in fehler for fehler in bericht["fehler"])
+    assert bericht["geschrieben"] is False
+    assert bericht["entfernt"] == []
+    assert (tmp_path / "log-3.md").exists()
+
+
+def test_splitte_teilfehler_und_wiederholung(tmp_path):
+    pfad = tmp_path / "log.md"
+    text = _log_mit_eintraegen(40)
+    pfad.write_text(text, encoding="utf-8")
+
+    def schreibe(ziel, inhalt):
+        if Path(ziel) == pfad:
+            raise OSError("aktive Datei gesperrt")
+        Path(ziel).parent.mkdir(parents=True, exist_ok=True)
+        Path(ziel).write_text(inhalt, encoding="utf-8", newline="")
+
+    bericht = log_rotation.splitte(pfad, schreibe=schreibe)
+
+    assert bericht["fehler"]
+    assert pfad.read_text(encoding="utf-8") == text  # aktive Datei unverändert
+
+    # Wiederholung mit dem Default-Writer: kanonisch, ohne Duplikat/Verlust.
+    zweiter = log_rotation.splitte(pfad)
+    assert zweiter["fehler"] == []
+    assert zweiter["zaehlprobe_ok"] is True
+    teile = _aktive_teile(tmp_path)
+    assert sum(
+        log_rotation.zaehle_eintraege(teil.read_text(encoding="utf-8"))
+        for teil in teile
+    ) == 40
+    assert all(teil.stat().st_size <= log_rotation.HARTE_GRENZE_BYTES for teil in teile)
+
+
+def test_splitte_kopf_ueber_grenze_ohne_schreiben(tmp_path):
+    pfad = tmp_path / "log.md"
+    text = (
+        "# Projekt-Log\n"
+        + "x" * (log_rotation.HARTE_GRENZE_BYTES + 1)
+        + "\n\n## 2026-12-13\n- A\n"
+    )
+    pfad.write_text(text, encoding="utf-8")
+    vorher = pfad.read_bytes()
+
+    bericht = log_rotation.splitte(pfad)
+
+    assert any("Kopf" in fehler for fehler in bericht["fehler"])
+    assert bericht["geschrieben"] is False
+    assert pfad.read_bytes() == vorher
+    assert _aktive_teile(tmp_path) == [pfad]
+
+
+def test_splitte_familie_unter_grenze_je_teil_bleibt_noop(tmp_path):
+    # Drei Teile à < 300 KiB: die Summe liegt darüber, der Auslöser ist aber
+    # die einzelne Datei – also kein Umschreiben.
+    gross = "x" * 100000
+    (tmp_path / "log.md").write_text(
+        "# Projekt-Log\n\n## 2026-12-13\n- A\n" + gross + "\n\n"
+        "## 2026-12-12\n- B\n" + gross + "\n\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "log-2.md").write_text(
+        "## 2026-11-05\n- C\n" + "y" * 150000 + "\n\n", encoding="utf-8"
+    )
+    stand = _stand(tmp_path)
+
+    bericht = log_rotation.splitte(tmp_path / "log.md")
+
+    assert bericht["fehler"] == []
+    assert bericht["geschrieben"] is False
+    assert bericht["zaehlprobe_ok"] is True
+    assert _stand(tmp_path) == stand
+
+
+def test_archiviere_crlf_bleibt_byte_identisch(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_bytes(
+        (
+            "# Projekt-Log\r\n\r\n"
+            "## 2026-11-05\r\n- A\r\n\r\n"
+            "## 2026-12-05\r\n- B\r\n"
+        ).encode("utf-8")
+    )
+    archiv = tmp_path / "archiv"
+
+    bericht = log_rotation.archiviere(log, archiv, "2026-11-30", trockenlauf=False)
+
+    assert bericht["fehler"] == []
+    assert (archiv / "log-2026-11.md").read_bytes() == (
+        b"## 2026-11-05\r\n- A\r\n\r\n"
+    )
+    assert log.read_bytes() == b"# Projekt-Log\r\n\r\n## 2026-12-05\r\n- B\r\n"
+
+
+def test_injizierter_schreiber_valueerror_wird_gemeldet(tmp_path):
+    log = tmp_path / "log.md"
+    log.write_text(ENTSCHEIDUNGEN, encoding="utf-8")
+
+    def schreibe(ziel, inhalt):
+        raise ValueError("kaputte Injektion")
+
+    bericht = log_rotation.archiviere(
+        log, tmp_path / "archiv", "2026-11-30", trockenlauf=False, schreibe=schreibe
+    )
+
+    assert bericht["fehler"]
+    assert "Schreiben fehlgeschlagen" in bericht["fehler"][0]
+    assert bericht["geschrieben"] is False
+    assert log.read_text(encoding="utf-8") == ENTSCHEIDUNGEN
+
+
+def test_schreibfehler_laesst_keine_temp_datei_zurueck(tmp_path, monkeypatch):
+    pfad = tmp_path / "log.md"
+    pfad.write_text(_log_mit_eintraegen(40), encoding="utf-8")
+    stand = _stand(tmp_path)
+
+    def kein_replace(quelle, ziel):
+        raise OSError("replace gesperrt")
+
+    monkeypatch.setattr(os, "replace", kein_replace)
+
+    bericht = log_rotation.splitte(pfad)
+
+    assert bericht["fehler"]
+    assert list(tmp_path.rglob("*.tmp")) == []
+    assert _stand(tmp_path) == stand
