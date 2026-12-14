@@ -122,3 +122,35 @@ def test_t7_signal_kommt_aus_okf_bundle_nicht_aus_overview(client, monkeypatch):
 
     assert _detail(client, "log.md")["schreibgeschuetzt"] is True
     assert aufrufe, "overview.details fragt okf_bundle.ist_reserviert nicht"
+
+
+# --- A58-Nachlauf: Archivdateien sind sichtbar, aber schreibgeschützt -----
+
+ARCHIV_DATEIEN = ("archiv/log-2026-11.md", "entscheidungen/archiv/log-2026-11.md")
+ARCHIV_TEXT = "---\ntype: Log\ntitle: Archiv\n---\n\n# Archiv\n\n## 2026-11-02: Eintrag\n"
+
+
+@pytest.mark.parametrize("pfad", ARCHIV_DATEIEN)
+def test_t8_archivdetails_sind_schreibgeschuetzt(client, bundle, pfad):
+    _schreibe(bundle, pfad, ARCHIV_TEXT)
+
+    daten = _detail(client, pfad)
+
+    assert daten["schreibgeschuetzt"] is True
+    # Sichtbar heißt lesbar: Inhalt und Einträge kommen unverändert an.
+    assert daten["markdown"].lstrip().startswith("# Archiv")
+
+
+@pytest.mark.parametrize("pfad", ARCHIV_DATEIEN)
+def test_t8_archiv_schreibzugriffe_bleiben_403(client, bundle, pfad):
+    _schreibe(bundle, pfad, ARCHIV_TEXT)
+    vorher = (bundle / pfad).read_bytes()
+
+    nachtrag = client.post("/api/nachtrag", json={"path": pfad, "text": "Test."})
+    meta = client.post("/api/meta", json={"path": pfad, "owner": "mensch"})
+    freigabe = client.post("/api/freigabe", json={"path": pfad, "wert": True})
+
+    assert nachtrag.status_code == 403
+    assert meta.status_code == 403
+    assert freigabe.status_code == 403
+    assert (bundle / pfad).read_bytes() == vorher

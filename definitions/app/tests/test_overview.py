@@ -200,3 +200,36 @@ def test_archiv_symlink_nach_aussen_wird_nicht_gelesen(bundle, tmp_path, monkeyp
     assert _archiv() == []
     # Gelistet wird nur der Elternordner (aktive Teile), nie der Archivordner.
     assert [ordner for ordner in gelesen if ordner.name == ARCHIV] == []
+
+
+# --- A58-Nachlauf: Archiv sichtbar, aber schreibgeschützt ------------------
+
+
+def test_archivdatei_erscheint_in_der_liste(bundle, client):
+    _schreibe(bundle, ENTSCHEIDUNGEN_PFAD)
+    _schreibe(bundle, "entscheidungen/archiv/log-2026-11.md")
+
+    pfade = [eintrag["path"] for eintrag in client.get("/api/overview").get_json()]
+
+    # Die Pfadregel sperrt Schreibwege, nicht die Übersicht (kein stilles Verstecken).
+    assert "entscheidungen/archiv/log-2026-11.md" in pfade
+    # Die namensbasierte Filterung bleibt unverändert (``log.md`` fehlt weiterhin).
+    assert ENTSCHEIDUNGEN_PFAD not in pfade
+
+
+def test_archivdatei_details_sind_schreibgeschuetzt(bundle):
+    _schreibe(bundle, ENTSCHEIDUNGEN_PFAD)
+    _schreibe(bundle, "entscheidungen/archiv/log-2026-11.md")
+
+    assert overview.details("entscheidungen/archiv/log-2026-11.md")["schreibgeschuetzt"] is True
+    assert overview.details(ENTSCHEIDUNGEN_PFAD)["schreibgeschuetzt"] is True
+
+
+def test_normale_datei_bleibt_in_der_liste_schreibbar(bundle):
+    # Kontrollprobe: Die Pfadregel darf normale Dateien nicht mitnehmen.
+    _schreibe(bundle, AUFGABE, "---\ntype: Task\ntitle: \"A1: Test\"\n---\n\n# Ziel\n")
+
+    pfade = [eintrag["path"] for eintrag in overview.liste()]
+
+    assert AUFGABE in pfade
+    assert overview.details(AUFGABE)["schreibgeschuetzt"] is False

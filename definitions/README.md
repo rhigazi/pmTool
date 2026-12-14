@@ -142,7 +142,17 @@ python3 tools/tagesstart.py                 # Startprozedur
 python3 tools/tagesstart.py --url https://… # App-URL zentral setzen
 python3 tools/tagesstart.py --uebersicht    # nur Übersicht
 python3 tools/tagesstart.py --prompts       # nur Startprompts
+python3 tools/tagesstart.py --rotieren-bis 2026-11-30  # Wissens-Logs archivieren (scharf)
+python3 tools/tagesstart.py --kein-index               # ohne QMD-Index-Update
 ```
+
+**Die drei Logs (A58):**
+
+- **Session-Log** `wissen/sessions/log.md`: wird beim Tagesstart nach `wissen/sessions/logs/<datum>.md` archiviert und mit Standardkopf neu angelegt (höchstens ein Tag aktiv); `--keine-rotation` überspringt das.
+- **Wissens-Logs** `wissen/log.md`, `wissen/entscheidungen/log.md`: Vorwarnung in der Übersicht ab 250 KiB je Datei, mechanischer Split ab 300 KiB in aktive Teile `log-2.md`, `log-3.md` … (Split ≠ Archivieren — alle Teile bleiben aktiv und suchbar).
+- **Archivieren** nur mit `--rotieren-bis <YYYY-MM-DD>` durch den Master nach bestätigtem Wellenabschluss; ohne Flag bleibt es beim Trockenlauf-Bericht (Konjunktiv „würden migriert", Vorschau-Stichtag = letzter Tag des Vormonats, Zieldateien „(geplant)", es wird nichts geschrieben). Monatsarchive liegen als `archiv/log-<YYYY-MM>.md` (`-2.md` …) neben dem Log, Einträge bis zum Stichtag wandern dorthin (atomar, Zählprobe, fortgeschrieben statt überschrieben). Exitcodes: 2 bei ungültigem Stichtag, 1 bei Schreib-/Entfernfehlern.
+
+Nach jedem tatsächlichen Schreibvorgang löst der Tagesstart einmal je Lauf `qmd_wissen.py update` aus (best effort, Timeout 60 s); `--kein-index` schaltet das ab. Scheitert das Update, steht im Bericht „Index nicht aktualisiert – Master muss nachholen". Wissens-Logs werden nur über QMD gelesen; `qmd_wissen.py hole <dokument> --eintrag <anker>` liefert genau einen Abschnitt.
 
 ## Wissenssuche (QMD)
 

@@ -132,13 +132,15 @@ def _lese_json(pfad: Path) -> dict | None:
 
 
 def _sperrdateien_der_session(eintrag: dict) -> list[Path]:
-    """Sperrdateien, deren Halter ``eintrag`` ist (A47-Format plus Legacy).
+    """Sperrdateien, deren Halter ``eintrag`` ist (A47/A51-Format plus Legacy).
 
     Primär die A47-Ablage ``wissen/aufgaben/.sperren/*.lock``: Treffer über das
     Feld ``halter`` (Session-ID) oder über den Registry-Namen ``aufgabe:<stamm>``.
-    Das Legacy-Verzeichnis ``wissen/sessions/sperren/`` bleibt zweite Quelle für
-    Alt-Sperren und Datei-Sperren. Dedupe nach aufgelöstem Pfad, damit dieselbe
-    Datei nie doppelt gelöscht oder geloggt wird.
+    A51/P3 ergänzt die Datei-Sperren unter ``…/.sperren/dateien/*.json``, die
+    ausschließlich über den Halter zugeordnet werden. Das Legacy-Verzeichnis
+    ``wissen/sessions/sperren/`` bleibt zweite Quelle für Alt-Sperren.
+    Dedupe nach aufgelöstem Pfad, damit dieselbe Datei nie doppelt gelöscht
+    oder geloggt wird.
     """
     session_id = str(eintrag.get("id") or "")
     namen = {str(name) for name in eintrag.get("sperren") or []}
@@ -164,20 +166,37 @@ def _sperrdateien_der_session(eintrag: dict) -> list[Path]:
             halter = str((daten or {}).get("halter") or "")
             if halter == session_id or pfad.stem in passende_namen:
                 sammle(pfad)
+    datei_verzeichnis = session.datei_sperren_verzeichnis()
+    if datei_verzeichnis.is_dir():
+        for pfad in sorted(datei_verzeichnis.glob(f"*{session.DATEI_SPERR_ENDUNG}")):
+            daten = _lese_json(pfad)
+            if str((daten or {}).get("halter") or "") == session_id:
+                sammle(pfad)
     return treffer
+
+
+def _sperr_bezeichnung(pfad: Path) -> str:
+    """Anzeigename einer Sperrdatei: gesperrter Pfad, sonst der Dateistamm."""
+    daten = _lese_json(pfad)
+    pfad_text = str((daten or {}).get("pfad") or "").strip()
+    return pfad_text or pfad.stem
 
 
 def _gib_sperre_frei(pfad: Path, session_id: str, zeit: datetime) -> bool:
     """Entfernt eine Sperrdatei und loggt nur, wenn sie wirklich existierte.
 
     Erst löschen, dann loggen: Ein Abbruch dazwischen verliert höchstens eine
-    Log-Zeile, erzeugt aber nie eine doppelte.
+    Log-Zeile, erzeugt aber nie eine doppelte. Datei-Sperren (A51) werden mit
+    ihrem gesperrten Pfad statt mit dem Hash-Dateinamen geloggt.
     """
+    bezeichnung = _sperr_bezeichnung(pfad)
     try:
         pfad.unlink()
     except FileNotFoundError:
         return False
-    session.log_zeile(f"Sperre freigegeben: {pfad.stem} (Halter s{session_id})", zeit=zeit)
+    session.log_zeile(
+        f"Sperre freigegeben: {bezeichnung} (Halter s{session_id})", zeit=zeit
+    )
     return True
 
 

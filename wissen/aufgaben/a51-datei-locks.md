@@ -39,7 +39,7 @@ Testdateien: `definitions/tools/tests/test_datei_locks.py` (neu).
 
 # Betroffene Dateien
 
-`definitions/tools/session.py` (erweitern), `definitions/tools/pruefe_sperren.py` (neu), `definitions/tools/tests/test_datei_locks.py` (neu), `.git/hooks`-Vorlage bzw. `definitions/git-hooks/pre-commit` (neu), Spiegel in `tools/`, `.gitignore`.
+`definitions/tools/session.py` (erweitern), `definitions/tools/session_abgleich.py` (Reaper, P3), `definitions/tools/pruefe_sperren.py` (neu), `definitions/tools/tests/test_datei_locks.py` (neu), `definitions/git-hooks/pre-commit` (neu) samt Einbindung, Spiegel `tools/session.py`, `tools/session_abgleich.py`, `tools/pruefe_sperren.py`, `tools/tests/test_datei_locks.py`, `.gitignore` (nur prüfen).
 
 # Kontext
 

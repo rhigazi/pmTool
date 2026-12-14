@@ -136,3 +136,42 @@ Leitplanken: Quelle der Wahrheit ist `definitions/tools/`; `tools/` wird am Ende
 - 2026-12-13 08:12 (PM): Session `ses_d921a7f32ffeT8TqkoWY7VWNs5` geschlossen (pausiert/idle) – Neustart nach dem A50-Merge gemeinsam mit der Projektleitung.
 - 2026-12-13 (Worker `ses_d9108b143ffeZRKBWkGPRf3DtE`, „A56 – Tagesstart“): registriert, Postfach leer, `a56-tagesstart` geclaimt. Tagesstart-Crash reproduziert (`NameError: sys is not defined`, `tools/tagesstart.py:636`); TDD-Fix per coder-Subagent läuft. Statusmeldung an Master (`ses_d91c0b9e7ffe4Npznhs1Vi7nbJ`) per `session.py nachricht` aktuell nicht möglich: Master nicht in Registry registriert („ist nicht registriert“) — Status daher hier dokumentiert, keine Blockade für die Umsetzung.
 - 2026-12-13 (Worker, lokaler Abschluss): TDD-Fix (`import sys` + Subprocess-Regressionstest `test_einstieg_help_ohne_nameerror`, Spiegel byte-identisch) per coder umgesetzt, reviewer ohne kritische/wichtige Befunde, fokussierte Tests je Seite 21 passed (`definitions/tools/tests/test_tagesstart.py` und `tools/tests/test_tagesstart.py` einzeln; kombinierter Aufruf nur Doppel-Modulname-Kollision), `--help` Exit 0. `verify.sh`-Baseline (einmalig zu Ende laufend) Schritt 4 rot: `test_neues_projekt.py::test_verify_nach_reset_ist_gruen` — Fixture kopiert nur `telegram_send.py`+Test, `telegram_send.py:162` importiert `tagesstart` (`ModuleNotFoundError`); vorbestehend seit `c5de91e`, unabhängiger vom `sys`-Fix, gemeinsame Datei = A54-Handover, nicht A56-exklusiv beigelegt. Volle Kette (Root-Suite + verify) läuft nur zentral vor dem Push auf kombiniertem Stand A56+A57; Push erst nach Master-Freigabe — lokaler Commit nur A56-exklusiv, Push zurückgehalten. Fertigmeldung (Hash + fokussierte Testergebnisse) an den Master: directer Postfach-Versand per `session.py nachricht` an `ses_d91c0b9e7ffe4Npznhs1Vi7nbJ` wird mangels Registry-Eintrag des Masters abgelehnt („ist nicht registriert“); fertige Meldung daher im Worker-Kanal an den Master übergeben und hier festgehalten. Nachbar-Tests (Nachbar-Regel, 2026-12-13): `definitions/tools/tests/test_telegram_send.py` 42 passed; `tools/tests/test_neues_projekt.py::test_verify_nach_reset_ist_gruen` 1 failed (13 s, inneres `verify.sh` ✗ – reproduziert den Baseline-Befund: Fixture kopiert `tagesstart` nicht mit, `telegram_send.py` importiert es; vorbestehend seit `c5de91e`, keine Fixes in gemeinsamen Dateien, kein Push).
+
+# Fragen an die Projektleitung
+
+> 2026-12-14 (Session `ses_d8c692a0affeHLxc1WTqHE9Yk1`, „A56 – Referenz“): Referenzstand geprüft
+> (`tools/tests/test_tagesstart.py` 44 passed, `--help` Exit 0, `cmp AGENTS.md definitions/AGENTS.md` identisch).
+> Die folgenden Entscheidungen liegen beim Master bzw. der Projektleitung.
+
+**Q1 – P7-Rest nachziehen?**
+Kontext: `AGENTS.md`/README/Feature-Doku sind erledigt (durch A58 nachgezogen); offen sind `wissen/aufgaben/index.md`
+(A56 steht dort noch als „in Planung“) und ein A56-Eintrag in `wissen/features.md`.
+Offene Entscheidung: Soll ich diese Statuspflege jetzt nachziehen (nur `wissen/`-Dateien, kein Code)?
+Weiter möglich bis zur Antwort: nichts Abhängiges offen; die Arbeit ist vorbereitet.
+Default-Annahme: ja, nachziehen, sobald der Master zustimmt — ich ändere bis dahin nichts.
+
+**Q2 – Wann zentraler Lauf (Root-Suite + `definitions/verify.sh`)?**
+Kontext: A56 hat lokal gefixte Tests (44 passed je Seite), aber P8 verlangt den grünen Gesamtlauf; parallel laufen
+A60 (`tools/tagesplan.py`, 3 Subagenten) und A58. Container hat nur 2 CPUs.
+Offene Entscheidung: Jetzt starten oder warten, bis A60 seinen Lauf beendet hat?
+Weiter möglich bis zur Antwort: fokussierte Tests, Review, Doku.
+Default-Annahme: warten, bis der Master „Lauf frei“ meldet; dann genau ein Gesamtlauf, kein Parallellauf.
+
+**Q3 – Wer behebt den Baseline-Rotpunkt `test_neues_projekt.py::test_verify_nach_reset_ist_gruen`?**
+Kontext: Fixture kopiert `tagesstart` nicht mit, `telegram_send.py` importiert es; vorbestehend seit `c5de91e`,
+gemeinsame Datei = A54-Handover. Ohne Fix bleibt `verify.sh` rot, egal was A56 macht.
+Offene Entscheidung: A54 oder A56?
+Weiter möglich bis zur Antwort: nichts (Datei gehört A54).
+Default-Annahme: A54 behebt, A56 dokumentiert nur.
+
+**Q4 – Push-Freigabe für den A56-Stand (`07b21ad`)?**
+Kontext: Der Commit ist lokal, der Push ist laut `aktuell`-Feld bewusst zurückgehalten.
+Offene Entscheidung: Push erst nach grünem zentralen Lauf und ausdrücklicher Master-Freigabe?
+Weiter möglich bis zur Antwort: keine Push-Aktion.
+Default-Annahme: nicht pushen, bis der Master es ausdrücklich freigibt.
+
+**Q5 – Abschlussstatus von A56?**
+Kontext: `task_status: in Umsetzung`; Abnahme ist Menschenrecht.
+Offene Entscheidung: Soll A56 nach grünem Lauf auf „zur Abnahme“ gesetzt werden, und wer nimmt ab?
+Weiter möglich bis zur Antwort: Status unverändert lassen.
+Default-Annahme: erst nach grünem Gesamtlauf und Master-Entscheid umstellen.

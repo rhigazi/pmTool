@@ -151,6 +151,8 @@ def _wellen_pfad(text: str) -> str:
     name = teile[1]
     if not name.lower().endswith(".md") or name.lower() == ".md":
         raise okf_bundle.EingabeFehler(WELLE_MELDUNG)
+    # Geprüft wird der Pfad ``wellen/<name>.md``; die Namensregel greift, ein
+    # Archivanteil ist bei genau zwei Teilen ausgeschlossen (A58).
     if okf_bundle.ist_reserviert(text):
         raise okf_bundle.EingabeFehler(WELLE_MELDUNG)
 

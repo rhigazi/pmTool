@@ -651,7 +651,10 @@ def test_claim_raeumt_vor_der_sperrpruefung_auf(bundle, monkeypatch):
 
     assert _claim("a") == session.EXIT_OK
 
-    assert aufrufe == ["aufraeumen", "sperrpruefung", "sperre"]
+    # A51/P2: Nach der Aufgaben-Sperre folgen die Datei-Sperren der Aufgabe.
+    # Die Reihenfolge „Abgleich → Sperrprüfung → Anlage“ gilt für die
+    # Aufgaben-Sperre und bleibt der Anfang der Aufrufliste.
+    assert aufrufe[:3] == ["aufraeumen", "sperrpruefung", "sperre"]
 
 
 def test_claim_ohne_session_id_raeumt_nicht_auf(bundle, monkeypatch, capsys):
