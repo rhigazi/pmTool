@@ -105,6 +105,12 @@ Leitplanken: Quelle der Wahrheit ist `definitions/tools/`; `tools/` wird am Ende
 - **Dateien:** `definitions/tools/tagesstart.py`, `definitions/tools/tests/test_tagesstart.py`.
 - **Testfälle:** T5 (A56-Prompt enthält Name, Registrierung, Claim, Gate und Postfach-Pflicht); Master-Prompt mit Koordinationsnamen.
 - **Abhängigkeiten:** P3, P4.
+- **Nachtrag des Masters (2026-12-14):** Jeder Startprompt bekommt eine verbindliche Zeile zum Suchweg —
+  Codefragen über den Code-Graphen (`graphify query|def|outline`, nach Änderungen `graphify update .`),
+  Wissensfragen über QMD (`python3 tools/qmd_wissen.py suche|frage`), `rg` nur als Fallback — plus die Pflicht,
+  im Abschlussbericht eine Zeile `Suchweg: …` zu nennen. Neuer Testfall T5b prüft, dass diese Zeile in Master- und
+  Worker-Prompt steht. Grund: die Regeln stehen in `AGENTS.md`, die generierten Prompts nannten sie bisher nicht —
+  die Worker griffen deshalb zum `rg`-Fallback.
 
 ## P6 – Telegram-Disziplin
 
