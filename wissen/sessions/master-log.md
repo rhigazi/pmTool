@@ -363,3 +363,10 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
 - **Lauf 3:** Worktree `/tmp/opencode/lauf2` (gleicher Pfad) auf `main` = `25c62b8` umgestellt; Root-Suite + `definitions/verify.sh` laufen ohne Worker-Konkurrenz. Logs: `/tmp/opencode/lauf3-pytest.log`, `lauf3-verify.log`, Ergebniszeilen in `/tmp/opencode/lauf3.txt`.
 - **Stand `25c62b8`:** enthält A58 `63613ff`+`8e43f89`, A51 `0f236b2`, A53 `c33177f`+`d26dde0`+`5558de2`, A56 `68090fc`, A60 P3 `09b7fc7` P4 `8082731` P5 `e455439` P6 `88ce4a4` + Testfix `9a31f09`.
 - **Nächste Schritte:** bei Grün Push `main`, dann Abnahme-Übergabe (A58/A51/A53/A56/A60) und A39-Runde; bei Rot Fehlername auswerten.
+
+## 2026-12-14 16:13 — Lauf 3 rot: Ursache A60-P6 an verify.sh
+
+- **Ergebnis Lauf 3** (Stand `25c62b8`): `13 failed, 2577 passed` in 34:42 min, Log `/tmp/opencode/lauf3-pytest.log`.
+- **Ursache (klar zugeordnet):** `88ce4a4` (A60 P6) hat `definitions/verify.sh` um `tools/tagesplan.py` und `tools/tests/test_tagesplan.py` in der Projektdateien-Liste erweitert. Fixture-Projekte (reset/neues Projekt, `test_verteilung` t3/t4/t10, `test_verify_fallback`, `test_setup_verteilung`, `test_verify_graphify`) enthalten diese Dateien nicht → `verify.sh` meldet „✗ tools/tagesplan.py fehlt“ und „Unit-Tests fehlgeschlagen“. Laut A60-Aufgabe war der verify.sh-Eintrag **optional**.
+- **Zweiter, kleiner Befund:** `test_tagesplan_bestand.py::test_t1_blocker_und_parallelitaet_abgebildet` erwartete für A53 `("wartet","offen","laeuft")`; nach meiner Planpflege steht A53 auf `erledigt` → Erwartung auf `("wartet","offen","laeuft","erledigt")` erweitern.
+- **Auftrag:** A60 hat die Rücknahme (verify.sh) plus die Testerwartung inkl. Spiegel; fokussiert dieselben Fixture-Tests. Kein Push, Root-Verify des Masters ist nach dem Fix erneut zu fahren.
