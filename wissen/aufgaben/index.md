@@ -12,6 +12,7 @@ Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in
 * [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](a56-tagesstart.md) - Startprozedur mit Log-Auswertung und -Rotation, Session-Bereinigung nach Startdatum/Boot-ID, Startprompts, zentrale App-URL und Telegram nur bei Handlungsbedarf mit Datei-Link — **in Planung** (Welle 3)
 * [A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken](a57-fragen-kanal.md) - Worker legen Fragen in die Aufgabe und arbeiten weiter; Master meldet per Telegram mit direktem Datei-Link; Antworten per Markierung oder Mensch-Nachtrag — **in Planung** (Welle 3)
 * [A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen](a58-log-archivierung.md) - Session-Log rotiert schon täglich (A56); Projekt- und Entscheidungslog werden bei Wellenabschluss monatsweise in Archivdateien überführt, Ausführung beim Tagesstart, App zeigt weiterhin alles — **offen** (Phase 2 Planung; Vorschlag der Fragen-Session 2026-12-13, nicht freigegeben)
+* [A59: Refactoring & Modularisierung der AGENTS.md](a59-agents-md-refactoring.md) - Root-AGENTS.md schlank halten (max. 150 Zeilen), Bereichsregeln in Unterverzeichnis-AGENTS.md, tiefe Workflows per Progressive Disclosure nach `docs/agents/` — ohne Verlust kritischer Befehle und Sicherheitsgrenzen — **offen** (Phase 2 Planung; PL-Auftrag 2026-12-14, nicht freigegeben)
 
 
 # Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)
