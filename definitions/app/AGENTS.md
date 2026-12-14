@@ -41,7 +41,7 @@ Ergänzende Fachmodule: `arbeitsstand.py` (Feld `aktuell`), `nachtrag.py` (Block
 - `403` für das Menschen-Recht `freigabe` (Aufgabe und Welle) und für jede Anfrage, die es mitgibt.
 - `403` für reservierte Dateien (`index.md`, `log.md`, `features.md`) — auch als Ziel eines Nachtrags.
 - Status setzt die App nur auf `Klarung`, `Geschlossen` oder `Offen`; Pipeline-Status bleibt der KI über die Datei vorbehalten.
-- `owner` schaltet der Mensch um (nur `mensch`/`ai`); die KI führt es im Pipeline-Status.
+- `owner` schaltet der Mensch um, die KI setzt es gemäß Pipeline; andere Werte als `mensch`/`ai` liefern `403`.
 - Alle Prüfungen laufen fail-closed und vollständig vor dem ersten Schreibzugriff; geschrieben wird atomar.
 
 ## Konventionen
