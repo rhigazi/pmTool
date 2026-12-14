@@ -223,9 +223,13 @@ function erstelleArchivGruppe(monat, monatsteile, parse) {
     try {
       const { eintraege, fehler } = await ladeArchivMonat(monatsteile, parse);
       const inhalt = [];
-      titel.textContent = archivTitel(monat, eintraege.length);
       if (eintraege.length > 0) {
+        titel.textContent = archivTitel(monat, eintraege.length);
         inhalt.push(erstelleEintragsListe(eintraege, monatsteile[0].pfad));
+      } else {
+        // Ohne lesbare Einträge bleibt der nackte Monat stehen: „(0 Einträge)"
+        // läse sich wie ein leerer Monat statt wie ein Ladefehler.
+        titel.textContent = monat;
       }
       if (fehler) {
         inhalt.push(erstelleHinweis(ARCHIV_FEHLER));

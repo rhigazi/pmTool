@@ -108,7 +108,7 @@ def ist_archiv(pfad: str | os.PathLike[str]) -> bool:
     rel = _bundle_relativ(pfad)
     if rel is None:
         return False
-    return any(teil.casefold() == ARCHIV_ORDNER for teil in rel.parts[:-1])
+    return any(teil.casefold() == ARCHIV_ORDNER.casefold() for teil in rel.parts[:-1])
 
 
 def ist_reserviert(pfad: str | os.PathLike[str]) -> bool:

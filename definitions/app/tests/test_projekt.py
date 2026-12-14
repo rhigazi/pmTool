@@ -1174,7 +1174,8 @@ def test_t6_aufklappen_mit_unlesbarem_monat_zeigt_nur_den_hinweis():
     gruppe = ergebnis["nachErstem"]
     assert gruppe["links"] == []
     assert gruppe["hinweise"] == ["Archiv nicht lesbar."]
-    assert gruppe["titel"] == "2026-11 (0 Einträge)"
+    # Kein „(0 Einträge)" im Fehlerfall: der nackte Monat bleibt stehen.
+    assert gruppe["titel"] == "2026-11"
     assert ergebnis["fehler"]["sichtbar"] is False
 
 
@@ -1277,7 +1278,6 @@ def test_t6_aufklappen_laedt_nach_komplettem_fehler_erneut():
         "2026-11-01: Zweite Entscheidung",
     ]
     assert ergebnis["nachWiederholung"]["titel"] == "2026-11 (2 Einträge)"
-
 
 
 # A58-Nachlauf: Ein Fehler beim Aufbau der Gruppe (Parse/DOM) bleibt lokal.

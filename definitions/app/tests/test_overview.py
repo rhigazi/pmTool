@@ -173,7 +173,6 @@ def test_archivordner_wird_schreibweisenunabhaengig_gefunden(bundle):
     )
 
 
-
 # --- Pfadschutz ------------------------------------------------------------
 
 
