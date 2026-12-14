@@ -311,6 +311,26 @@ Die Meldung (`art: frage`) trägt Aufgabe, Fragennummern, Anzahl und Detail-Link
 python3 tools/tagesstart.py --url https://…
 ```
 
+### Die drei Logs
+
+Der Tagesstart hält drei Logs klein (A58):
+
+- **Session-Log** `wissen/sessions/log.md`: wird bei jedem Tagesstart nach `wissen/sessions/logs/<datum>.md` archiviert und mit Standardkopf neu angelegt (höchstens ein Tag aktiv); `--keine-rotation` überspringt das.
+- **Wissens-Logs** `wissen/log.md` und `wissen/entscheidungen/log.md`: Vorwarnung in der Übersicht ab **250 KiB** je Datei, mechanischer Split ab **300 KiB** in aktive Teile `log-2.md`, `log-3.md` … Der Split ist **kein** Archivieren — alle Teile bleiben aktiv und werden weiter gelesen.
+- **Archivieren** ist ein eigener, seltener Schritt: Monatsarchive `archiv/log-<YYYY-MM>.md` (`-2.md` … bei Bedarf) entstehen nur mit Stichtag, nur durch den Master und erst nach bestätigtem Wellenabschluss.
+
+```bash
+python3 tools/tagesstart.py                              # Split + Trockenlauf-Bericht (nichts wird geschrieben)
+python3 tools/tagesstart.py --rotieren-bis 2026-11-30    # Einträge bis 30.11. ins Monatsarchiv
+python3 tools/tagesstart.py --kein-index                 # ohne QMD-Index-Update
+```
+
+Ohne `--rotieren-bis` bleibt es beim Trockenlauf-Bericht: Er nennt im Konjunktiv („Einträge würden migriert") nur abgeschlossene Monate — Vorschau-Stichtag ist der **letzte Tag des Vormonats** — und kennzeichnet die Zieldateien als „(geplant)"; geschrieben wird nichts. Mit `--rotieren-bis <YYYY-MM-DD>` wird scharf archiviert; ein ungültiges Datum endet mit Exit 2, Schreib- oder Entfernfehler mit Exit 1.
+
+Wurde tatsächlich eine Logdatei geschrieben, frischt der Tagesstart den QMD-Index einmal je Lauf auf (`qmd_wissen.py update`, best effort, Timeout 60 s); `--kein-index` schaltet das ab. Scheitert das Update, steht im Bericht „Index nicht aktualisiert – Master muss nachholen".
+
+Wissens-Logs werden nie vollständig gelesen: Die Suche läuft über QMD (`suche`/`frage`, dann `hole`/`mehr`), und `python3 tools/qmd_wissen.py hole <dokument> --eintrag <anker>` liefert genau einen Abschnitt. Die App zeigt aktive Teile normal und je Archivmonat eine eingeklappte Gruppe.
+
 ## Master-Worker-Protokoll
 
 Der Master steuert Worker-Sessions über das Datei-Postfach (dauerhaft, auditierbar) plus Push. Nachrichten tragen `id`, `art` (`auftrag`, `statusabfrage`, `antwort`, `status`, `frage`), `bezug`, optional `faellig` und `prioritaet`; alte Nachrichten ohne diese Felder bleiben lesbar. Die Wache erkennt hängende Worker und eskaliert bis zur Unterbrechung:
