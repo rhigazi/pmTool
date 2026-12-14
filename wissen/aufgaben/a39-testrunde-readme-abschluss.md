@@ -8,7 +8,7 @@ phase: 6 Test
 priority: hoch
 assigned_to: coder
 owner: mensch
-aktuell: "PM: Baseline gruen (App 1773, Tools 241, Session 133) - gemeinsame Runde S1-S16 ausstehend"
+aktuell: "PM: 6 Fragen an den Master gemeldet (Q1-Q6 in der Aufgabe), Entwurf S1-S16 liegt vor - claim blockiert durch a53 (features.md) und a60 (log.md)"
 freigabe: true
 ---
 
@@ -41,6 +41,51 @@ Keine Code-Tests — Prüfschritte des `documenter`/PM: README-Befehle im frisch
 # Betroffene Dateien
 
 - `README.md` (final), `docs/uebergabeprotokoll.md`, `wissen/entscheidungen/log.md`, `wissen/log.md`, `wissen/features.md`.
+
+# Fragen an die Projektleitung
+
+Stand 2026-12-14 (PM, Session `ses_d8c68faecffe0zfOCEqZ9MWFCx`). Vorgabe der Projektleitung im Chat: „alle Fragen an den Master schicken" — die Fragen liegen hier und werden zusätzlich per `session.py frage melden` an die Master-Session gemeldet.
+
+**Q1 — Runde oder Abschluss ohne Runde?**
+Kontext: A39 ist seit 2026-11-16 in Phase 6; die gemeinsame Runde (S1–S16) ist nie gelaufen, Test-Befunde der Projektleitung liegen nicht vor. Offene Entscheidung: (a) gemeinsame Testrunde jetzt durchführen, (b) A39 ohne Runde abschließen (README/Teststand final, Lückenliste final, Aufgabe schließen), (c) nur AK-4 (README) nachziehen und Runde später. Bis zur Antwort: keine. Default-Annahme: (a) — die Runde ist Kern des Ziels; ich bereite die Szenarien vor.
+
+**Q2 — Szenarioliste S1–S16 existiert nicht.**
+Kontext: Nur die technischen UI-Szenarien S1–S5 sind belegt; eine Liste S1–S16 ist nirgends dokumentiert (Rundenzahl stammt aus der Statuszeile). Offene Entscheidung: Soll ich S1–S16 als konkrete Prüfschritte (App + CLI) entwerfen und wer gibt sie frei? Bis zur Antwort: Entwurf vorbereiten. Default-Annahme: Ich entwerfe sie, Freigabe durch die Projektleitung vor der Runde.
+
+**Q3 — README-Zahlen und Lock-Konflikt.**
+Kontext: `README.md` nennt App 1690 / Root 1789 (Stand 2026-11-16), aktuell sind es 2234 (Root) bzw. 1994. Gleichzeitig ist `definitions/README.md` durch die A60-Session geändert (uncommitted) und `wissen/features.md`/`wissen/log.md` sind durch A53/A60 gesperrt — der `claim` für A39 scheitert genau daran. Offene Entscheidung: Soll ich die README-Zahlen erst nach Abschluss von A53/A60 nachziehen (Konfliktvermeidung) und bekommt A39 dafür eine eingegrenzte Sperre? Bis zur Antwort: Zahlenstand erheben, nichts schreiben. Default-Annahme: Nachziehen erst nach A53/A60, A39 erhält eine Sperre ohne `features.md`/`log.md`.
+
+**Q4 — A21-Fenster-Smoke.**
+Kontext: Der Desktop-Modus ist abgeschlossen, der echte Fenster-Smoke (pywebview) braucht eine Maschine mit Display und steht als Abnahme-Restvermerk. Offene Entscheidung: Restvermerk akzeptieren oder Nachweis verlangen (dann braucht es eine Display-Umgebung)? Bis zur Antwort: offen lassen. Default-Annahme: Restvermerk bleibt, A39 schließt ihn nicht.
+
+**Q5 — K-Klammern der Lückenliste (Abschnitt 3).**
+Kontext: Noch offen sind u. a. A40-K1 (`-e` statt `-f`), A40-K4 (`WISSEN_DATEIEN` doppelt gepflegt, Drift-Risiko), A36-K5 (Kosmetik), A38-K3 (CSS `.anker-ziel`), A38-K6 (bewusst keine Aktion). Offene Entscheidung: Welche davon sind Pflicht für den A39-Abschluss, welche werden Folgeaufgaben, welche bleiben bewusst offen? Bis zur Antwort: Liste priorisieren. Default-Annahme: A40-K1/K4 als Folgeaufgaben (Drift-Risiko), Rest dokumentiert offen.
+
+**Q6 — A39 fehlt im Tagesplan 2026-12-14.**
+Kontext: `wissen/sessions/tagesplan.md` führt A58/A59/A60/A53, aber A39 nicht — der Abschluss-Meilenstein ist aus der Planung gefallen. Offene Entscheidung: Soll der Master A39 einsortieren (und vor oder nach A58/A59-Push)? Bis zur Antwort: unabhängige Vorarbeit. Default-Annahme: A39 nach dem zentralen Lauf/Push einsortieren.
+
+## Vorschlag Szenarioliste S1–S16 (Entwurf 2026-12-14, offen zu Q2)
+
+Je Szenario: Prüfschritt → Erwartung. Befunde kommen mit Beobachtung/Auswirkung/Vorschlag in `docs/lueckenliste-a39.md` Abschnitt 1.
+
+| # | Bereich | Prüfschritt | Erwartung |
+|---|---|---|---|
+| S1 | App Start/Übersicht | App öffnen, Liste laden, Filter (Status/Welle/owner) und Suche kombinieren | Treffer konsistent, keine Konsolenfehler |
+| S2 | App Detail | Detail öffnen, Log-Anker aus Entscheidungs-/Projekt-Log anspringen | Sprung landet am Abschnitt, Hervorhebung sichtbar |
+| S3 | App Anlegen | Neue Aufgabe aus der App anlegen (ohne `aNN-`), annehmen + Kennung vergeben | Datei + Index-Eintrag sofort da, Status `offen`, `owner: ai` |
+| S4 | App Nachträge | Mensch-Nachtrag mit `Q<N>`-Bezug schreiben, Worker quittiert | Nachtrag erscheint, Antwort/Verarbeitet-Kette vollständig |
+| S5 | Freigabe-Gate | Freigabe über App-Knopf; Gegenprobe `POST /api/meta` mit `freigabe: true` | App setzt frei, API endet 403 |
+| S6 | Wellen | Welle zuordnen, ohne Wellen-Freigabe beauftragen, dann Welle freigeben | Erst gesperrt (UND-Gate), nach Freigabe frei |
+| S7 | Unter-Aufgaben | Unter-Aufgabe `A{xxx}.{uuu}` anlegen und in der Detailansicht prüfen | Genau eine Ebene, Kennung/Dateiname korrekt, Tastaturbedienung (A11y-Klammer) |
+| S8 | Arbeitsstatus | Subagent beauftragen, „Was passiert gerade" prüfen | Rolle + Tätigkeit sichtbar, `aktuell` gepflegt |
+| S9 | Schreibschutz | Fremd gehaltene Datei bearbeiten lassen | `schreibgeschuetzt`-Signal statt stillem Überschreiben |
+| S10 | Sessions | Reiter Sessions: Einträge, Sperren, Postfach; falschen Eintrag zur Löschung markieren | Anzeige vollständig, Markierung über Menschen-Kanal |
+| S11 | Neues Projekt | `start.sh` in Ziel mit `wissen/`, dann `--neu` | Interaktiver Reset-Vorschlag mit Backup, kein Datenverlust |
+| S12 | CLI Sperren | `claim` auf belegte Aufgabe, paralleler zweiter `claim`, `release` | Konflikt mit Halter genannt, kein Doppel-Claim, Freigabe räumt auf |
+| S13 | CLI Postfach | `nachricht senden` + `postfach lesen/quittieren`, `frage melden` | Nachricht kommt an, Quittung sichtbar, Master-Meldung mit Detail-Link |
+| S14 | CLI Tagesstart/Plan | `tagesstart.py`, `tagesplan.py pruefen`/`naechster` | Startprompts korrekt, Plan ohne Befunde, nächster Schritt stimmt |
+| S15 | Verteilung | Frisches Ziel: `setup.sh`/`setup.sh --wissen`, `verify.sh` | Exit 0, Gerüst-Hinweis nur ohne `--wissen`, Quelle↔Spiegel byte-gleich |
+| S16 | Doku/README | README-Befehle im frischen Klon Copy-Paste, Testzahlen gegen Lauf | Befehle laufen, Zahlen stimmen mit Suite überein |
 
 # Ergebnisse
 ## 2026-11-16 — PM/tester/documenter: Technische Testrunde + README-Abschluss erledigt

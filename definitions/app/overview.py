@@ -2,8 +2,10 @@
 
 Basis sind :mod:`okf_bundle` (Pfadschutz, Frontmatter-I/O, Scan) und
 :mod:`status` (UI-Status, owner-Default). Die Übersicht listet alle
-nicht-reservierten ``.md``-Dateien, absteigend nach ``zuletzt_geaendert``
-(Datei-Mtime, ISO 8601) und bei Gleichstand aufsteigend nach ``path``.
+namensbasiert nicht-reservierten ``.md``-Dateien, absteigend nach
+``zuletzt_geaendert`` (Datei-Mtime, ISO 8601) und bei Gleichstand aufsteigend
+nach ``path``; Archivdateien sind sichtbar, schreibgeschützt meldet sie erst
+:func:`details`.
 
 Eine einzelne unlesbare Datei darf die Übersicht nicht scheitern lassen;
 Fehlermeldungen nennen nie Dateipfade oder OS-Details.
@@ -50,7 +52,9 @@ def liste(praefix: str | None = None) -> list[dict]:
     """Übersichtseinträge aller Punkte; ``praefix`` grenzt auf einen Ordner ein.
 
     ``praefix="aufgaben"`` liefert nur ``aufgaben/*``, ``praefix="wellen"`` nur
-    ``wellen/*``. Ohne Präfix erscheinen alle nicht-reservierten ``.md``-Dateien.
+    ``wellen/*``. Ohne Präfix erscheinen alle ``.md``-Dateien außer den
+    namensbasiert reservierten; Archivdateien bleiben sichtbar, ihr Schreibschutz
+    zeigt sich erst in :func:`details`.
     """
     pfade = okf_bundle.scan()
     praefix = praefix.strip("/") if praefix else None
@@ -74,8 +78,9 @@ def details(pfad: str) -> dict:
     top-level aus :mod:`status` abgeleitet (A35) — die einzige Mapping-Quelle;
     die Detailansicht spiegelt die Tabelle nicht mehr. ``owner_default`` ist die
     wirksame Anzeige-Zuständigkeit (explizites ``owner`` vor Status-Default).
-    ``schreibgeschuetzt`` (A36) markiert reservierte KI-Dateien; die Liste der
-    reservierten Namen lebt ausschließlich in :mod:`okf_bundle`. Listen führen
+    ``schreibgeschuetzt`` (A36) markiert reservierte KI-Dateien und — seit dem
+    A58-Nachlauf — jede Datei unterhalb eines ``archiv``-Ordners; die Regel lebt
+    ausschließlich in :mod:`okf_bundle`. Listen führen
     kein Schreibschutz-Feld, weil sie keine Schreibaktionen haben; ein Symlink
     auf eine reservierte Datei kann dort als Kante erscheinen (``scan`` filtert
     namensbasiert), die Schreib-UI entfällt in Listen ohnehin. Aufgaben

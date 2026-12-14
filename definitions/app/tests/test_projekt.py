@@ -984,6 +984,52 @@ return {
 };
 """
 
+# A58-Nachlauf: Die Archivgruppe lädt erst beim Aufklappen (`toggle`); das
+# Szenario erfasst den Ladezustand, das erste Aufklappen und ein zweites
+# Aufklappen nach dem Zuklappen (darf nicht erneut laden).
+SZENARIO_A58_AUFKLAPPEN = r"""
+__LADEN__
+const gruppen = bei("__CONTAINER__").alleKnoten().filter((k) => k.marke === "details");
+const erfasse = (gruppe) => ({
+  titel: gruppe.kinder[0].textContent,
+  offen: gruppe.open,
+  links: gruppe.alleKnoten()
+    .filter((k) => k.marke === "a")
+    .map((k) => ({ text: k.textContent, href: k.href })),
+  hinweise: gruppe.alleKnoten()
+    .filter((k) => k.classList.contains("leer"))
+    .map((k) => k.textContent),
+});
+const vorher = { gruppen: gruppen.map(erfasse), abgerufen: aufrufe.map((a) => a.datei) };
+
+const ziel = gruppen[0];
+ziel.open = true;
+await ausloesen(ziel, "toggle");
+const nachErstem = erfasse(ziel);
+const aufrufeNachErstem = aufrufe.length;
+
+ziel.open = false;
+await ausloesen(ziel, "toggle");
+ziel.open = true;
+await ausloesen(ziel, "toggle");
+
+return {
+  vorher,
+  nachErstem,
+  aufrufeNachErstem,
+  aufrufeNachZweitem: aufrufe.length,
+  aufrufe: aufrufe.map((a) => a.datei),
+  fehler: { sichtbar: sichtbar("fehler"), text: bei("fehler").textContent },
+};
+"""
+
+
+def szenario_aufklappen(container: str, laden: str) -> str:
+    return (
+        SZENARIO_A58_AUFKLAPPEN.replace("__CONTAINER__", container).replace("__LADEN__", laden)
+    )
+
+
 
 @ohne_node
 def test_t6_entscheidungen_aktive_teile_und_eingeklapptes_archiv():
@@ -999,43 +1045,33 @@ def test_t6_entscheidungen_aktive_teile_und_eingeklapptes_archiv():
         },
     )
 
-    # Aktive Teile stehen wie bisher offen da; neue Teile folgen einsortiert.
+    # A58-Nachlauf: bewusst angepasst — die aktive Liste wird nach `datum`
+    # absteigend sortiert statt in Dateireihenfolge; der Teil-2-Eintrag vom
+    # 2026-12-13 steht deshalb vorn.
     assert ergebnis["aktive"] == [
+        {
+            "text": "2026-12-13: Dritte Entscheidung",
+            "href": f"{DETAIL_VORSCHLAG}entscheidungen%2Flog-2.md#2026-12-13-dritte-entscheidung",
+        }
+    ] + [
         {
             "text": f"{eintrag['datum']}: {eintrag['titel']}",
             "href": f"{DETAIL_VORSCHLAG}entscheidungen%2Flog.md#{eintrag['anker']}",
         }
         for eintrag in LOG_ERWARTET
-    ] + [
-        {
-            "text": "2026-12-13: Dritte Entscheidung",
-            "href": f"{DETAIL_VORSCHLAG}entscheidungen%2Flog-2.md#2026-12-13-dritte-entscheidung",
-        }
     ]
-    # Je Archivmonat eine Gruppe: Standard eingeklappt, Monat und Anzahl im Titel.
+    # Je Archivmonat eine Gruppe: Standard eingeklappt, nur der Monat im Titel;
+    # Anzahl und Einträge entstehen erst beim Aufklappen (kein Eager-Laden).
     assert len(ergebnis["gruppen"]) == 1
     gruppe = ergebnis["gruppen"][0]
-    assert gruppe["titel"] == "2026-11 (2 Einträge)"
+    assert gruppe["titel"] == "2026-11"
     assert gruppe["offen"] is False
+    assert gruppe["links"] == []
     assert gruppe["hinweise"] == []
-    # Aufklappen zeigt die Einträge; der Link kodiert Archivpfad und A38-Anker.
-    assert gruppe["links"] == [
-        {
-            "text": "2026-11-02: Erste Entscheidung",
-            "href": f"{DETAIL_VORSCHLAG}entscheidungen%2Farchiv%2Flog-2026-11.md"
-            "#2026-11-02-erste-entscheidung",
-        },
-        {
-            "text": "2026-11-01: Zweite Entscheidung",
-            "href": f"{DETAIL_VORSCHLAG}entscheidungen%2Farchiv%2Flog-2026-11.md"
-            "#2026-11-01-zweite-entscheidung",
-        },
-    ]
     assert ergebnis["fehler"]["sichtbar"] is False
     assert ergebnis["abgerufen"] == [
         f"/api/file {ENTSCHEIDUNGEN_PFAD}",
         "/api/file entscheidungen/log-2.md",
-        f"/api/file {ARCHIV_NOV}",
     ]
 
 
@@ -1055,10 +1091,7 @@ def test_t6_archivmonate_neueste_zuerst():
         },
     )
 
-    assert [gruppe["titel"] for gruppe in ergebnis["gruppen"]] == [
-        "2026-12 (1 Eintrag)",
-        "2026-11 (2 Einträge)",
-    ]
+    assert [gruppe["titel"] for gruppe in ergebnis["gruppen"]] == ["2026-12", "2026-11"]
     assert all(gruppe["offen"] is False for gruppe in ergebnis["gruppen"])
 
 
@@ -1075,17 +1108,134 @@ def test_t6_unlesbares_archiv_laesst_aktive_liste_nutzbar():
     )
 
     assert len(ergebnis["aktive"]) == len(LOG_ERWARTET)
-    assert ergebnis["gruppen"][0]["hinweise"] == ["Archiv nicht lesbar."]
-    assert ergebnis["gruppen"][0]["links"] == []
-    # A58-Nachbesserung: ein fehlender Teil setzt kein globales Fehlerband.
+    # Der Fehler liegt bis zum Aufklappen nicht an: kein Eager-Laden, kein Band.
+    assert ergebnis["gruppen"][0]["titel"] == "2026-11"
+    assert ergebnis["gruppen"][0]["hinweise"] == []
+    assert ergebnis["fehler"]["sichtbar"] is False
+    assert ergebnis["abgerufen"] == [f"/api/file {ENTSCHEIDUNGEN_PFAD}"]
+
+
+@ohne_node
+def test_t6_aufklappen_laedt_nur_den_monat_und_nicht_erneut():
+    laden = "await projekt.ladeEntscheidungenAnsicht();"
+    ergebnis = dom(
+        szenario_aufklappen("liste-entscheidungen", laden),
+        antworten={
+            ENTSCHEIDUNGEN_PFAD: antwort_mit_teilen(
+                archiv=[
+                    {"monat": "2026-11", "teil": 1, "pfad": ARCHIV_NOV},
+                    {"monat": "2026-12", "teil": 1, "pfad": ARCHIV_DEZ},
+                ],
+            ),
+            ARCHIV_NOV: teil_antwort(ARCHIV_NOV_MD),
+            ARCHIV_DEZ: teil_antwort(ARCHIV_DEZ_MD),
+        },
+    )
+
+    # Beim reinen Laden wird kein Archivpfad angefragt (A58-Nachlauf).
+    assert ergebnis["vorher"]["abgerufen"] == [ENTSCHEIDUNGEN_PFAD]
+    assert [gruppe["titel"] for gruppe in ergebnis["vorher"]["gruppen"]] == ["2026-12", "2026-11"]
+    assert all(gruppe["links"] == [] for gruppe in ergebnis["vorher"]["gruppen"])
+
+    # Erstes Aufklappen lädt genau die Teile des Monats und zeigt die Einträge.
+    assert ergebnis["aufrufeNachErstem"] == 2
+    # Der letzte Request ist der Monatsteil der aufgeklappten Gruppe.
+    assert ergebnis["aufrufe"][-1] == ARCHIV_DEZ
+    aufgeklappt = ergebnis["nachErstem"]
+    assert aufgeklappt["offen"] is True
+    assert aufgeklappt["titel"] == "2026-12 (1 Eintrag)"
+    assert aufgeklappt["links"] == [
+        {
+            "text": "2026-12-01: Dezember-Entscheidung",
+            "href": f"{DETAIL_VORSCHLAG}entscheidungen%2Farchiv%2Flog-2026-12.md"
+            "#2026-12-01-dezember-entscheidung",
+        }
+    ]
+    assert aufgeklappt["hinweise"] == []
+
+    # Zweites Aufklappen liest nicht erneut.
+    assert ergebnis["aufrufeNachZweitem"] == ergebnis["aufrufeNachErstem"]
+    assert ergebnis["fehler"]["sichtbar"] is False
+
+
+@ohne_node
+def test_t6_aufklappen_mit_unlesbarem_monat_zeigt_nur_den_hinweis():
+    laden = "await projekt.ladeEntscheidungenAnsicht();"
+    ergebnis = dom(
+        szenario_aufklappen("liste-entscheidungen", laden),
+        antworten={
+            ENTSCHEIDUNGEN_PFAD: antwort_mit_teilen(
+                archiv=[{"monat": "2026-11", "teil": 1, "pfad": ARCHIV_NOV}],
+            ),
+            ARCHIV_NOV: {"status": 404, "koerper": {"error": "Datei nicht gefunden."}},
+        },
+    )
+
+    gruppe = ergebnis["nachErstem"]
+    assert gruppe["links"] == []
+    assert gruppe["hinweise"] == ["Archiv nicht lesbar."]
+    assert gruppe["titel"] == "2026-11 (0 Einträge)"
+    assert ergebnis["fehler"]["sichtbar"] is False
+
+
+# A58-Nachlauf: Ein Fehler beim Aufbau der Gruppe (Parse/DOM) bleibt lokal.
+SZENARIO_A58_AUFKLAPPEN_MIT_DOM_FEHLER = r"""
+await projekt.ladeEntscheidungenAnsicht();
+const gruppen = bei("liste-entscheidungen").alleKnoten().filter((k) => k.marke === "details");
+const echtesCreateElement = document.createElement;
+document.createElement = (marke) => {
+  if (marke === "ul") throw new Error("DOM kaputt");
+  return echtesCreateElement(marke);
+};
+const ziel = gruppen[0];
+ziel.open = true;
+let abgelehnt = null;
+try {
+  await ausloesen(ziel, "toggle");
+} catch (fehler) {
+  abgelehnt = String(fehler && fehler.message ? fehler.message : fehler);
+}
+document.createElement = echtesCreateElement;
+return {
+  abgelehnt,
+  titel: ziel.kinder[0].textContent,
+  hinweise: ziel.alleKnoten()
+    .filter((k) => k.classList.contains("leer"))
+    .map((k) => k.textContent),
+  links: ziel.alleKnoten().filter((k) => k.marke === "a").length,
+  fehler: { sichtbar: sichtbar("fehler"), text: bei("fehler").textContent },
+};
+"""
+
+
+@ohne_node
+def test_t6_fehler_beim_aufbau_der_gruppe_bleibt_lokal():
+    # `parse` bekommt nur geprüfte Strings (`istDateiAntwort`); ein Fehler im
+    # Aufbau (hier: DOM) muss im selben try-Block landen und darf nicht als
+    # unbehandelte Rejection enden.
+    ergebnis = dom(
+        SZENARIO_A58_AUFKLAPPEN_MIT_DOM_FEHLER,
+        antworten={
+            ENTSCHEIDUNGEN_PFAD: antwort_mit_teilen(
+                archiv=[{"monat": "2026-11", "teil": 1, "pfad": ARCHIV_NOV}],
+            ),
+            ARCHIV_NOV: teil_antwort(ARCHIV_NOV_MD),
+        },
+    )
+
+    assert ergebnis["abgelehnt"] is None
+    assert ergebnis["hinweise"] == ["Archiv nicht lesbar."]
+    assert ergebnis["links"] == 0
     assert ergebnis["fehler"]["sichtbar"] is False
 
 
 @ohne_node
 def test_t6_teilweise_unlesbares_archiv_zeigt_eintraege_und_hinweis():
-    # Ein kaputter Geschwisterteil ersetzt die lesbaren Einträge nicht.
+    # Ein kaputter Geschwisterteil ersetzt die lesbaren Einträge nicht; der
+    # Hinweis steht lokal in der Gruppe, ohne globales Fehlerband.
+    laden = "await projekt.ladeEntscheidungenAnsicht();"
     ergebnis = dom(
-        SZENARIO_A58_ENTSCHEIDUNGEN,
+        szenario_aufklappen("liste-entscheidungen", laden),
         antworten={
             ENTSCHEIDUNGEN_PFAD: antwort_mit_teilen(
                 archiv=[
@@ -1101,12 +1251,13 @@ def test_t6_teilweise_unlesbares_archiv_zeigt_eintraege_und_hinweis():
         },
     )
 
-    gruppe = ergebnis["gruppen"][0]
+    gruppe = ergebnis["nachErstem"]
     assert [link["text"] for link in gruppe["links"]] == [
         "2026-11-02: Erste Entscheidung",
         "2026-11-01: Zweite Entscheidung",
     ]
     assert gruppe["hinweise"] == ["Archiv nicht lesbar."]
+    assert gruppe["titel"] == "2026-11 (2 Einträge)"
     assert ergebnis["fehler"]["sichtbar"] is False
 
 
@@ -1232,8 +1383,39 @@ def test_t6_projekt_log_aktive_teile_inline_und_archiv_eingeklappt():
     assert ergebnis["ueberschriften"] == ["Projekt-Log", "Projekt-Log (Teil 2)"]
     assert len(ergebnis["gruppen"]) == 1
     gruppe = ergebnis["gruppen"][0]
-    assert gruppe["titel"] == "2026-11 (2 Einträge)"
+    # A58-Nachlauf: eingeklappt und noch nicht geladen — nur der Monat im Titel.
+    assert gruppe["titel"] == "2026-11"
     assert gruppe["offen"] is False
+    assert gruppe["links"] == []
+    assert ergebnis["abgerufen"] == [
+        "/api/file log.md",
+        f"/api/file {PROJEKT_LOG_TEIL}",
+    ]
+
+
+@ohne_node
+def test_t6_projekt_archiv_laedt_beim_aufklappen():
+    laden = 'await projekt.ladeProjektAnsicht({ unterpunkt: "log" });'
+    ergebnis = dom(
+        szenario_aufklappen("liste-projekt", laden),
+        antworten={
+            "log.md": antwort_mit_teilen(
+                fortsetzung=[PROJEKT_LOG_TEIL],
+                archiv=[{"monat": "2026-11", "teil": 1, "pfad": PROJEKT_ARCHIV}],
+                markdown=PROJEKT_LOG_MD,
+            ),
+            PROJEKT_LOG_TEIL: teil_antwort(PROJEKT_LOG_TEIL_MD),
+            PROJEKT_ARCHIV: teil_antwort(PROJEKT_ARCHIV_MD),
+        },
+    )
+
+    assert ergebnis["vorher"]["abgerufen"] == ["log.md", PROJEKT_LOG_TEIL]
+    assert ergebnis["vorher"]["gruppen"][0]["titel"] == "2026-11"
+    assert ergebnis["vorher"]["gruppen"][0]["links"] == []
+
+    gruppe = ergebnis["nachErstem"]
+    assert ergebnis["aufrufeNachErstem"] == 3
+    assert gruppe["titel"] == "2026-11 (2 Einträge)"
     # Datierte Einträge ohne Titel zeigen das Datum; Link in die Archivdatei.
     assert gruppe["links"] == [
         {
@@ -1245,11 +1427,8 @@ def test_t6_projekt_log_aktive_teile_inline_und_archiv_eingeklappt():
             "href": f"{DETAIL_VORSCHLAG}archiv%2Flog-2026-11.md#2026-11-15",
         },
     ]
-    assert ergebnis["abgerufen"] == [
-        "/api/file log.md",
-        f"/api/file {PROJEKT_LOG_TEIL}",
-        f"/api/file {PROJEKT_ARCHIV}",
-    ]
+    assert ergebnis["aufrufeNachZweitem"] == ergebnis["aufrufeNachErstem"]
+    assert ergebnis["fehler"]["sichtbar"] is False
 
 
 @ohne_node
@@ -1268,3 +1447,70 @@ def test_t6_projekt_fehlender_aktiver_teil_zeigt_lokalen_hinweis():
     assert ergebnis["ueberschriften"] == ["Projekt-Log"]
     assert ergebnis["hinweise"] == ["Weiterer Teil nicht lesbar."]
     assert ergebnis["fehler"]["sichtbar"] is False
+
+
+# --- A58-Nachlauf: defensive Datumssortierung ------------------------------
+
+
+@ohne_node
+def test_sortiere_nach_datum_ist_stabil_und_defensiv():
+    eintraege = [
+        {"datum": "2026-11-14", "titel": "A"},
+        {"datum": "", "titel": "B"},
+        {"datum": "2026-11-14", "titel": "C"},
+        {"datum": "2026-12-01", "titel": "D"},
+        {"titel": "E"},
+        {"datum": "2026-02-30", "titel": "F"},
+    ]
+
+    # Absteigend nach Datum; Gleichstand und ungültige Daten behalten ihre
+    # Reihenfolge, die ungültigen stehen am Ende.
+    assert [eintrag["titel"] for eintrag in js("projekt.sortiereNachDatum(daten)", eintraege)] == [
+        "D",
+        "A",
+        "C",
+        "B",
+        "E",
+        "F",
+    ]
+
+
+@ohne_node
+def test_aktive_eintraege_werden_absteigend_sortiert():
+    # Fixture mit „falscher" Teilreihenfolge: Teil 2 ist neuer als die aktive
+    # Datei. Die alte Konvention (Dateireihenfolge) würde hier falsch sortieren.
+    ergebnis = dom(
+        SZENARIO_T1,
+        antworten={
+            ENTSCHEIDUNGEN_PFAD: antwort_mit_teilen(
+                fortsetzung=["entscheidungen/log-2.md"],
+            ),
+            "entscheidungen/log-2.md": teil_antwort(LOG_TEIL_MD),
+        },
+    )
+
+    assert [eintrag["text"] for eintrag in ergebnis["eintraege"]] == [
+        "2026-12-13: Dritte Entscheidung",
+        "2026-11-14: Moli-Frage — Standardentscheidung Harness",
+        "2026-11-13: Navigation mit fünf Hauptpunkten",
+    ]
+
+
+@ohne_node
+def test_ungueltiges_datum_rutscht_ans_ende():
+    markdown = (
+        "# Entscheidungslog\n"
+        "\n"
+        "## 2026-13-45: Ungültiges Datum\n"
+        "\n"
+        "## 2026-11-14: Gültiges Datum\n"
+    )
+    ergebnis = dom(
+        SZENARIO_T1,
+        antworten={ENTSCHEIDUNGEN_PFAD: {"status": 200, "koerper": {"frontmatter": {}, "markdown": markdown}}},
+    )
+
+    assert [eintrag["text"] for eintrag in ergebnis["eintraege"]] == [
+        "2026-11-14: Gültiges Datum",
+        "2026-13-45: Ungültiges Datum",
+    ]

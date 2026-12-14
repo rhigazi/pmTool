@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "coder: P1/P2 umgesetzt – 52 Tests gruen, Review bestanden (kein Push)"
+aktuell: "coder: P4 Tagesplan-Regel in AGENTS.md + Detail-Dokument (test-first, kein Push)"
 freigabe: true
 ---
 # Ziel

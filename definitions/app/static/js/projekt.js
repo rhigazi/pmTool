@@ -171,28 +171,59 @@ function archivTitel(monat, anzahl) {
   return `${monat} (${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträge"})`;
 }
 
+/** Liest die Teile eines Archivmonats; `fehler` markiert unlesbare Teile. */
+async function ladeArchivMonat(monatsteile, parse) {
+  const eintraege = [];
+  let fehler = false;
+  for (const teil of monatsteile) {
+    const daten = await ladeTeil(teil.pfad);
+    if (daten === null) {
+      fehler = true;
+      continue;
+    }
+    eintraege.push(...parse(daten.markdown, teil.pfad));
+  }
+  return { eintraege, fehler };
+}
+
 /**
  * Eingeklappte Gruppe je Archivmonat (`<details>` ohne `open`); aufklappen
  * zeigt die Einträge mit Link in die tatsächliche Archivdatei (A58, A38).
- * Ein unlesbarer Teil ergänzt einen Hinweis, ersetzt die lesbaren Einträge
- * der Geschwisterteile aber nicht.
+ * Geladen wird erst beim ersten Aufklappen — die eingeklappten Monate kosten
+ * beim Aufbau der Ansicht keine Lesevorgänge. Ein unlesbarer Teil ergänzt
+ * einen lokalen Hinweis, ersetzt die lesbaren Einträge der Geschwisterteile
+ * aber nicht; ein globales Fehlerband entsteht nie.
  */
-function erstelleArchivGruppe(monat, eintraege, standardPfad, fehler) {
+function erstelleArchivGruppe(monat, monatsteile, parse) {
   const gruppe = document.createElement("details");
   gruppe.classList.add(ARCHIV_KLASSE);
 
   const titel = document.createElement("summary");
-  titel.textContent = archivTitel(monat, eintraege.length);
+  titel.textContent = monat;
   gruppe.append(titel);
 
-  if (eintraege.length > 0) {
-    gruppe.append(erstelleEintragsListe(eintraege, standardPfad));
-  }
-  if (fehler) {
-    gruppe.append(erstelleHinweis(ARCHIV_FEHLER));
-  } else if (eintraege.length === 0) {
-    gruppe.append(erstelleHinweis(LEER_ARCHIV));
-  }
+  let geladen = false;
+  gruppe.addEventListener("toggle", async () => {
+    // `toggle` feuert auch beim Schließen; nachgeladen wird genau einmal.
+    if (!gruppe.open || geladen) return;
+    geladen = true;
+    try {
+      const { eintraege, fehler } = await ladeArchivMonat(monatsteile, parse);
+      titel.textContent = archivTitel(monat, eintraege.length);
+      if (eintraege.length > 0) {
+        gruppe.append(erstelleEintragsListe(eintraege, monatsteile[0].pfad));
+      }
+      if (fehler) {
+        gruppe.append(erstelleHinweis(ARCHIV_FEHLER));
+      } else if (eintraege.length === 0) {
+        gruppe.append(erstelleHinweis(LEER_ARCHIV));
+      }
+    } catch {
+      // Ein Parse-/DOM-Fehler bleibt lokal: die Gruppe zeigt ihren Hinweis,
+      // statt als unbehandelte Rejection zu enden (Netzfehler fängt api.js).
+      gruppe.append(erstelleHinweis(ARCHIV_FEHLER));
+    }
+  });
   return gruppe;
 }
 
@@ -215,25 +246,54 @@ function gruppiereArchiv(teile) {
 }
 
 /**
- * Baut je Archivmonat eine eingeklappte Gruppe (A58). Ein unlesbarer Teil
- * ergibt einen Hinweis in seiner Gruppe; die aktive Liste bleibt nutzbar.
+ * Baut je Archivmonat eine eingeklappte Gruppe (A58), ohne einen Teil zu lesen.
+ * Ein unlesbarer Teil ergibt später einen Hinweis in seiner Gruppe; die aktive
+ * Liste bleibt nutzbar.
  */
-async function ladeArchivGruppen(teile, parse) {
-  const gruppen = [];
-  for (const [monat, monatsteile] of gruppiereArchiv(teile)) {
-    const eintraege = [];
-    let fehler = false;
-    for (const teil of monatsteile) {
-      const daten = await ladeTeil(teil.pfad);
-      if (daten === null) {
-        fehler = true;
-        continue;
-      }
-      eintraege.push(...parse(daten.markdown, teil.pfad));
-    }
-    gruppen.push(erstelleArchivGruppe(monat, eintraege, monatsteile[0].pfad, fehler));
+function erstelleArchivGruppen(teile, parse) {
+  return gruppiereArchiv(teile).map(([monat, monatsteile]) =>
+    erstelleArchivGruppe(monat, monatsteile, parse),
+  );
+}
+
+// Datumsangaben der Einträge sind `YYYY-MM-DD`; alles andere gilt als ungültig.
+const ISO_DATUM = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Zeitwert eines gültigen `YYYY-MM-DD`; `null` für fehlende/ungültige Daten. */
+function datumZeit(datum) {
+  if (typeof datum !== "string") return null;
+  const treffer = ISO_DATUM.exec(datum.trim());
+  if (!treffer) return null;
+  const [jahr, monat, tag] = treffer.slice(1).map(Number);
+  const zeit = Date.UTC(jahr, monat - 1, tag);
+  const probe = new Date(zeit);
+  if (
+    probe.getUTCFullYear() !== jahr ||
+    probe.getUTCMonth() !== monat - 1 ||
+    probe.getUTCDate() !== tag
+  ) {
+    return null;
   }
-  return gruppen;
+  return zeit;
+}
+
+/**
+ * Sortiert Einträge absteigend nach `datum` (A58-Nachlauf): „neueste zuerst"
+ * hängt nicht mehr allein an der Konvention „Teil 1 = neuester Inhalt", die
+ * nach manuellen Eingriffen still falsch wäre. Stabil — Gleichstand behält die
+ * Dateireihenfolge; fehlende oder ungültige Daten stehen am Ende, ebenfalls in
+ * ihrer bisherigen Reihenfolge.
+ */
+export function sortiereNachDatum(eintraege) {
+  return eintraege
+    .map((eintrag, index) => ({ eintrag, index, zeit: datumZeit(eintrag.datum) }))
+    .sort((links, rechts) => {
+      if (links.zeit === rechts.zeit) return links.index - rechts.index;
+      if (links.zeit === null) return 1;
+      if (rechts.zeit === null) return -1;
+      return rechts.zeit - links.zeit || links.index - rechts.index;
+    })
+    .map((platz) => platz.eintrag);
 }
 
 /** Lädt die aktiven Fortsetzungsteile einer Log-Familie (A58). */
@@ -262,12 +322,13 @@ export async function ladeEntscheidungenAnsicht() {
   const daten = await ladeDatei(ENTSCHEIDUNGEN_PFAD, ziel);
   if (daten === null) return;
 
-  const eintraege = parseEntscheidungen(daten.markdown);
   const { teile: aktiveTeile, fehler: teileFehler } = await ladeAktiveTeile(daten);
-  for (const teil of aktiveTeile) {
-    eintraege.push(...parseEntscheidungen(teil.markdown, teil.pfad));
-  }
-  const gruppen = await ladeArchivGruppen(listeAus(daten, "archiv"), parseEntscheidungen);
+  // A58-Nachlauf: „neueste zuerst" defensiv nach Datum statt nur per Konvention.
+  const eintraege = sortiereNachDatum([
+    ...parseEntscheidungen(daten.markdown),
+    ...aktiveTeile.flatMap((teil) => parseEntscheidungen(teil.markdown, teil.pfad)),
+  ]);
+  const gruppen = erstelleArchivGruppen(listeAus(daten, "archiv"), parseEntscheidungen);
 
   if (eintraege.length === 0 && gruppen.length === 0 && !teileFehler) {
     ziel.replaceChildren(erstelleHinweis(LEER_ENTSCHEIDUNGEN));
@@ -367,7 +428,7 @@ export async function ladeProjektAnsicht({ unterpunkt } = {}) {
 
   const { teile: aktiveTeile, fehler: teileFehler } = await ladeAktiveTeile(daten);
   const teile = aktiveTeile.map((teil) => teil.markdown);
-  const archive = await ladeArchivGruppen(listeAus(daten, "archiv"), parseLogEintraege);
+  const archive = erstelleArchivGruppen(listeAus(daten, "archiv"), parseLogEintraege);
 
   ziel.replaceChildren(erstelleProjektDetail(punkt, daten.markdown, teile, archive, teileFehler));
   springeZuAnker(anker);

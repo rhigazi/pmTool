@@ -19,6 +19,9 @@ Aufruf:
     python3 session.py unter ELTERN-ID [--session KIND-ID] [--rolle ROLLE]
     python3 session.py claim AUFGABE [--unter ROLLE] [--erneuern] [--ttl SEKUNDEN]
     python3 session.py release AUFGABE [--ergebnis TEXT]
+    python3 session.py datei claim PFAD [--ttl SEKUNDEN]
+    python3 session.py datei release PFAD
+    python3 session.py datei liste
     python3 session.py nachricht senden --an ID --text TEXT [--betreff TEXT]
     python3 session.py postfach lesen [--session ID]
     python3 session.py postfach quittieren DATEI
@@ -40,6 +43,7 @@ Exit-Codes: 0 ok, 2 Eingabe/ID/Zustellbarkeit, 3 Aufgabe belegt,
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -114,6 +118,20 @@ SPERR_FELDER = (
 STANDARD_TTL_SEKUNDEN = 900
 STANDARD_ERGEBNIS = "abgeschlossen"
 ABSCHNITT_DATEIEN = "betroffene dateien"
+
+# A51/P1: Datei-Sperren liegen neben den Aufgaben-Sperren, benannt nach dem
+# SHA-256 des normalisierten Pfads (Dateinamen sind sonst nicht abbildbar).
+DATEI_SPERREN_UNTERVERZEICHNIS = "dateien"
+DATEI_SPERR_ENDUNG = ".json"
+# Sechs Felder je Datei-Sperre (Reihenfolge = Dokumentation, JSON sortiert).
+DATEI_SPERR_FELDER = (
+    "pfad",
+    "halter",
+    "aufgabe",
+    "seit",
+    "erneuert",
+    "ttl_sekunden",
+)
 
 # A46-W: Halter der Session ist der langlebige Ahne, nicht das kurzlebige CLI.
 HALTER_PID_ENV = "SESSION_HALTER_PID"
@@ -219,6 +237,21 @@ def aufgaben_sperren_verzeichnis() -> Path:
 def sperr_pfad(aufgabe: str) -> Path:
     """Sperrdatei einer Aufgabe: ``wissen/aufgaben/.sperren/<aufgabe>.lock``."""
     return aufgaben_sperren_verzeichnis() / f"{aufgabe}{SPERR_ENDUNG}"
+
+
+def datei_sperren_verzeichnis() -> Path:
+    """Ablage der Datei-Sperren (``wissen/aufgaben/.sperren/dateien``, A51/P1)."""
+    return aufgaben_sperren_verzeichnis() / DATEI_SPERREN_UNTERVERZEICHNIS
+
+
+def datei_sperr_pfad(datei) -> Path:
+    """Sperrdatei einer Datei: ``<sha256 des normalisierten Pfads>.json`` (A51/P1).
+
+    Gesperrt wird der über :func:`_normalisiere_datei` vereinheitlichte Pfad;
+    ``./x`` und ``x`` treffen damit dieselbe Sperre.
+    """
+    schluessel = hashlib.sha256(_normalisiere_datei(datei).encode("utf-8")).hexdigest()
+    return datei_sperren_verzeichnis() / f"{schluessel}{DATEI_SPERR_ENDUNG}"
 
 
 def registry_pfad(session_id: str) -> Path:
@@ -1046,6 +1079,237 @@ def _konflikt_meldung(konflikte: dict[str, tuple[str, str]]) -> str:
     return "Dateikonflikt: " + "; ".join(teile)
 
 
+# --- Datei-Sperren (A51/P1, P2) --------------------------------------------
+
+
+def _datei_konflikt_meldung(datei: str, sperre: dict) -> str:
+    halter = str(sperre.get("halter") or "?")
+    aufgabe = str(sperre.get("aufgabe") or "").strip() or "ohne Aufgabe"
+    return f"Dateikonflikt: {datei} ist gesperrt von s{halter} (Aufgabe {aufgabe})."
+
+
+def _belege_datei(
+    datei: str,
+    session_id: str,
+    aufgabe: str,
+    ttl: int,
+    probe,
+    zeit: datetime,
+) -> tuple[dict, bool]:
+    """Sperrt eine Datei; Rückgabe ``(Sperre, neu_angelegt)``.
+
+    Eigene Sperren werden idempotent erneuert (kein Konflikt). Eine fremde
+    Sperre blockt, solange sie nicht abgelaufen ist oder ihr Halter lebt; eine
+    abgelaufene Sperre eines toten Halters wird atomar übernommen (wie bei
+    Aufgaben-Sperren in A47).
+    """
+    pfad_text = _normalisiere_datei(datei)
+    if not pfad_text:
+        raise EingabeFehler("Dateipfad darf nicht leer sein.")
+    ziel = datei_sperr_pfad(pfad_text)
+    aufgabe = str(aufgabe or "")
+
+    for _versuch in range(3):
+        bestand = _lese_sperre(ziel)
+        if bestand is not None:
+            halter = str(bestand.get("halter") or "")
+            if halter == session_id:
+                bestand["erneuert"] = _zeitstempel(zeit)
+                bestand["ttl_sekunden"] = ttl
+                if aufgabe:
+                    bestand["aufgabe"] = aufgabe
+                _schreibe_sperre(ziel, bestand)
+                return bestand, False
+            if not _ttl_abgelaufen(bestand, zeit) or _halter_lebendig(halter, probe):
+                raise KonfliktFehler(_datei_konflikt_meldung(pfad_text, bestand))
+            alter_halter = _uebernehme_tote_sperre(ziel, probe)
+            if alter_halter is None:
+                continue
+            log_zeile(
+                f"Datei-Sperre übernommen: {pfad_text} (toter Halter s{alter_halter})",
+                zeit=zeit,
+            )
+
+        inhalt = {
+            "pfad": pfad_text,
+            "halter": session_id,
+            "aufgabe": aufgabe,
+            "seit": _zeitstempel(zeit),
+            "erneuert": _zeitstempel(zeit),
+            "ttl_sekunden": ttl,
+        }
+        if _exklusiv_anlegen(ziel, inhalt):
+            return inhalt, True
+
+    bestand = _lese_sperre(ziel) or {"pfad": pfad_text}
+    raise KonfliktFehler(_datei_konflikt_meldung(pfad_text, bestand))
+
+
+def _belege_datei_sperren(
+    dateien: list[str],
+    session_id: str,
+    aufgabe: str,
+    ttl: int,
+    probe,
+    zeit: datetime,
+) -> list[str]:
+    """Sperrt alle Dateien einer Aufgabe – alles oder nichts (A51/P2).
+
+    Rückgabe sind die in diesem Aufruf **neu** erworbenen Pfade. Scheitert eine
+    Datei, werden genau diese wieder freigegeben, bevor der Fehler weitergeht;
+    bereits vorher gehaltene Sperren bleiben unberührt.
+    """
+    neu: list[str] = []
+    try:
+        for datei in dateien:
+            _inhalt, angelegt = _belege_datei(datei, session_id, aufgabe, ttl, probe, zeit)
+            if angelegt:
+                neu.append(_normalisiere_datei(datei))
+    except BaseException:
+        _gib_datei_sperren_frei(neu, session_id, zeit, grund="zurückgenommen")
+        raise
+    return neu
+
+
+def _gib_datei_sperren_frei(
+    dateien: list[str],
+    session_id: str,
+    zeit: datetime,
+    grund: str = "freigegeben",
+    loggen: bool = True,
+) -> list[str]:
+    """Gibt Datei-Sperren des Halters frei und liefert die freigegebenen Pfade.
+
+    Fremde Sperren und bereits entfernte Dateien bleiben unberührt. Geloggt
+    wird eine Sammelzeile nur, wenn wirklich etwas freigegeben wurde und
+    ``loggen`` gesetzt ist (das Aufgaben-Release merged sie in seine Zeile).
+    """
+    freigegeben: list[str] = []
+    for datei in dateien:
+        ziel = datei_sperr_pfad(datei)
+        sperre = _lese_sperre(ziel)
+        if not sperre or str(sperre.get("halter") or "") != session_id:
+            continue
+        ziel.unlink(missing_ok=True)
+        freigegeben.append(str(sperre.get("pfad") or _normalisiere_datei(datei)))
+    if freigegeben and loggen:
+        log_zeile(
+            f"Datei-Sperren {grund}: {', '.join(sorted(freigegeben))} "
+            f"(Halter s{session_id})",
+            zeit=zeit,
+        )
+    return freigegeben
+
+
+def _datei_sperren_der_aufgabe(aufgabe: str, halter: str) -> list[str]:
+    """Pfade der Datei-Sperren, die ``halter`` für ``aufgabe`` hält (A51/P2)."""
+    verzeichnis = datei_sperren_verzeichnis()
+    if not verzeichnis.is_dir():
+        return []
+    pfade: list[str] = []
+    for pfad in sorted(verzeichnis.glob(f"*{DATEI_SPERR_ENDUNG}")):
+        sperre = _lese_sperre(pfad)
+        if not sperre:
+            continue
+        if str(sperre.get("halter") or "") != halter:
+            continue
+        if str(sperre.get("aufgabe") or "") != aufgabe:
+            continue
+        pfad_text = str(sperre.get("pfad") or "").strip()
+        if pfad_text:
+            pfade.append(pfad_text)
+    return pfade
+
+
+def _erneuere_datei_sperren(
+    aufgabe: str, halter: str, ttl: int, zeit: datetime
+) -> int:
+    """Frischt ``erneuert`` (und die Lease) der Datei-Sperren einer Aufgabe auf."""
+    erneuert = 0
+    for datei in _datei_sperren_der_aufgabe(aufgabe, halter):
+        ziel = datei_sperr_pfad(datei)
+        sperre = _lese_sperre(ziel)
+        if not sperre:
+            continue
+        sperre["erneuert"] = _zeitstempel(zeit)
+        sperre["ttl_sekunden"] = ttl
+        _schreibe_sperre(ziel, sperre)
+        erneuert += 1
+    return erneuert
+
+
+def belege_datei(
+    datei,
+    session_id: str | None,
+    ttl: int = STANDARD_TTL_SEKUNDEN,
+    probe=None,
+    zeit: datetime | None = None,
+) -> dict:
+    """Sperrt eine einzelne Datei für die Arbeitssession (A51/P1).
+
+    Konflikt mit einem lebenden fremden Halter endet mit ``KonfliktFehler``
+    (Exit 4) samt Pfad, Halter und Aufgabe; eigene Sperren werden erneuert.
+    """
+    session_id, _eintrag = _lade_registrierten_eintrag(session_id)
+    if ttl <= 0:
+        raise EingabeFehler("TTL muss positiv sein.")
+    zeit = zeit or jetzt()
+    inhalt, angelegt = _belege_datei(datei, session_id, "", ttl, probe, zeit)
+    if angelegt:
+        log_zeile(
+            f"Datei-Sperre erworben: {inhalt['pfad']} (Halter s{session_id})", zeit=zeit
+        )
+        print(f"Datei {inhalt['pfad']} belegt von s{session_id} (TTL {ttl} s).")
+    else:
+        print(f"Datei {inhalt['pfad']} erneuert (Halter s{session_id}, TTL {ttl} s).")
+    return inhalt
+
+
+def gib_datei_frei(
+    datei, session_id: str | None, zeit: datetime | None = None
+) -> dict | None:
+    """Gibt eine Datei-Sperre frei; nur der Halter darf das (sonst Exit 5).
+
+    Ohne Sperre ist der Aufruf idempotent erfolgreich.
+    """
+    session_id, _eintrag = _lade_registrierten_eintrag(session_id)
+    zeit = zeit or jetzt()
+    pfad_text = _normalisiere_datei(datei)
+    if not pfad_text:
+        raise EingabeFehler("Dateipfad darf nicht leer sein.")
+    ziel = datei_sperr_pfad(pfad_text)
+    sperre = _lese_sperre(ziel)
+    if sperre is None:
+        if not ziel.exists():
+            print(f"Keine Datei-Sperre für {pfad_text}.")
+            return None
+        raise EingabeFehler(
+            f"Datei-Sperre {pfad_text} ist unlesbar (der Abgleich räumt sie auf)."
+        )
+    halter = str(sperre.get("halter") or "")
+    if halter != session_id:
+        raise FremdeSperreFehler(
+            f"Datei-Sperre {pfad_text} gehört s{halter}, nicht s{session_id}."
+        )
+    ziel.unlink(missing_ok=True)
+    log_zeile(f"Datei-Sperre freigegeben: {pfad_text} (Halter s{session_id})", zeit=zeit)
+    print(f"Datei-Sperre {pfad_text} freigegeben.")
+    return sperre
+
+
+def liste_datei_sperren() -> list[dict]:
+    """Alle vorhandenen Datei-Sperren, nach Pfad sortiert (A51/P1)."""
+    verzeichnis = datei_sperren_verzeichnis()
+    if not verzeichnis.is_dir():
+        return []
+    sperren: list[dict] = []
+    for pfad in sorted(verzeichnis.glob(f"*{DATEI_SPERR_ENDUNG}")):
+        sperre = _lese_sperre(pfad)
+        if sperre:
+            sperren.append(sperre)
+    return sorted(sperren, key=lambda sperre: str(sperre.get("pfad") or ""))
+
+
 def _registriere_sperre(session_id: str, aufgabe: str) -> None:
     """Trägt ``aufgabe:<name>`` idempotent in die Registry-Sperrliste ein."""
     eintrag = lade_registry(session_id)
@@ -1080,10 +1344,12 @@ def _frische_heartbeat(session_id: str, zeit: datetime) -> None:
 
 
 def _erneuere_eigene_sperren(session_id: str, zeit: datetime) -> int:
-    """Frischt ``erneuert`` aller Sperren der Session auf (Heartbeat, A47)."""
+    """Frischt ``erneuert`` aller Sperren der Session auf (Heartbeat, A47).
+
+    A51/P2: Datei-Sperren der Session werden mitgeführt, damit eine lebende
+    Session ihre Leases auch ohne eigenen Claim frisch hält.
+    """
     verzeichnis = aufgaben_sperren_verzeichnis()
-    if not verzeichnis.is_dir():
-        return 0
     erneuert = 0
     for pfad in sorted(verzeichnis.glob(f"*{SPERR_ENDUNG}")):
         sperre = _lese_sperre(pfad)
@@ -1092,6 +1358,15 @@ def _erneuere_eigene_sperren(session_id: str, zeit: datetime) -> int:
         sperre["erneuert"] = _zeitstempel(zeit)
         _schreibe_sperre(pfad, sperre)
         erneuert += 1
+    datei_verzeichnis = datei_sperren_verzeichnis()
+    if datei_verzeichnis.is_dir():
+        for pfad in sorted(datei_verzeichnis.glob(f"*{DATEI_SPERR_ENDUNG}")):
+            sperre = _lese_sperre(pfad)
+            if not sperre or str(sperre.get("halter") or "") != session_id:
+                continue
+            sperre["erneuert"] = _zeitstempel(zeit)
+            _schreibe_sperre(pfad, sperre)
+            erneuert += 1
     return erneuert
 
 
@@ -1135,6 +1410,8 @@ def belege_aufgabe(
                 geaendert = False
                 if erneuern:
                     bestand["erneuert"] = _zeitstempel(zeit)
+                    # A51/P2: Die Lease der Aufgabe erneuert auch ihre Datei-Sperren.
+                    _erneuere_datei_sperren(aufgabe, session_id, ttl, zeit)
                     geaendert = True
                 vorhandene = [str(e) for e in bestand.get("unter_agenten") or []]
                 neue = [e for e in unter_rollen if e not in vorhandene]
@@ -1172,6 +1449,17 @@ def belege_aufgabe(
         }
         if _exklusiv_anlegen(lock, inhalt):
             _registriere_sperre(session_id, aufgabe)
+            # A51/P2: Erst die Aufgaben-Sperre (sie trägt die Dateiliste und
+            # blockt Parallel-Claims über ``_datei_konflikte``), dann die
+            # Datei-Sperren – alles oder nichts. Ein Dateikonflikt nimmt die
+            # eben erworbene Aufgaben-Sperre wieder zurück, damit keine halbe
+            # Kopplung und keine verwaiste Aufgaben-Sperre zurückbleibt.
+            try:
+                _belege_datei_sperren(dateien, session_id, aufgabe, ttl, probe, zeit)
+            except BaseException:
+                lock.unlink(missing_ok=True)
+                _entferne_sperre(session_id, aufgabe)
+                raise
             if uebernommen is not None:
                 log_zeile(
                     f"Sperre übernommen: {aufgabe} (toter Halter s{uebernommen})",
@@ -1213,9 +1501,15 @@ def gib_aufgabe_frei(
             )
         lock.unlink(missing_ok=True)
         _entferne_sperre(session_id, aufgabe)
+        # A51/P2: Datei-Sperren der Aufgabe gehen mit frei (eine Log-Zeile).
+        dateien = _datei_sperren_der_aufgabe(aufgabe, session_id)
+        freigegeben = _gib_datei_sperren_frei(dateien, session_id, zeit, loggen=False)
+        vermerk = (
+            f", Datei-Sperren: {', '.join(sorted(freigegeben))}" if freigegeben else ""
+        )
         log_zeile(
             f"Sperre freigegeben: {aufgabe} (Halter s{session_id}, "
-            "unlesbare Sperrdatei)",
+            f"unlesbare Sperrdatei{vermerk})",
             zeit=zeit,
         )
         print(f"Sperre {aufgabe} freigegeben (unlesbare Sperrdatei).")
@@ -1231,11 +1525,16 @@ def gib_aufgabe_frei(
     unter = ", ".join(str(e) for e in sperre.get("unter_agenten") or []) or "keine"
     ergebnis = (ergebnis or STANDARD_ERGEBNIS).strip() or STANDARD_ERGEBNIS
 
+    # A51/P2: Datei-Sperren der Aufgabe gehen mit frei; der Vermerk steht in
+    # derselben Log-Zeile wie die Aufgaben-Freigabe (eine Zeile je Release).
+    dateien = _datei_sperren_der_aufgabe(aufgabe, session_id)
+    freigegeben = _gib_datei_sperren_frei(dateien, session_id, zeit, loggen=False)
+    vermerk = f", Datei-Sperren: {', '.join(sorted(freigegeben))}" if freigegeben else ""
     lock.unlink(missing_ok=True)
     _entferne_sperre(session_id, aufgabe)
     log_zeile(
         f"Sperre freigegeben: {aufgabe} (Halter s{session_id}, Dauer {dauer}, "
-        f"Ergebnis {ergebnis}, Unter-Agenten: {unter})",
+        f"Ergebnis {ergebnis}, Unter-Agenten: {unter}{vermerk})",
         zeit=zeit,
     )
     print(f"Sperre {aufgabe} freigegeben (Dauer {dauer}, Ergebnis {ergebnis}).")
@@ -1285,6 +1584,24 @@ def cmd_release(args) -> int:
     _aktualisiere_arbeitsstand(
         session_id, aufgabe="", taetigkeit="", arbeitsstatus="fertig"
     )
+    return EXIT_OK
+
+
+def cmd_datei(args) -> int:
+    """Datei-Sperren (A51/P1): ``claim``, ``release`` und ``liste``."""
+    if args.datei_befehl == "liste":
+        for sperre in liste_datei_sperren():
+            aufgabe = str(sperre.get("aufgabe") or "").strip() or "—"
+            print(
+                f"{sperre.get('pfad', '?')} — s{sperre.get('halter', '?')} "
+                f"(Aufgabe {aufgabe}, TTL {sperre.get('ttl_sekunden', '?')} s)"
+            )
+        return EXIT_OK
+    session_id = ermittle_session_id(args.session)
+    if args.datei_befehl == "claim":
+        belege_datei(args.pfad, session_id, ttl=args.ttl)
+    else:
+        gib_datei_frei(args.pfad, session_id)
     return EXIT_OK
 
 
@@ -1893,6 +2210,27 @@ def erstelle_parser() -> argparse.ArgumentParser:
         help=f"Ergebnis für das Session-Log (Default: {STANDARD_ERGEBNIS})",
     )
     p_release.set_defaults(func=cmd_release)
+
+    p_datei = befehle.add_parser("datei", help="Datei-Sperren (A51)")
+    datei_befehle = p_datei.add_subparsers(dest="datei_befehl", required=True)
+    p_datei_claim = datei_befehle.add_parser("claim", help="Datei für diese Session sperren")
+    p_datei_claim.add_argument(
+        "pfad", help="Dateipfad relativ zum Projekt-Root (wird normalisiert)"
+    )
+    p_datei_claim.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_datei_claim.add_argument(
+        "--ttl",
+        type=int,
+        default=STANDARD_TTL_SEKUNDEN,
+        help=f"Lease in Sekunden (Default: {STANDARD_TTL_SEKUNDEN})",
+    )
+    p_datei_claim.set_defaults(func=cmd_datei)
+    p_datei_release = datei_befehle.add_parser("release", help="Datei-Sperre freigeben")
+    p_datei_release.add_argument("pfad", help="Dateipfad wie bei claim")
+    p_datei_release.add_argument("--session", help="Session-ID (Default: OPENCODE_SESSION_ID)")
+    p_datei_release.set_defaults(func=cmd_datei)
+    p_datei_liste = datei_befehle.add_parser("liste", help="Datei-Sperren anzeigen")
+    p_datei_liste.set_defaults(func=cmd_datei)
 
     p_nachricht = befehle.add_parser("nachricht", help="Nachrichten zwischen Sessions")
     nachricht_befehle = p_nachricht.add_subparsers(dest="nachricht_befehl", required=True)
