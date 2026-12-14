@@ -21,6 +21,13 @@ Aufrufe (Auszug)::
     python3 tools/qmd_wissen.py aktualisieren
     python3 tools/qmd_wissen.py status
 
+``hole --eintrag ANKER`` liest den Abschnitt direkt aus der Datei, wenn der
+Dokumentbezug unter dem Projekt liegt (QMD muss dafür nicht installiert sein);
+sonst löst ``qmd get --full-path`` den Bezug auf. Die Anker werden – wie in der
+Eintragsliste der App (``projekt.js``) – aus den H2-Überschriften vergeben;
+H1/H3 können die Nummerierung nur bei gleichem Slug verschieben (A38). Mit
+``--json`` gilt das Schema ``{"dokument", "eintrag", "inhalt"}``.
+
 Exit-Codes: 0 bei Erfolg, 1 bei einem QMD-/Projektfehler, 2 wenn QMD nicht
 installiert ist. Die Konfiguration ist generiert und gehört nicht ins Repo
 (``.qmd/`` steht in ``.gitignore``).
@@ -36,8 +43,6 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-
-import log_rotation
 
 WISSEN_ORDNER = "wissen"
 COLLECTION = "wissen"
@@ -327,6 +332,25 @@ def _dokument_pfad(projekt: Path, dokument: str) -> Path:
     return pfad if pfad.is_absolute() else projekt / pfad
 
 
+def _lokale_dokumentdatei(projekt: Path, dokument: str) -> Path | None:
+    """Löst ``dokument`` ohne QMD direkt auf einen Pfad unter dem Projekt auf.
+
+    Nur einfache Pfade (relativ zum Projekt oder absolut innerhalb davon) werden
+    bedient; ``qmd://``-URIs und ``#docid``-Bezüge liefern ``None`` und bleiben
+    Sache der QMD-CLI. Ein Bezug außerhalb des Projekts ist ein Fehler, damit
+    ``hole --eintrag`` keine fremden Dateien liest.
+    """
+    if "://" in dokument or dokument.startswith("#"):
+        return None
+    kandidat = Path(dokument).expanduser()
+    if not kandidat.is_absolute():
+        kandidat = projekt / kandidat
+    kandidat = kandidat.resolve()
+    if not kandidat.is_relative_to(projekt.resolve()):
+        raise QmdError(f"Dokument liegt außerhalb des Projekts: {dokument}")
+    return kandidat if kandidat.exists() else None
+
+
 def _ohne_leerzeilen(text: str) -> str:
     """Entfernt Leerzeilen am Ende; der Text endet mit genau einem Zeilenumbruch."""
     zeilen = text.splitlines(keepends=True)
@@ -338,6 +362,17 @@ def _ohne_leerzeilen(text: str) -> str:
     return ergebnis
 
 
+def _anker_vergabe():
+    """Anker-Vergabe für ein Dokument – A38-Spiegel aus ``log_rotation``.
+
+    Der Import bleibt lokal: ``setup``/``update`` laufen schon beim Verteilen der
+    Werkzeuge im Ziel und dürfen dort keine ``__pycache__``-Artefakte anlegen.
+    """
+    import log_rotation
+
+    return log_rotation.erstelle_anker_vergabe()
+
+
 def _h2_abschnitte(text: str) -> list[tuple[str, str]]:
     """Zerlegt Markdown in H2-Abschnitte samt A38-Anker (Überschrift + Rumpf).
 
@@ -346,7 +381,7 @@ def _h2_abschnitte(text: str) -> list[tuple[str, str]]:
     Dateireihenfolge über alle H2, gleiche Titel werden ``-2``, ``-3`` … (A38).
     """
     zeilen = text.splitlines(keepends=True)
-    vergib = log_rotation.erstelle_anker_vergabe()
+    vergib = _anker_vergabe()
     ueberschriften: list[tuple[str, int]] = []
     im_zaun = False
     for nummer, zeile in enumerate(zeilen):
@@ -372,12 +407,21 @@ def _h2_abschnitte(text: str) -> list[tuple[str, str]]:
 def _hole_eintrag(projekt: Path, dokument: str, anker: str, als_json: bool) -> int:
     """Gibt ausschließlich den H2-Abschnitt mit dem A38-Anker aus.
 
-    Ein unbekannter Anker ist ein Fehler (Exit 1) – es gibt bewusst keinen
-    Rückfall auf das ganze Dokument.
+    Der Anker wird ohne ``#``-Präfix und ohne Beachtung der Groß-/Kleinschreibung
+    verglichen. Die Datei wird direkt gelesen, wenn ``dokument`` unter dem Projekt
+    liegt; sonst löst ``qmd get --full-path`` den Bezug auf. Ein unbekannter Anker
+    ist ein Fehler (Exit 1) – es gibt bewusst keinen Rückfall auf das ganze
+    Dokument.
     """
-    gesucht = anker.strip().lstrip("#")
-    with _dokument_pfad(projekt, dokument).open(encoding="utf-8", newline="") as datei:
-        text = datei.read()
+    gesucht = anker.strip().lstrip("#").lower()
+    pfad = _lokale_dokumentdatei(projekt, dokument) or _dokument_pfad(projekt, dokument)
+    try:
+        with pfad.open(encoding="utf-8", newline="") as datei:
+            text = datei.read()
+    except UnicodeDecodeError as fehler:
+        raise QmdError(f"Dokument ist nicht UTF-8-kodiert: {pfad}") from fehler
+    except OSError as fehler:
+        raise QmdError(f"Dokument nicht lesbar: {pfad} ({fehler})") from fehler
     abschnitte = dict(_h2_abschnitte(text))
     if gesucht not in abschnitte:
         raise QmdError(
@@ -510,7 +554,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--eintrag",
         default=None,
         metavar="ANKER",
-        help="nur den H2-Abschnitt mit diesem A38-Anker ausgeben",
+        help=(
+            "nur den H2-Abschnitt mit diesem A38-Anker ausgeben (Anker aus den "
+            "H2-Überschriften, wie in der Eintragsliste der App)"
+        ),
     )
     hole.add_argument("--json", action="store_true", help="JSON-Ausgabe")
 
@@ -587,6 +634,8 @@ def _dispatch(args: argparse.Namespace) -> int:
         if args.eintrag is not None:
             if args.von is not None or args.zeilen is not None:
                 raise QmdError("--von/--zeilen sind mit --eintrag nicht kombinierbar")
+            if args.vollpfad:
+                raise QmdError("--vollpfad ist mit --eintrag nicht kombinierbar")
             return _hole_eintrag(projekt, args.dokument, args.eintrag, als_json=args.json)
         argumente = ["get", args.dokument]
         if args.von is not None:

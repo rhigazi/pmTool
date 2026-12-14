@@ -20,6 +20,9 @@ TOOLS = HIER.parents[1]  # definitions/tools bzw. <ziel>/tools
 sys.path.insert(0, str(TOOLS))
 
 import qmd_wissen  # noqa: E402
+import tagesstart  # noqa: E402
+
+ECHTS_QMD = os.environ.get("QMD_BIN", "").strip() or shutil.which("qmd")
 
 
 def _projekt(tmp_path: Path) -> Path:
@@ -310,12 +313,142 @@ def test_hole_eintrag_lehnt_zeilenfenster_ab(projekt, qmd_mit_dokumenten, capsys
 
     assert (
         qmd_wissen.main(
-            ["--projekt", str(projekt), "hole", dokument, "--eintrag", "eins", "--von", "2"]
+            [
+                "--projekt",
+                str(projekt),
+                "hole",
+                dokument,
+                "--eintrag",
+                "2026-12-12-zweiter-eintrag",
+                "--von",
+                "2",
+            ]
         )
         == 1
     )
 
     assert "nicht kombinierbar" in capsys.readouterr().err
+
+
+def test_hole_eintrag_lehnt_vollpfad_ab(projekt, qmd_mit_dokumenten, capsys):
+    dokument = _log_anlegen(projekt)
+
+    assert (
+        qmd_wissen.main(
+            [
+                "--projekt",
+                str(projekt),
+                "hole",
+                dokument,
+                "--eintrag",
+                "2026-12-12-zweiter-eintrag",
+                "--vollpfad",
+            ]
+        )
+        == 1
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == ""
+    assert "nicht kombinierbar" in ausgabe.err
+
+
+@pytest.mark.parametrize("anker", ["#2026-12-12-ZWEITER-EINTRAG", "2026-12-12-Zweiter-Eintrag"])
+def test_hole_eintrag_ignoriert_raute_und_grossschreibung(projekt, capsys, anker):
+    dokument = _log_anlegen(projekt)
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", dokument, "--eintrag", anker]) == 0
+    )
+
+    ausgabe = capsys.readouterr()
+    assert "rumpf zwei" in ausgabe.out
+    assert "rumpf eins" not in ausgabe.out
+
+
+def test_hole_eintrag_liest_datei_ohne_qmd(projekt, monkeypatch, capsys):
+    """Liegt das Dokument unter dem Projekt, braucht ``--eintrag`` keine QMD-CLI."""
+    monkeypatch.delenv("QMD_BIN", raising=False)
+    monkeypatch.setattr(qmd_wissen, "_qmd_kandidaten", lambda _projekt: [])
+    monkeypatch.setattr(qmd_wissen.shutil, "which", lambda _name: None)
+    dokument = _log_anlegen(projekt)
+
+    assert (
+        qmd_wissen.main(
+            [
+                "--projekt",
+                str(projekt),
+                "hole",
+                dokument,
+                "--eintrag",
+                "2026-12-12-zweiter-eintrag",
+            ]
+        )
+        == 0
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out.startswith("## 2026-12-12: Zweiter Eintrag\n")
+    assert "rumpf zwei" in ausgabe.out
+    assert "rumpf eins" not in ausgabe.out
+
+
+def test_hole_eintrag_lehnt_pfad_ausserhalb_des_projekts_ab(projekt, capsys):
+    fremd = projekt.parent / "fremd.md"
+    fremd.write_text("## Eins\n\nrumpf eins\n", encoding="utf-8")
+
+    assert (
+        qmd_wissen.main(
+            ["--projekt", str(projekt), "hole", "../fremd.md", "--eintrag", "eins"]
+        )
+        == 1
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == ""
+    assert "außerhalb des Projekts" in ausgabe.err
+
+
+def test_hole_eintrag_meldet_verzeichnis_als_fehler(projekt, capsys):
+    (projekt / "wissen" / "ordner").mkdir()
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", "wissen/ordner", "--eintrag", "eins"])
+        == 1
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == ""
+    assert "nicht lesbar" in ausgabe.err
+    assert "Traceback" not in ausgabe.err
+
+
+def test_hole_eintrag_meldet_nicht_utf8_als_fehler(projekt, capsys):
+    (projekt / "wissen" / "aufgaben" / "log.md").write_bytes(b"## Eins\n\nrumpf \xff\xfe\n")
+
+    assert (
+        qmd_wissen.main(
+            ["--projekt", str(projekt), "hole", "wissen/aufgaben/log.md", "--eintrag", "eins"]
+        )
+        == 1
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == ""
+    assert "UTF-8" in ausgabe.err
+    assert "Traceback" not in ausgabe.err
+
+
+def test_hole_eintrag_ohne_h2_meldet_null_abschnitte(projekt, capsys):
+    dokument = _log_anlegen(projekt, "# Nur Titel\n\ntext ohne H2\n")
+
+    assert (
+        qmd_wissen.main(["--projekt", str(projekt), "hole", dokument, "--eintrag", "eins"]) == 1
+    )
+
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == ""
+    assert "0 H2-Abschnitte" in ausgabe.err
 
 
 def test_hole_ohne_eintrag_gibt_dokument_unveraendert_aus(projekt, qmd_mit_dokumenten, capfd):
@@ -549,3 +682,59 @@ def test_qmd_setup_ohne_wissen_warnt_und_legt_nichts_an(projekt, tmp_path):
     assert "keine wissensdatenbank" in (ergebnis.stdout + ergebnis.stderr).lower()
     assert not (ziel / ".qmd" / "index.yml").exists()
     assert not (projekt / ".qmd").exists()
+
+
+LOG_MIT_ARCHIV_EINTRAG = """# Projekt-Log
+
+## 2026-11-14: Zebrawolf-Archivtest
+
+- Einzigartiger Quallenkaktus aus dem November.
+
+## 2026-12-13: Dezember-Eintrag
+
+- Dezember bleibt aktiv.
+"""
+
+
+@pytest.mark.skipif(not ECHTS_QMD, reason="QMD-Installation fehlt (Integrationstest)")
+def test_archiv_eintrag_nach_archivierung_gefunden_und_geholt(projekt, capfd):
+    """AK-8: Archivierung + Index-Update → ``suche`` findet, ``hole`` liefert.
+
+    Nach dem Archivieren über den Tagesstart (mit echtem QMD-Update) muss der
+    archivierte Eintrag per ``suche`` auffindbar sein und sich per
+    ``hole --eintrag`` aus dem Archivabschnitt holen lassen.
+    """
+    log = projekt / "wissen" / "log.md"
+    log.write_text(LOG_MIT_ARCHIV_EINTRAG, encoding="utf-8")
+    assert qmd_wissen.main(["--projekt", str(projekt), "init"]) == 0
+
+    tagesstart.fuehre_aus(
+        projekt / "wissen",
+        stichtag="2026-11-30",
+        rotation=False,
+        bereinigung=False,
+    )
+    capfd.readouterr()
+
+    archiv = projekt / "wissen" / "archiv" / "log-2026-11.md"
+    assert archiv.is_file()
+    assert "Quallenkaktus" not in log.read_text(encoding="utf-8")
+
+    assert qmd_wissen.main(["--projekt", str(projekt), "suche", "Quallenkaktus"]) == 0
+    treffer = capfd.readouterr().out
+    assert "archiv/log-2026-11.md" in treffer
+
+    code = qmd_wissen.main(
+        [
+            "--projekt",
+            str(projekt),
+            "hole",
+            "wissen/archiv/log-2026-11.md",
+            "--eintrag",
+            "2026-11-14-zebrawolf-archivtest",
+        ]
+    )
+    assert code == 0
+    inhalt = capfd.readouterr().out
+    assert "Quallenkaktus" in inhalt
+    assert "Dezember bleibt aktiv" not in inhalt
