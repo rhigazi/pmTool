@@ -5,6 +5,7 @@ Der Tagesstart läuft zuerst in der Master-Session und sammelt ohne Modellaufruf
 alles, was für den Tag gebraucht wird:
 
 * Session-Log nach ``wissen/sessions/logs/<datum>.md`` rotieren,
+* Wissens-Logs mechanisch splitten, mit ``--rotieren-bis`` archivieren (A58),
 * tote/beendete Sessions entfernen, lebende untätige als ``wartet`` markieren,
 * Übersicht über letzte Aktivität, laufende Arbeiten, Aufgaben und Freigaben,
 * Startprompt je benötigter Session,
@@ -16,6 +17,8 @@ Aufruf::
     python3 tagesstart.py --url https://…        # nur App-URL setzen
     python3 tagesstart.py --uebersicht           # nur Übersicht
     python3 tagesstart.py --prompts              # nur Startprompts
+    python3 tagesstart.py --rotieren-bis 2026-11-30  # Wissens-Logs archivieren
+    python3 tagesstart.py --kein-index           # ohne QMD-Index-Update
 
 Die Quelle der Wahrheit ist ``definitions/tools/``; die Konfiguration mit
 ``bot_token``/``chat_id``/``app_url`` liegt gitignored außerhalb des Repos
@@ -27,18 +30,33 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+import log_rotation
 import session
 
 STANDARD_CONFIG = "config.json"
 ZENTRALE_CONFIG = Path("/content/config.json")
 SESSION_LOG = "log.md"
 LOGS_UNTERVERZEICHNIS = "logs"
+WISSENS_LOGS = (Path("log.md"), Path("entscheidungen/log.md"))
+UEBERSICHT_LOGS = (*WISSENS_LOGS, Path("sessions") / SESSION_LOG)
+ARCHIV_UNTERVERZEICHNIS = "archiv"
+INDEX_TIMEOUT = 60
+SESSION_EINTRAG_MUSTER = re.compile(r"^-\s+\d{4}-\d{2}-\d{2}T")
+SESSION_LOG_KOPF = (
+    "# Session-Log\n"
+    "\n"
+    "Append-only-Historie der Arbeitssessions: Start, Ende, Unter-Agenten, "
+    "Lösch-Markierungen und Sperren-Freigaben. Heartbeats werden nicht geloggt.\n"
+    "\n"
+    "Format: `- <ISO-Zeitstempel> <Ereignis>`\n"
+)
 UNTATIG_NACH = timedelta(minutes=30)
 FERTIG_STATUS = frozenset({"abgeschlossen", "erledigt", "fertig"})
 MASTER_NAME = "Master – Session-Koordination"
@@ -152,6 +170,200 @@ def rotiere_log(pfad, archiv_verzeichnis, jetzt=None) -> Path | None:
         datei.write(inhalt if inhalt.endswith("\n") else inhalt + "\n")
     quelle.write_text("", encoding="utf-8")
     return ziel
+
+
+# --- Wissens-Logs: Split, Archivierung, Index (A58) --------------------------
+
+
+def _aktive_log_teile(pfad) -> list[Path]:
+    """Aktive Teile einer Wissens-Log-Familie (``log.md``, ``log-2.md`` …).
+
+    Fortsetzungen werden aufsteigend geliefert, die Basisdatei zuerst. Die
+    Funktion liest nur Verzeichnisnamen; Inhalte bleiben unangetastet.
+    """
+    basis = Path(pfad)
+    stamm = basis.name[: -len(".md")] if basis.name.endswith(".md") else basis.name
+    muster = re.compile(r"^" + re.escape(stamm) + r"(?:-(?P<nummer>\d+))?\.md$")
+    if not basis.parent.is_dir():
+        return []
+    teile = {}
+    for kind in basis.parent.iterdir():
+        treffer = muster.match(kind.name) if kind.is_file() else None
+        if not treffer:
+            continue
+        nummer = int(treffer["nummer"]) if treffer["nummer"] else 1
+        teile[nummer] = kind
+    return [teile[nummer] for nummer in sorted(teile)]
+
+
+def _kib(bytes_anzahl) -> str:
+    """Bytes als lesbare KiB-Angabe."""
+    return f"{bytes_anzahl / 1024:.1f} KiB"
+
+
+def aktualisiere_index(wurzel) -> dict:
+    """Aktualisiert den QMD-Index über den Nachbarn ``qmd_wissen.py`` (A58/P8).
+
+    Der Aufruf ist best effort: eine fehlende CLI oder ein Fehler wird
+    gemeldet, bricht den Tagesstart aber nicht ab. Liefert ``{"ok", "grund"}``;
+    ``grund`` trägt bei Misserfolg die letzte Meldung der CLI.
+    """
+    skript = Path(__file__).resolve().with_name("qmd_wissen.py")
+    if not skript.is_file():
+        return {"ok": False, "grund": f"{skript.name} fehlt"}
+    try:
+        lauf = subprocess.run(
+            [sys.executable, str(skript), "--projekt", str(wurzel), "update"],
+            capture_output=True,
+            text=True,
+            timeout=INDEX_TIMEOUT,
+        )
+    except (OSError, subprocess.SubprocessError) as fehler:
+        return {"ok": False, "grund": str(fehler)}
+    if lauf.returncode != 0:
+        meldungen = (lauf.stderr or lauf.stdout or "").strip().splitlines()
+        grund = meldungen[-1] if meldungen else f"Exit {lauf.returncode}"
+        return {"ok": False, "grund": grund}
+    return {"ok": True, "grund": ""}
+
+
+def _split_zeilen(wurzel, name, bericht) -> list[str]:
+    """Berichtszeilen eines Split-Laufs (je Zieldatei Bytes und Einträge)."""
+    if bericht["fehler"]:
+        return [
+            f"- {name}: Split nicht ausgeführt: {fehler}"
+            for fehler in bericht["fehler"]
+        ]
+    if not bericht["teile"]:
+        return [f"- {name}: Split nicht nötig ({bericht['eintraege_vorher']} Einträge)"]
+    if not bericht["geschrieben"]:
+        return [
+            f"- {name}: Split unverändert ({len(bericht['teile'])} Teile, "
+            f"{bericht['eintraege_nachher']} Einträge)"
+        ]
+    zeilen = [
+        f"- {name}: Split in {len(bericht['teile'])} Teile, "
+        f"{bericht['eintraege_nachher']} Einträge"
+    ]
+    for teil in bericht["teile"]:
+        zeilen.append(
+            f"  - {relativer_pfad(wurzel, teil['datei'])}: "
+            f"{teil['bytes_nachher']} Bytes, {teil['eintraege']} Einträge"
+        )
+    return zeilen
+
+
+def _archiv_zeilen(wurzel, name, bericht, archiviert: bool) -> list[str]:
+    """Berichtszeilen eines Archivlaufs (Modus, je Zieldatei Bytes und Einträge).
+
+    Der Trockenlauf bleibt im Konjunktiv und markiert seine Zieldateien als
+    „geplant“; geschrieben wird in diesem Modus nichts.
+    """
+    modus = "Archiviert" if archiviert else "Trockenlauf"
+    if bericht["fehler"]:
+        return [
+            f"- {name}: {modus} bis {bericht['stichtag']} abgebrochen: {fehler}"
+            for fehler in bericht["fehler"]
+        ]
+    if not bericht["migriert"]:
+        return [
+            f"- {name}: {modus} bis {bericht['stichtag']}: nichts zu archivieren"
+        ]
+    if archiviert:
+        zeilen = [
+            f"- {name}: {modus} bis {bericht['stichtag']}: "
+            f"{bericht['migriert']} Einträge migriert, "
+            f"{bericht['duplikate']} bereits im Archiv"
+        ]
+    else:
+        zeilen = [
+            f"- {name}: {modus} bis {bericht['stichtag']}: "
+            f"{bericht['migriert']} Einträge würden migriert, "
+            f"{bericht['duplikate']} sind bereits im Archiv"
+        ]
+    for monat in bericht["archive"]:
+        for teil in monat["teile"]:
+            zusatz = "" if archiviert else " (geplant)"
+            zeilen.append(
+                f"  - {relativer_pfad(wurzel, teil['datei'])}: "
+                f"{teil['bytes_nachher']} Bytes, {teil['eintraege']} Einträge{zusatz}"
+            )
+    return zeilen
+
+
+def _vormonatsletzter(zeit: datetime) -> str:
+    """Vorschau-Stichtag des Trockenlaufs: letzter Tag des Vormonats.
+
+    So zeigt der Trockenlauf nur abgeschlossene Monate als archivierbar und
+    suggeriert nicht, der laufende Monat sei bereits dran.
+    """
+    monatserster = zeit.date().replace(day=1)
+    return (monatserster - timedelta(days=1)).isoformat()
+
+
+def _stichtag_iso(stichtag) -> str:
+    """Normalisiert einen Stichtag (``date``/``datetime``/ISO-Text) auf ISO."""
+    if isinstance(stichtag, datetime):
+        return stichtag.date().isoformat()
+    if isinstance(stichtag, date):
+        return stichtag.isoformat()
+    try:
+        return date.fromisoformat(str(stichtag).strip()).isoformat()
+    except ValueError as fehler:
+        raise TagesstartFehler(
+            f"ungültiger Stichtag (YYYY-MM-DD erwartet): {stichtag}"
+        ) from fehler
+
+
+def _rotiere_wissens_logs(wurzel, zeit, stichtag, tageslog, status) -> list[str]:
+    """Splittet alle Wissens-Logs und archiviert bei gesetztem Stichtag.
+
+    Der mechanische Split läuft immer (keine inhaltliche Auswahl); archiviert
+    wird nur mit Stichtag, sonst bleibt es beim Trockenlauf-Bericht mit dem
+    Vormonatsletzten als Vorschau-Stichtag. Fehler zählen in
+    ``status["fehler"]`` (Exitcode 1) und landen zusätzlich im Tagesstart-Log.
+    Berichtszeilen werden zurückgegeben.
+    """
+    zeilen = ["# Log-Rotation"]
+    vorschau = stichtag is None
+    ziel_stichtag = stichtag or _vormonatsletzter(zeit)
+    for relativ in WISSENS_LOGS:
+        name = Path(relativ).as_posix()
+        pfad = wurzel / relativ
+        if not pfad.is_file():
+            zeilen.append(f"- {name}: fehlt (übersprungen)")
+            continue
+        split = log_rotation.splitte(pfad, jetzt=zeit)
+        zeilen += _split_zeilen(wurzel, name, split)
+        archiv = log_rotation.archiviere(
+            pfad,
+            pfad.parent / ARCHIV_UNTERVERZEICHNIS,
+            ziel_stichtag,
+            jetzt=zeit,
+            trockenlauf=vorschau,
+        )
+        zeilen += _archiv_zeilen(wurzel, name, archiv, not vorschau)
+        for teilbericht in (split, archiv):
+            for fehler in teilbericht["fehler"]:
+                log_zeile(tageslog, f"Log-Rotation {name}: {fehler}", zeit)
+            status["fehler"] += len(teilbericht["fehler"])
+            status["geschrieben"] = status["geschrieben"] or bool(
+                teilbericht["geschrieben"]
+            )
+    return zeilen
+
+
+def _index_zeilen(wurzel, zeit, tageslog) -> list[str]:
+    """Aktualisiert den QMD-Index nach Log-Schreibvorgängen (best effort)."""
+    ergebnis = aktualisiere_index(wurzel)
+    if ergebnis["ok"]:
+        log_zeile(tageslog, "QMD-Index aktualisiert", zeit)
+        return ["- QMD-Index: aktualisiert"]
+    hinweis = "Index nicht aktualisiert – Master muss nachholen"
+    if ergebnis["grund"]:
+        hinweis += f" ({ergebnis['grund']})"
+    log_zeile(tageslog, f"Hinweis: {hinweis}", zeit)
+    return [f"- {hinweis}"]
 
 
 # --- Registry und Bereinigung ----------------------------------------------
@@ -274,14 +486,23 @@ def _frontmatter(text: str) -> dict:
     return daten
 
 
-def _letzte_zeile(pfad) -> str:
+def _letzte_zeile(pfad, nur_eintraege: bool = False) -> str:
+    """Letzte nicht-leere Zeile einer Logdatei.
+
+    Mit ``nur_eintraege`` zählen ausschließlich echte Einträge ``- <ISO>…`` –
+    der Standardkopf eines frisch geleerten Session-Logs (``# Session-Log``,
+    Beschreibung, ``Format: …``) gilt dann nicht als Aktivität.
+    """
     try:
         zeilen = Path(pfad).read_text(encoding="utf-8").splitlines()
     except OSError:
         return ""
     for zeile in reversed(zeilen):
-        if zeile.strip():
-            return zeile.strip()
+        if not zeile.strip():
+            continue
+        if nur_eintraege and not SESSION_EINTRAG_MUSTER.match(zeile.strip()):
+            continue
+        return zeile.strip()
     return ""
 
 
@@ -358,7 +579,13 @@ def _git_log(wurzel, anzahl: int = 5) -> list:
 
 
 def erzeuge_uebersicht(wurzel, jetzt=None, probe=None) -> str:
-    """Kompakte Übersicht: Aktivität, Sessions, Aufgaben, Freigaben, Postfach, Git."""
+    """Kompakte Übersicht: Aktivität, Sessions, Aufgaben, Freigaben, Postfach, Git.
+
+    Die Log-Größen zeigen die aktiven Teile von Projekt-, Entscheidungs- und
+    Session-Log (``kandidat``, rein lesend). Archivteile werden bewusst nicht
+    aufgeführt: Sie stehen in ihren Monatsordnern und wachsen nur beim
+    Archivieren, nicht im Tagesbetrieb.
+    """
     wurzel = Path(wurzel)
     jetzt = jetzt or session.jetzt()
     zeilen = ["# Tagesstart-Übersicht", ""]
@@ -366,8 +593,35 @@ def erzeuge_uebersicht(wurzel, jetzt=None, probe=None) -> str:
     zeilen.append(f"Letzte Aktivität: {_letzte_zeile(wurzel / 'log.md') or '–'}")
     zeilen.append(
         f"Letzte Session-Aktivität: "
-        f"{_letzte_zeile(wurzel / 'sessions' / SESSION_LOG) or '–'}"
+        f"{_letzte_zeile(wurzel / 'sessions' / SESSION_LOG, nur_eintraege=True) or '–'}"
     )
+    zeilen.append("")
+    zeilen.append(
+        "Log-Größen "
+        f"(Vorwarnung ab {log_rotation.VORWARNUNG_BYTES // 1024} KiB, "
+        f"Hartgrenze ab {log_rotation.HARTE_GRENZE_BYTES // 1024} KiB):"
+    )
+    for relativ in UEBERSICHT_LOGS:
+        name = Path(relativ).as_posix()
+        teile = _aktive_log_teile(wurzel / relativ)
+        if not teile:
+            zeilen.append(f"- {name}: fehlt")
+            continue
+        for teil in teile:
+            try:
+                groesse = _kib(teil.stat().st_size)
+            except OSError:
+                zeilen.append(f"- {relativer_pfad(wurzel, teil)}: fehlt")
+                continue
+            warnung = log_rotation.kandidat(teil)
+            if warnung is None:
+                zeilen.append(f"- {relativer_pfad(wurzel, teil)}: {groesse} – ok")
+                continue
+            stufe = "Hartgrenze" if warnung["stufe"] == "hartgrenze" else "Vorwarnung"
+            zeilen.append(
+                f"- {relativer_pfad(wurzel, teil)}: {groesse}, "
+                f"{warnung['eintraege']} Einträge – {stufe}"
+            )
     zeilen.append("")
 
     laufend = []
@@ -530,16 +784,39 @@ def fuehre_aus(
     eigene_id=None,
     rotation: bool = True,
     bereinigung: bool = True,
+    stichtag=None,
+    bericht=None,
+    index: bool = True,
 ) -> str:
-    """Führt die Startprozedur aus und liefert die Ausgabe (Übersicht + Prompts)."""
+    """Führt die Startprozedur aus und liefert die Ausgabe (Übersicht + Prompts).
+
+    ``stichtag`` (``--rotieren-bis``) schaltet das Archivieren der Wissens-Logs
+    scharf; ohne Stichtag bleibt es beim Trockenlauf mit dem Vormonatsletzten
+    als Vorschau-Stichtag. Der mechanische Split der Wissens-Logs läuft immer.
+    ``rotation`` betrifft nur das Session-Log. Wurde mindestens eine Logdatei
+    geschrieben, wird der QMD-Index einmal je Lauf über den Nachbarn
+    ``qmd_wissen.py`` aufgefrischt (best effort, abschaltbar mit ``index=False``
+    bzw. ``--kein-index``). ``bericht`` wird mit ``fehler`` (Anzahl
+    fehlgeschlagener Schreib- und Entfernversuche) und ``geschrieben``
+    (mindestens eine Logdatei geschrieben) gefüllt; der Exitcode folgt daraus.
+    Ein ungültiger Stichtag wird vor jedem Schreiben als
+    :class:`TagesstartFehler` gemeldet (CLI: Exit 2).
+    """
+    if stichtag is not None:
+        stichtag = _stichtag_iso(stichtag)
     wurzel = Path(wurzel)
     zeit = jetzt or session.jetzt()
     logs = wurzel / "sessions" / LOGS_UNTERVERZEICHNIS
     tageslog = logs / f"{_datum_text(zeit)}-tagesstart.md"
+    status = bericht if bericht is not None else {}
+    status.setdefault("fehler", 0)
+    status.setdefault("geschrieben", False)
 
     if rotation:
-        archiv = rotiere_log(wurzel / "sessions" / SESSION_LOG, logs, zeit)
+        session_log = wurzel / "sessions" / SESSION_LOG
+        archiv = rotiere_log(session_log, logs, zeit)
         if archiv:
+            session_log.write_text(SESSION_LOG_KOPF, encoding="utf-8")
             log_zeile(tageslog, f"Session-Log rotiert nach {archiv.name}", zeit)
     if bereinigung:
         ergebnis = bereinige_sessions(wurzel, zeit, probe, eigene_id)
@@ -550,7 +827,13 @@ def fuehre_aus(
             zeit,
         )
 
-    teile = [erzeuge_uebersicht(wurzel, zeit, probe), "", "# Startprompts"]
+    zeilen = _rotiere_wissens_logs(wurzel, zeit, stichtag, tageslog, status)
+    if index and status["geschrieben"]:
+        zeilen += _index_zeilen(wurzel, zeit, tageslog)
+
+    teile = [erzeuge_uebersicht(wurzel, zeit, probe), ""]
+    teile += zeilen
+    teile += ["", "# Startprompts"]
     for eintrag in benoetigte_prompts(wurzel, zeit, probe):
         teile += ["", eintrag["prompt"].rstrip()]
     return "\n".join(teile) + "\n"
@@ -587,11 +870,29 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--keine-bereinigung", action="store_true", help="Sessions nicht bereinigen"
     )
+    parser.add_argument(
+        "--rotieren-bis",
+        metavar="YYYY-MM-DD",
+        help="Wissens-Logs bis zu diesem Stichtag archivieren "
+        "(Default: Trockenlauf-Bericht, nichts wird geschrieben)",
+    )
+    parser.add_argument(
+        "--kein-index",
+        action="store_true",
+        help="QMD-Index nach Log-Schreibvorgängen nicht aktualisieren",
+    )
     return parser
 
 
 def main(argv=None) -> int:
     args = _build_parser().parse_args(argv)
+    stichtag = None
+    if args.rotieren_bis is not None:
+        try:
+            stichtag = _stichtag_iso(args.rotieren_bis)
+        except TagesstartFehler as fehler:
+            print(f"Fehler: {fehler}", file=sys.stderr)
+            return 2
     config_pfad = Path(args.config) if args.config else standard_config_pfad()
 
     if args.url:
@@ -620,17 +921,25 @@ def main(argv=None) -> int:
             print(eintrag["prompt"])
         return 0
 
-    text = fuehre_aus(
-        wurzel,
-        eigene_id=eigene_id,
-        rotation=not args.keine_rotation,
-        bereinigung=not args.keine_bereinigung,
-    )
+    bericht = {}
+    try:
+        text = fuehre_aus(
+            wurzel,
+            eigene_id=eigene_id,
+            rotation=not args.keine_rotation,
+            bereinigung=not args.keine_bereinigung,
+            stichtag=stichtag,
+            bericht=bericht,
+            index=not args.kein_index,
+        )
+    except session.SessionFehler as fehler:
+        print(f"Fehler: {fehler}", file=sys.stderr)
+        return 2
     print(text, end="")
     daten = lade_json(config_pfad)
     if daten.get("app_url"):
         print(f"App-URL: {daten['app_url']}")
-    return 0
+    return 1 if bericht.get("fehler") else 0
 
 
 if __name__ == "__main__":

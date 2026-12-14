@@ -16,6 +16,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import log_rotation  # noqa: E402
 import session  # noqa: E402
 import session_abgleich  # noqa: E402
 import tagesstart  # noqa: E402
@@ -399,6 +400,512 @@ def test_t5_name_schema():
         == "A56 – Tagesstart"
     )
     assert tagesstart.session_name("Ohne Kennung") == "Ohne Kennung"
+
+
+# --- P6/T7: Wissens-Logs im Tagesstart (A58) --------------------------------
+
+LOG_NOV_DEZ = """# Entscheidungs-Log
+
+## 2026-11-30: November-Entscheidung
+
+- **Entscheidung:** alter Stand
+
+## 2026-12-13: Dezember-Entscheidung
+
+- **Entscheidung:** neuer Stand
+"""
+
+
+def _grosses_log(pfad, eintraege=6, fueller=60 * 1024):
+    """Wissens-Log mit datierten H2-Abschnitten über die Hartgrenze."""
+    bloecke = ["# Wissens-Log", ""]
+    for nummer in range(eintraege):
+        bloecke += [f"## 2026-12-{13 - nummer:02d}", "", "- " + "x" * fueller, ""]
+    Path(pfad).write_text("\n".join(bloecke), encoding="utf-8")
+
+
+@pytest.fixture
+def index_aufrufe(monkeypatch):
+    """Zählt Index-Updates, ohne QMD aufzurufen."""
+    aufrufe = []
+
+    def zaehle(wurzel):
+        aufrufe.append(Path(wurzel))
+        return {"ok": True, "grund": ""}
+
+    monkeypatch.setattr(tagesstart, "aktualisiere_index", zaehle)
+    return aufrufe
+
+
+@pytest.fixture
+def split_aufrufe(monkeypatch):
+    """Zählt Split-Aufrufe und reicht an ``log_rotation.splitte`` weiter."""
+    original = log_rotation.splitte
+    aufrufe = []
+
+    def zaehle(pfad, **kwargs):
+        aufrufe.append(Path(pfad))
+        return original(pfad, **kwargs)
+
+    monkeypatch.setattr(log_rotation, "splitte", zaehle)
+    return aufrufe
+
+
+@pytest.fixture
+def rotations_aufrufe(monkeypatch):
+    """Zählt Aufrufe von ``rotiere_log`` (Session-Log)."""
+    original = tagesstart.rotiere_log
+    aufrufe = []
+
+    def zaehle(*args, **kwargs):
+        aufrufe.append(Path(args[0]))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tagesstart, "rotiere_log", zaehle)
+    return aufrufe
+
+
+def test_t7_uebersicht_warnt_vor_vorwarnung_ohne_schreiben(bundle):
+    log = bundle / "log.md"
+    _grosses_log(log, eintraege=5, fueller=52 * 1024)
+    vorher = log.read_bytes()
+
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    assert "Vorwarnung" in text
+    assert "log.md" in text
+    assert log.read_bytes() == vorher
+    assert not (bundle / "log-2.md").exists()
+
+
+def test_t7_uebersicht_meldet_hartgrenze(bundle):
+    _grosses_log(bundle / "log.md")
+
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    assert "Hartgrenze" in text
+
+
+def test_t7_ohne_flag_kein_archiv_schreiben(bundle, index_aufrufe):
+    entscheidungen = bundle / "entscheidungen"
+    entscheidungen.mkdir()
+    log = entscheidungen / "log.md"
+    log.write_text(LOG_NOV_DEZ, encoding="utf-8")
+    bericht = {}
+
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False, bericht=bericht
+    )
+
+    assert "Trockenlauf" in text
+    assert not (entscheidungen / "archiv").exists()
+    assert log.read_text(encoding="utf-8") == LOG_NOV_DEZ
+    assert index_aufrufe == []
+    assert bericht["fehler"] == 0
+
+
+def test_t7_rotieren_bis_archiviert_und_berichtet(bundle, tmp_path, index_aufrufe, capsys):
+    entscheidungen = bundle / "entscheidungen"
+    entscheidungen.mkdir()
+    log = entscheidungen / "log.md"
+    log.write_text(LOG_NOV_DEZ, encoding="utf-8")
+
+    code = tagesstart.main(
+        [
+            "--bundle",
+            str(bundle),
+            "--config",
+            str(tmp_path / "config.json"),
+            "--keine-rotation",
+            "--keine-bereinigung",
+            "--rotieren-bis",
+            "2026-11-30",
+        ]
+    )
+
+    assert code == 0
+    archiv = entscheidungen / "archiv" / "log-2026-11.md"
+    assert archiv.is_file()
+    assert "November-Entscheidung" in archiv.read_text(encoding="utf-8")
+    aktiv = log.read_text(encoding="utf-8")
+    assert "November-Entscheidung" not in aktiv
+    assert "Dezember-Entscheidung" in aktiv
+    ausgabe = capsys.readouterr().out
+    assert "entscheidungen/archiv/log-2026-11.md" in ausgabe
+    assert "Bytes" in ausgabe and "Einträge" in ausgabe
+    assert len(index_aufrufe) == 1
+
+
+def test_t7_ungueltiger_stichtag_exit_2_ohne_schreiben(
+    bundle, tmp_path, rotations_aufrufe, split_aufrufe
+):
+    (bundle / "sessions" / "log.md").write_text("- alt\n", encoding="utf-8")
+
+    code = tagesstart.main(
+        [
+            "--bundle",
+            str(bundle),
+            "--config",
+            str(tmp_path / "config.json"),
+            "--rotieren-bis",
+            "2026-13-40",
+        ]
+    )
+
+    assert code == 2
+    assert rotations_aufrufe == []
+    assert split_aufrufe == []
+    assert not (bundle / "sessions" / "logs").exists()
+
+
+def test_t7_split_laeuft_ohne_flag(bundle, index_aufrufe):
+    _grosses_log(bundle / "log.md")
+    bericht = {}
+
+    tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False, bericht=bericht
+    )
+
+    teile = sorted(bundle.glob("log*.md"))
+    assert len(teile) == 2
+    assert all(teil.stat().st_size <= log_rotation.HARTE_GRENZE_BYTES for teil in teile)
+    assert len(index_aufrufe) == 1
+    assert bericht["fehler"] == 0
+
+
+def test_t7_fehlerhaftes_schreiben_exitcode_1(
+    bundle, tmp_path, monkeypatch, index_aufrufe
+):
+    def kaputt(pfad, jetzt=None, **kwargs):
+        return {
+            "datei": str(pfad),
+            "basis": str(pfad),
+            "teile": [],
+            "entfernt": [],
+            "eintraege_vorher": 0,
+            "eintraege_nachher": 0,
+            "zaehlprobe_ok": None,
+            "geschrieben": False,
+            "fehler": [f"{pfad}: Schreiben fehlgeschlagen (Test)"],
+        }
+
+    monkeypatch.setattr(log_rotation, "splitte", kaputt)
+    bericht = {}
+
+    tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False, bericht=bericht
+    )
+    assert bericht["fehler"] >= 1
+    assert index_aufrufe == []  # Fehler schreibt nichts → kein Index-Update
+    protokoll = bundle / "sessions" / "logs" / "2026-12-13-tagesstart.md"
+    assert "Schreiben fehlgeschlagen" in protokoll.read_text(encoding="utf-8")
+
+    code = tagesstart.main(
+        [
+            "--bundle",
+            str(bundle),
+            "--config",
+            str(tmp_path / "config.json"),
+            "--keine-rotation",
+            "--keine-bereinigung",
+        ]
+    )
+    assert code == 1
+
+
+def test_t7b_session_log_genau_einmal_rotiert(bundle, rotations_aufrufe, index_aufrufe):
+    log = bundle / "sessions" / "log.md"
+    log.write_text("# Session-Log\n\n- alter Eintrag\n", encoding="utf-8")
+
+    tagesstart.fuehre_aus(bundle, jetzt=JETZT, bereinigung=False)
+
+    assert len(rotations_aufrufe) == 1
+    archiv = bundle / "sessions" / "logs" / "2026-12-13.md"
+    assert "- alter Eintrag" in archiv.read_text(encoding="utf-8")
+    assert log.read_text(encoding="utf-8") == tagesstart.SESSION_LOG_KOPF
+    assert "alter Eintrag" not in log.read_text(encoding="utf-8")
+    assert index_aufrufe == []
+
+
+def test_t7b_keine_rotation_wirkt_nur_aufs_session_log(
+    bundle, rotations_aufrufe, split_aufrufe, index_aufrufe
+):
+    log = bundle / "sessions" / "log.md"
+    log.write_text("# Session-Log\n\n- alt\n", encoding="utf-8")
+    _grosses_log(bundle / "log.md")
+
+    tagesstart.fuehre_aus(bundle, jetzt=JETZT, rotation=False, bereinigung=False)
+
+    assert rotations_aufrufe == []
+    assert not (bundle / "sessions" / "logs" / "2026-12-13.md").exists()
+    assert log.read_text(encoding="utf-8").endswith("- alt\n")
+    assert split_aufrufe
+    assert (bundle / "log-2.md").is_file()
+
+
+# --- P8: QMD-Indexpflege (A58) ----------------------------------------------
+
+
+def test_t8_index_update_nur_nach_schreiben(bundle, index_aufrufe):
+    tagesstart.fuehre_aus(bundle, jetzt=JETZT, rotation=False, bereinigung=False)
+    assert index_aufrufe == []
+
+    _grosses_log(bundle / "log.md")
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False
+    )
+
+    assert len(index_aufrufe) == 1
+    assert "QMD-Index: aktualisiert" in text
+
+
+def test_t8_hinweis_wenn_index_nicht_aktualisiert(bundle, monkeypatch):
+    monkeypatch.setattr(
+        tagesstart,
+        "aktualisiere_index",
+        lambda wurzel: {"ok": False, "grund": "QMD ist nicht installiert"},
+    )
+    _grosses_log(bundle / "log.md")
+
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False
+    )
+
+    assert "Index nicht aktualisiert – Master muss nachholen" in text
+
+
+def test_t8_aktualisiere_index_meldet_fehlende_cli(tmp_path, monkeypatch):
+    wurzel = tmp_path / "projekt" / "wissen"
+    wurzel.mkdir(parents=True)
+    (wurzel / "index.md").write_text("# Index\n", encoding="utf-8")
+    monkeypatch.setenv("QMD_BIN", str(tmp_path / "fehlt"))
+
+    ergebnis = tagesstart.aktualisiere_index(wurzel)
+
+    assert ergebnis["ok"] is False
+    assert ergebnis["grund"]
+
+
+def test_t8_kein_index_schaltet_update_ab(bundle, index_aufrufe):
+    _grosses_log(bundle / "log.md")
+
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False, index=False
+    )
+
+    assert index_aufrufe == []
+    assert "QMD-Index: aktualisiert" not in text
+
+
+# --- Review-Nachbesserung P6/P8 (A58) ---------------------------------------
+
+
+def test_12a_zweiter_lauf_ohne_update(bundle, index_aufrufe):
+    """Befund 1: ein bereits gesplittetes Log löst keinen Index-Update aus."""
+    _grosses_log(bundle / "log.md")
+    tagesstart.fuehre_aus(bundle, jetzt=JETZT, rotation=False, bereinigung=False)
+    assert len(index_aufrufe) == 1
+
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False
+    )
+
+    assert len(index_aufrufe) == 1  # kein Update ohne Schreiben
+    assert "QMD-Index: aktualisiert" not in text
+
+
+def test_split_bericht_unterscheidet_noop(bundle, monkeypatch, index_aufrufe):
+    """#5: geplante, aber unveränderte Teile heißen „Split unverändert“."""
+
+    def unveraendert(pfad, jetzt=None, **kwargs):
+        return {
+            "datei": str(pfad),
+            "basis": str(pfad),
+            "teile": [{"datei": str(pfad), "teil": 1}, {"datei": str(pfad), "teil": 2}],
+            "entfernt": [],
+            "eintraege_vorher": 6,
+            "eintraege_nachher": 6,
+            "zaehlprobe_ok": True,
+            "geschrieben": False,
+            "fehler": [],
+        }
+
+    monkeypatch.setattr(log_rotation, "splitte", unveraendert)
+
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False
+    )
+
+    assert "Split unverändert (2 Teile, 6 Einträge)" in text
+    assert "Split in 2 Teile" not in text
+    assert index_aufrufe == []
+
+
+def _kaputtes_archiv(pfad, archiv_verzeichnis, stichtag, jetzt=None, **kwargs):
+    """Archivbericht mit Schreibfehler – es wird nichts geschrieben."""
+    return {
+        "datei": str(pfad),
+        "basis": str(pfad),
+        "archiv": str(archiv_verzeichnis),
+        "stichtag": stichtag,
+        "trockenlauf": False,
+        "aktiv": [],
+        "archive": [],
+        "entfernt": [],
+        "migriert": 0,
+        "duplikate": 0,
+        "eintraege_vorher": {"aktiv": 0, "archiv": 0, "gesamt": 0},
+        "eintraege_nachher": {"aktiv": 0, "archiv": 0, "gesamt": 0},
+        "zaehlprobe_ok": None,
+        "geschrieben": False,
+        "fehler": [f"{archiv_verzeichnis}/log-2026-11.md: Schreiben fehlgeschlagen"],
+    }
+
+
+def test_12b_split_schreibt_archiv_scheitert(bundle, monkeypatch, index_aufrufe):
+    _grosses_log(bundle / "log.md")
+    tagesstart.fuehre_aus(bundle, jetzt=JETZT, rotation=False, bereinigung=False)
+    vorher = {teil.name: teil.read_bytes() for teil in sorted(bundle.glob("log*.md"))}
+    assert "log-2.md" in vorher  # Split hat geschrieben
+
+    monkeypatch.setattr(log_rotation, "archiviere", _kaputtes_archiv)
+    bericht = {}
+    text = tagesstart.fuehre_aus(
+        bundle,
+        jetzt=JETZT,
+        rotation=False,
+        bereinigung=False,
+        stichtag="2026-12-31",
+        bericht=bericht,
+    )
+
+    assert bericht["fehler"] >= 1
+    assert "abgebrochen" in text
+    assert {teil.name: teil.read_bytes() for teil in sorted(bundle.glob("log*.md"))} == vorher
+    assert not (bundle / "archiv").exists()
+
+
+def test_12c_index_timeout_erzeugt_hinweis(bundle, monkeypatch):
+    _grosses_log(bundle / "log.md")
+    echt = subprocess.run
+
+    def timeout(befehl, **kwargs):
+        if befehl[:1] == ["git"]:
+            return echt(befehl, **kwargs)
+        raise subprocess.TimeoutExpired(befehl[0], tagesstart.INDEX_TIMEOUT)
+
+    monkeypatch.setattr(tagesstart.subprocess, "run", timeout)
+
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False
+    )
+
+    assert "Index nicht aktualisiert – Master muss nachholen" in text
+    assert "timed out" in text
+
+
+def test_12d_cli_qmd_fehler_exit_0_mit_hinweis(
+    bundle, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(
+        tagesstart,
+        "aktualisiere_index",
+        lambda wurzel: {"ok": False, "grund": "Testfehler"},
+    )
+    _grosses_log(bundle / "log.md")
+
+    code = tagesstart.main(
+        [
+            "--bundle",
+            str(bundle),
+            "--config",
+            str(tmp_path / "config.json"),
+            "--keine-rotation",
+            "--keine-bereinigung",
+        ]
+    )
+
+    assert code == 0
+    ausgabe = capsys.readouterr().out
+    assert "Index nicht aktualisiert – Master muss nachholen" in ausgabe
+
+
+def test_12e_trockenlauf_zeigt_geplante_zieldateien(bundle, index_aufrufe):
+    entscheidungen = bundle / "entscheidungen"
+    entscheidungen.mkdir()
+    (entscheidungen / "log.md").write_text(LOG_NOV_DEZ, encoding="utf-8")
+    bericht = {}
+
+    text = tagesstart.fuehre_aus(
+        bundle, jetzt=JETZT, rotation=False, bereinigung=False, bericht=bericht
+    )
+
+    assert "Trockenlauf bis 2026-11-30" in text
+    assert "würden migriert" in text
+    assert "entscheidungen/archiv/log-2026-11.md" in text
+    assert "(geplant)" in text
+    assert not (entscheidungen / "archiv").exists()
+    assert index_aufrufe == []
+
+
+def test_12g_keine_rotation_ueber_cli(bundle, tmp_path):
+    log = bundle / "sessions" / "log.md"
+    alt = "# Session-Log\n\n- 2026-12-13T05:00:00+00:00 Start: alt\n"
+    log.write_text(alt, encoding="utf-8")
+
+    code = tagesstart.main(
+        [
+            "--bundle",
+            str(bundle),
+            "--config",
+            str(tmp_path / "config.json"),
+            "--keine-rotation",
+            "--keine-bereinigung",
+        ]
+    )
+
+    assert code == 0
+    assert log.read_text(encoding="utf-8") == alt
+    assert not (bundle / "sessions" / "logs").exists()
+
+
+def test_stichtag_fehler_vor_jedem_schreiben(bundle, rotations_aufrufe, split_aufrufe):
+    (bundle / "sessions" / "log.md").write_text("- alt\n", encoding="utf-8")
+
+    with pytest.raises(tagesstart.TagesstartFehler):
+        tagesstart.fuehre_aus(bundle, jetzt=JETZT, stichtag="31.11.2026")
+
+    assert rotations_aufrufe == []
+    assert split_aufrufe == []
+    assert not (bundle / "sessions" / "logs").exists()
+
+
+def test_letzte_session_aktivitaet_ignoriert_kopf(bundle, index_aufrufe):
+    log = bundle / "sessions" / "log.md"
+    log.write_text(
+        "# Session-Log\n\n- 2026-12-13T05:00:00+00:00 Start: alt\n", encoding="utf-8"
+    )
+
+    tagesstart.fuehre_aus(bundle, jetzt=JETZT, bereinigung=False)
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+    assert "Letzte Session-Aktivität: –" in text
+
+    tagesstart.log_zeile(log, "Ende: neuer Eintrag", JETZT)
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+    assert "Ende: neuer Eintrag" in text
+
+
+def test_uebersicht_nimmt_session_log_auf(bundle):
+    log = bundle / "sessions" / "log.md"
+    log.write_text(
+        "# Session-Log\n\n- 2026-12-13T05:00:00+00:00 Start: " + "x" * 260000 + "\n",
+        encoding="utf-8",
+    )
+
+    text = tagesstart.erzeuge_uebersicht(bundle, jetzt=JETZT)
+
+    zeile = next(z for z in text.splitlines() if "sessions/log.md" in z)
+    assert "Vorwarnung" in zeile
 
 
 def test_einstieg_help_ohne_nameerror():
