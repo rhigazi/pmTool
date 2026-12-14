@@ -2,13 +2,13 @@
 type: Task
 title: "A60: Tagesplan des Masters – Aufgaben, Abhängigkeiten, Reihenfolge und Parallelität an einer Stelle"
 description: "Der Master führt je Tag einen verbindlichen Tagesplan: alle offenen Schritte in topologischer Reihenfolge, mit Abhängigkeiten, Parallelisierbarkeit, Gates, Owner-Session und Status – prüfbar per CLI, sichtbar im Tagesstart und in der App. Eine Quelle statt Master-Log-Prosa, Aufgaben-Index und Kopfrechnen."
-task_status: geplant
-phase: 3 Freigabe
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
-assigned_to: planner
+assigned_to: coder
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: Feinplan P1–P7 fertig – wartet auf Master-Kontrolle und Beauftragung (kein Push)"
+aktuell: "coder: P1/P2 umgesetzt – 52 Tests gruen, Review bestanden (kein Push)"
 freigabe: true
 ---
 # Ziel
@@ -93,10 +93,10 @@ python3 tools/tagesplan.py naechster [--tag YYYY-MM-DD] [--json] [--bundle PFAD]
 - `--bundle` Default: `wissen/` im CWD oder darüber (gleiche Auflösung wie `tagesstart.py`).
 - `--tag` Default: neuester Tagesschnitt der Datei; ein nicht vorhandener Tag ist ein **Aufruffehler** (Exit 2), kein Befund.
 - Textausgabe `pruefen`: eine Zeile je Befund, Format `Schritt <nr|-> <feld>: <meldung>`; Warnungen mit Präfix `Warnung:`. Abschlusszeile `OK: <n> Schritte, keine Befunde` bzw. `Fehler: <n> Befunde`.
-- Textausgabe `naechster`: `Nr <n> – <Schritt>` (ein `läuft`-Schritt darf nicht übersprungen werden, siehe AK-5-Auslegung unten); ohne offenen Schritt `kein offener Schritt`.
+- Textausgabe `naechster`: stdout genau `Nr <n> – <Schritt>`; ist der Schritt blockiert, zusätzlich auf stderr `blockiert durch: <gründe>` (stdout bleibt einzeilig, damit Aufrufer unverändert parsen können); ohne Kandidaten `kein offener Schritt`.
 - `--json`: **ausschließlich** JSON auf stdout (keine Prosa), UTF-8, `ensure_ascii=False`, 2 Leerzeichen Einrückung, abschließender Zeilenumbruch.
 - Exit-Codes (beide Unterbefehle): `0` = keine Fehler (Warnungen erlaubt, `naechster` hat einen Schritt), `1` = mindestens ein Fehler / Plan fehlt / kein offener Schritt, `2` = Aufruffehler (unbekannter Unterbefehl, ungültiges `--tag`, `--bundle` ist kein OKF-Bundle).
-- `naechster` liefert den ersten Schritt in Nummernfolge mit `status: offen`, dessen Abhängigkeiten alle `erledigt` sind. Ist der erste offene Schritt `blockiert`, wird er mit Blocker ausgegeben (Exit 0), nicht übersprungen — der Master entscheidet.
+- `naechster`-Kandidaten sind ausschließlich `offen` und `blockiert`; `läuft`, `wartet` und `erledigt` werden übersprungen. Ausgegeben wird der erste Kandidat in Nummernfolge mit `blockiert_durch` im JSON (bzw. `blockiert durch:` auf stderr) — der Master entscheidet, ob er den Schritt anfasst. Gibt es keinen Kandidaten: `kein offener Schritt`, Exit 1.
 
 ### JSON-Schema (Version 1, stabil; alle Schlüssel immer vorhanden)
 
@@ -347,6 +347,11 @@ Fehlende Datei → `Tagesplan: fehlt (wissen/sessions/tagesplan.md)` + Warnung; 
 
 **Akzeptanzkriterien:** AK-1 (Doku der rolling Datei), AK-8 (Befehle dokumentiert), AK-10 (Verweis statt Kopie), plus bestehender `test_verteilung.py::test_t10` (verify grün).
 
+**Offene Politur aus dem P2-Review (hier mitnehmen, nicht blockierend):**
+- nicht als Tagesschnitt erkannte `##`-Überschriften und unmögliche Daten (`2026-02-30`) melden statt still zu verwerfen;
+- `--tag`-Default auf `max(tage)` statt auf die erste Sektion stellen;
+- doppelte `#`-Nummern in `bekannt` einheitlich auflösen (erstes Vorkommen).
+
 ---
 
 ## P7 – Abschluss (hoch, nur zentral)
@@ -407,8 +412,19 @@ Fehlende Datei → `Tagesplan: fehlt (wissen/sessions/tagesplan.md)` + Warnung; 
 **Q6 – Umfang der Ziele:** Soll der Plan auch Wellen-/Meilensteinziele tragen, oder ausschließlich den Tagesablauf?
 - *Default:* ausschließlich Tagesablauf; Welle/Meilenstein bleiben in `wissen/wellen/`.
 
+**Q7 – Umfang des Initialplans (Review-Befund M5):** AK-12 nennt A39, A51, A53, A56, A58, A59; der Master-Auftrag für P1 nannte dagegen nur A58, A59, zentralen Lauf, A60 P1/P2, A53-P3, A60 P3/P4/P5. Der angelegte Plan folgt dem Auftrag (8 Schritte, A39/A51/A56 fehlen).
+- *Offene Entscheidung:* AK-12 auf „heute aktive Schritte" präzisieren (dann ist der Plan korrekt) **oder** A39/A51/A56 als eigene Schritte mit `extern:`-Blockern ergänzen (dann wächst der Tagesplan um drei Zeilen, die heute nicht startbar sind).
+- *Was ich bis zur Antwort tue:* Plan bleibt bei 8 Schritten (Auftragsstand), AK-12 wird in P6 redaktionell präzisiert.
+- *Default:* AK-12 präzisieren („nur Schritte, die heute startbar oder aktiv sind; ruhende Aufgaben bleiben in `aufgaben/index.md`"), keine Ergänzung im Tagesplan.
+
 # Ergebnisse
-- 2026-12-14 (PM, Arbeitssession A60): Feinplanung abgeschlossen — Abschnitt „Planung (planner)" mit P1–P7, 50 Testfällen, AK-Zuordnung, Parallelitätsregeln und stabilem CLI/JSON-Schema (Version 1); `task_status: geplant`, `phase: 3 Freigabe`. Keine Umsetzung, kein Push. Offen: Master-Kontrolle der Feinplanung, danach Beauftragung P2-Werkzeuggerüst → P1-Datei (seriell), P3/P4/P5 nach Wegfall ihrer Blocker.
+- 2026-12-14 (PM, Arbeitssession A60): **P1 + P2 umgesetzt und committet (lokal, kein Push).**
+  Werkzeug `definitions/tools/tagesplan.py` (944 Zeilen, nur Standardbibliothek) mit `lies`/`pruefe`/`naechster`/`main`, Unterbefehlen `pruefen`/`naechster`, `--tag`/`--json`/`--bundle`, Exit 0/1/2, JSON-Schema v1 (14 Schlüssel, deterministisch, `null`-Regeln). `naechster`-Kandidaten nur `offen`/`blockiert`, Blocker im JSON und zusätzlich auf stderr.
+  Initialplan `wissen/sessions/tagesplan.md`: 8 Schritte (A58 P12/P13 `wartet`, A59 P1 `läuft`, zentraler Lauf `blockiert`, A60 P1/P2 `läuft`, A53-P3 sowie A60 P3/P4/P5 `blockiert` mit `extern:`-Gründen), `parallel_mit` 1↔2 beidseitig, `stand: 2026-12-14`.
+  Tests: `test_tagesplan.py` (T1–T13 + M1–M4 + Soll 1–10 + N1/N2, 48 Unit-Fälle) und `test_tagesplan_bestand.py` (4 Bestandsfälle) → **52 passed** je Seite (Quelle/Spiegel), `test_verteilung.py -k "t7 or t8 or t13 or t14"` 5 passed. `pruefen` → `OK: 8 Schritte, keine Befunde` (Exit 0), `naechster` → `Nr 3 – Zentraler Lauf + Push` + stderr `blockiert durch: Schritt 1 (wartet), Schritt 2 (läuft)` (Exit 0), `--json` zweimal byte-identisch, alle drei Spiegel-Paare `cmp`-identisch.
+  Review: Runde 1 → 4 blockierende Befunde (M1 `wartet` als `naechster`, M2 Kodierung/Traceback, M3 Nummern-Hänger, M4 leerer Tagesschnitt) + 10 Soll-Punkte; Runde 2 → M1–M4 behoben, keine Regression, Nachforderungen N2 (`läuft` ohne Aufgabe bei Nicht-Freigabe-Gate) und N1 (Blockerzeile) umgesetzt. Offen (P6, nicht blockierend): Überschriften-Warnung, `--tag`-Default `max(tage)`, doppelte Nummern.
+  Nicht angefasst: `tagesstart.py` (P3, blockiert durch A58-P13), `AGENTS.md`/`definitions/AGENTS.md` (P4, blockiert durch A59-P6/P7), `app/overview.py` (P5, blockiert durch A58-Abschluss), `setup.sh`/`verify.sh`/README/Logs (P6). Kein Push, keine Root-Suite, kein `verify.sh`.
+ — Abschnitt „Planung (planner)" mit P1–P7, 50 Testfällen, AK-Zuordnung, Parallelitätsregeln und stabilem CLI/JSON-Schema (Version 1); `task_status: geplant`, `phase: 3 Freigabe`. Keine Umsetzung, kein Push. Offen: Master-Kontrolle der Feinplanung, danach Beauftragung P2-Werkzeuggerüst → P1-Datei (seriell), P3/P4/P5 nach Wegfall ihrer Blocker.
 - 2026-12-14 (planner): Feinplan P1–P7 mit Testfällen und AK-Zuordnung ergänzt.
 - 2026-12-14 (PM): Aufgabe von der Projektleitung im Chat beauftragt („wir sollten immer einen Tagesplan haben, in dem alle Abhängigkeiten, Aufgaben, Reihenfolge und Parallelität festgehalten werden — das ist eine Aufgabe, die der Master managen muss"). Als **A60** angenommen: Kennung im Titel, Datei `a60-tagesplan-master.md`, Index-Eintrag, `task_status: offen`, `phase: 2 Planung`, **keine Freigabe** (fail-closed). Nächster Schritt: `planner`-Feinplanung nach Q1–Q6; Umsetzung erst nach `freigabe: true`.
 
