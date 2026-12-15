@@ -96,7 +96,14 @@ def test_t1_blocker_und_parallelitaet_abgebildet(capsys):
     assert a58["nr"] in a60p4["parallel_mit"]
 
     naechster = bericht["naechster"]
-    assert naechster is not None
+    if naechster is None:
+        assert all(
+            schritt["status"] not in ("offen", "blockiert")
+            for schritt in bericht["schritte"]
+        ), "ohne naechsten muss es keine offenen/blockierten Schritte geben"
+        assert tagesplan.main(["naechster", "--bundle", str(bundle)]) == 1
+        assert capsys.readouterr().out.strip() == "kein offener Schritt"
+        return
     kandidat = next(
         schritt for schritt in bericht["schritte"] if schritt["nr"] == naechster["nr"]
     )

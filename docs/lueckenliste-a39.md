@@ -12,6 +12,7 @@ status: aktuell
 Vorgabe der Projektleitung (2026-11-15): nach Abschluss der Feature-Strecke gemeinsam ausgiebig testen und feststellen, **was noch fehlt, um gemeinsam sauber zu arbeiten**. Diese Liste sammelt die Befunde der technischen Testrunde sowie die Test-Befunde der Projektleitung und leitet Folgeaufgaben ab (ID + Titel im Moment der Annahme + Sofort-Push).
 
 # 1. Test-Befunde der Projektleitung — OFFEN
+- **Abschluss 2026-12-15:** A39 wurde von der Projektleitung ohne gemeinsame Runde geschlossen; Test erfolgt beim nächsten neu angelegten Projekt. Befunde werden dann hier ergänzt und A39 über „Offen" (A53) wieder geöffnet.
 - **Vorbereitung 2026-12-15:** Die gemeinsame Testrunde S1–S16 ist als konkrete Prüfliste in [docs/a39-testrunde.md](a39-testrunde.md) vorbereitet (App + CLI, Test-Instanz-Hinweis, Befundprotokoll). Befunde der Projektleitung werden hier je Szenario nach dem Muster Beobachtung / Auswirkung / Vorschlag / Priorität ergänzt.
 
 - Stand 2026-11-16: **keine Test-Befunde eingegangen** (Testklon `/content/pmTool-test` wurde nicht angelegt; Abfrage per Telegram läuft). Dieser Abschnitt wird ergänzt, sobald Befunde vorliegen — sie haben Vorrang vor allem Folgenden.

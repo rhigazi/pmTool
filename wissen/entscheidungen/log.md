@@ -1,6 +1,12 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
+## 2026-12-15: A39 ohne gemeinsame Testrunde abschließen — Test im nächsten Projekt
+- **Aufgabe:** [A39](/aufgaben/a39-testrunde-readme-abschluss.md)
+- **Kontext:** Die gemeinsame Testrunde S1–S16 mit der Projektleitung wurde vorbereitet (`docs/a39-testrunde.md`), aber nicht durchgeführt.
+- **Entscheidung:** Die Projektleitung schließt A39 auf `abgeschlossen` (Geschlossen/erledigt) und testet das System beim nächsten neu angelegten Projekt; bei Fehlern wird A39 über den „Offen"-Knopf (A53) wieder geöffnet.
+- **Begründung:** Der nächste echte Projektanlauf ist der aussagekräftigere Praxistest als eine separate Runde; die Prüfliste bleibt als Referenz erhalten.
+- **Auswirkung:** A39 `task_status: abgeschlossen`, Phase 8, `aktuell` geleert; Tagesplan-Schritt 10 erledigt; README/Index/Lückenliste aktualisiert.
 ## 2026-12-15: Aufgaben einzeln abschließen und je Aufgabe pushen statt Gesamtlauf-Gate
 - **Entscheidung:** Jede Aufgabe wird einzeln abgeschlossen und gemerkt: fokussierte TDD-Tests der Aufgabe plus direkt betroffene Nachbartests (bei geteilten Werkzeugen/Fixtures wie `verify.sh`, `setup.sh`, `session.py`, `tagesstart.py`), Review, Doku, Commit und **Push je Aufgabe**; danach `task_status: zur Abnahme` und Claim frei. Ein verpflichtender Gesamtlauf (Root-Suite + `verify.sh`) entfällt als Gate und blockiert keine Aufgaben; er läuft nur auf ausdrücklichen Auftrag bzw. bei Bedarf (z. B. vor einer Abgabe) und darf im Hintergrund laufen. Rote Befunde werden eigene Nacharbeiten.
 - **Begründung:** Der Gesamtlauf dauert auf dieser Umgebung rund 30–35 Minuten und blockierte den Fortschritt; jede Aufgabe ist mit passendem Testring und Review ausreichend belegt, und der Push je Aufgabe sichert jeden grünen Stand sofort. Die Projektleitung hat die Zwei-Ebenen-Idee mit Integrations-Gate als zu aufwendig verworfen.
