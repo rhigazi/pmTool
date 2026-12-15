@@ -1,10 +1,10 @@
 # Aufgaben
 
-Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-15: A51, A53, A56, A58 und A60 von der Projektleitung abgenommen und abgeschlossen; Welle 3 geschlossen. A61 (Tagesplan-Diagramm) umgesetzt und zur Abnahme; offen ist A39 (gemeinsame Testrunde + README-Abschluss).**
+Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-15: A51, A53, A56, A58 und A60 von der Projektleitung abgenommen und abgeschlossen; Welle 3 geschlossen. A61 (Tagesplan-Diagramm) von der Projektleitung abgenommen und abgeschlossen; offen ist nur A39 (gemeinsame Testrunde + README-Abschluss).**
 
 # Laufende Aufgaben
 * [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **in Umsetzung** (Phase 6 Test; `owner: mensch`; gemeinsame Testrunde S1–S16 mit der Projektleitung)
-* [A61: Tagesplan-Abhängigkeitsdiagramm (SVG)](a61-tagesplan-diagramm.md) - Abhängigkeiten, Parallelität und Reihenfolge als automatisch erzeugtes SVG in der Übersicht — **zur Abnahme** (2026-12-15, Chat-Auftrag; 26 fokussierte Tests grün, Live-App geprüft)
+* [A61: Tagesplan-Abhängigkeitsdiagramm (SVG)](a61-tagesplan-diagramm.md) - Abhängigkeiten, Parallelität und Reihenfolge als automatisch erzeugtes SVG in der Übersicht — **abgeschlossen** (2026-12-15, Chat-Auftrag; von der Projektleitung abgenommen; 26 fokussierte Tests grün, Live-App geprüft)
 # Abgeschlossene Aufgaben
 * [A60: Tagesplan des Masters](a60-tagesplan-master.md) - Tagesplan als eine Quelle mit CLI, Tagesstart-Anbindung und App-Block — **abgeschlossen** (2026-12-15 von der Projektleitung abgenommen; Lauf 4: 2590 passed, `verify.sh` Exit 0)
 * [A58: Log-Archivierung](a58-log-archivierung.md) - Alle drei Logs rotieren, Archiv in App und QMD — **abgeschlossen** (2026-12-15 von der Projektleitung abgenommen; `63613ff`, `8e43f89`)
