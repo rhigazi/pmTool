@@ -68,7 +68,8 @@ def test_feature_verlinkt_aufgabe():
     assert "wissen/sessions/tagesplan.md" in text
 
 
-def test_verify_liste_nennt_tagesplan():
-    text = VERIFY.read_text(encoding="utf-8")
+def test_verify_liste_laesst_tagesplan_optional():
+    """P6: Der verify.sh-Eintrag ist optional (Fixture-Projekte ohne Tagesplan)."""
+    kopf = VERIFY.read_text(encoding="utf-8").split("# Regel-Details", 1)[0]
 
-    assert "tools/tagesplan.py" in text
+    assert "tools/tagesplan.py" not in kopf
