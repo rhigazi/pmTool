@@ -2,13 +2,13 @@
 type: Task
 title: "A60: Tagesplan des Masters – Aufgaben, Abhängigkeiten, Reihenfolge und Parallelität an einer Stelle"
 description: "Der Master führt je Tag einen verbindlichen Tagesplan: alle offenen Schritte in topologischer Reihenfolge, mit Abhängigkeiten, Parallelisierbarkeit, Gates, Owner-Session und Status – prüfbar per CLI, sichtbar im Tagesstart und in der App. Eine Quelle statt Master-Log-Prosa, Aufgaben-Index und Kopfrechnen."
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: zur Abnahme
+phase: 5 Abnahme
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "coder: P3 Tagesstart-Anbindung (tagesstart.py an tagesplan.py), Claim neu setzen"
+aktuell: "coder: P1-P7 umgesetzt; Lauf 4 grün (2590 passed), verify.sh Exit 0, main-Push f4b4183; Abnahme durch Projektleitung offen"
 freigabe: true
 ---
 # Ziel
@@ -424,6 +424,10 @@ Fehlende Datei → `Tagesplan: fehlt (wissen/sessions/tagesplan.md)` + Warnung; 
   Tests: `test_tagesplan.py` (T1–T13 + M1–M4 + Soll 1–10 + N1/N2, 48 Unit-Fälle) und `test_tagesplan_bestand.py` (4 Bestandsfälle) → **52 passed** je Seite (Quelle/Spiegel), `test_verteilung.py -k "t7 or t8 or t13 or t14"` 5 passed. `pruefen` → `OK: 8 Schritte, keine Befunde` (Exit 0), `naechster` → `Nr 3 – Zentraler Lauf + Push` + stderr `blockiert durch: Schritt 1 (wartet), Schritt 2 (läuft)` (Exit 0), `--json` zweimal byte-identisch, alle drei Spiegel-Paare `cmp`-identisch.
   Review: Runde 1 → 4 blockierende Befunde (M1 `wartet` als `naechster`, M2 Kodierung/Traceback, M3 Nummern-Hänger, M4 leerer Tagesschnitt) + 10 Soll-Punkte; Runde 2 → M1–M4 behoben, keine Regression, Nachforderungen N2 (`läuft` ohne Aufgabe bei Nicht-Freigabe-Gate) und N1 (Blockerzeile) umgesetzt. Offen (P6, nicht blockierend): Überschriften-Warnung, `--tag`-Default `max(tage)`, doppelte Nummern.
   Nicht angefasst: `tagesstart.py` (P3, blockiert durch A58-P13), `AGENTS.md`/`definitions/AGENTS.md` (P4, blockiert durch A59-P6/P7), `app/overview.py` (P5, blockiert durch A58-Abschluss), `setup.sh`/`verify.sh`/README/Logs (P6). Kein Push, keine Root-Suite, kein `verify.sh`.
+- 2026-12-15 (coder, Arbeitssession Agent 1): **P6-Nacharbeit und P7-Nachweis — Lauf 4 grün, `main` gepusht.**
+  Lauf-3-Ursache behoben: `definitions/verify.sh` verlangt `tools/tagesplan.py`/`tools/tests/test_tagesplan.py` nicht mehr in der Pflichtliste (optional laut P6-Aufgabe; Fixture-Projekte ohne Tagesplan bleiben grün), `test_tagesplan_doku.py::test_verify_liste_laesst_tagesplan_optional` angepasst, `test_neues_projekt.py::verify_kopie_bauen` kopiert `tagesplan.py` mit (Quelle + Spiegel), `test_tagesplan_bestand.py::test_t1_blocker_und_parallelitaet_abgebildet` akzeptiert A53-Status `erledigt` (Quelle + Spiegel). Spiegel byte-identisch (`cmp` für `test_neues_projekt.py`, `test_tagesplan_bestand.py`, `tools/tagesplan.py` und `tools/tagesstart.py` – alle OK). Tagesstart-Rotation 2026-12-15 (`wissen/sessions/log.md` + `logs/2026-12-15*.md`) mit übernommen.
+  Fokussierte Tests: `test_verteilung` t3/t4/t10 plus Fixture-/Bestandsfälle **8 passed** (116 deselected, 16:09 min); restliche Fixture-/Bestandsdateien `test_verify_fallback`, `test_setup_verteilung`, `test_verify_graphify`, `test_tagesplan_doku`, `test_neues_projekt`, `test_tagesplan_bestand` **93 passed** (12:02 min). Commit `f4b4183` auf `main` (kein `--no-verify`, keine fremden Dateien).
+  Zentraler Lauf 4 auf `f4b4183` im sauberen Worktree `/tmp/opencode/lauf4` (detached HEAD): `python3 -m pytest -q` → **2590 passed, 0 failed** in 30:28 min (Log `/tmp/opencode/lauf4-pytest.log`); `bash definitions/verify.sh .` → **Exit 0** („Setup vollständig und funktionsfähig.“, Log `/tmp/opencode/lauf4-verify.log`). Push `origin/main` = `f4b41835406373fa570a3132064556b358c984bf` (`git push origin main`, `62f1363..f4b4183`). Status auf `zur Abnahme` gestellt; die Abnahme erteilt die Projektleitung. `wissen/sessions/tagesplan.md` nicht angefasst.
  — Abschnitt „Planung (planner)" mit P1–P7, 50 Testfällen, AK-Zuordnung, Parallelitätsregeln und stabilem CLI/JSON-Schema (Version 1); `task_status: geplant`, `phase: 3 Freigabe`. Keine Umsetzung, kein Push. Offen: Master-Kontrolle der Feinplanung, danach Beauftragung P2-Werkzeuggerüst → P1-Datei (seriell), P3/P4/P5 nach Wegfall ihrer Blocker.
 - 2026-12-14 (planner): Feinplan P1–P7 mit Testfällen und AK-Zuordnung ergänzt.
 - 2026-12-14 (PM): Aufgabe von der Projektleitung im Chat beauftragt („wir sollten immer einen Tagesplan haben, in dem alle Abhängigkeiten, Aufgaben, Reihenfolge und Parallelität festgehalten werden — das ist eine Aufgabe, die der Master managen muss"). Als **A60** angenommen: Kennung im Titel, Datei `a60-tagesplan-master.md`, Index-Eintrag, `task_status: offen`, `phase: 2 Planung`, **keine Freigabe** (fail-closed). Nächster Schritt: `planner`-Feinplanung nach Q1–Q6; Umsetzung erst nach `freigabe: true`.
