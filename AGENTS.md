@@ -46,7 +46,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 ## Tagesstart & Sessions
 
 - Zuerst startet die Master-Session den Tagesstart (`python3 tools/tagesstart.py`) und gibt die Startprompts aus; erst danach starten die Worker ihre Sessions.
-- Tagesplan: Der Master führt `wissen/sessions/tagesplan.md` als eine Quelle für Reihenfolge, Abhängigkeiten, Parallelität und Gates; Steuerbefehl ist `python3 tools/tagesplan.py naechster`, die Prüfung `python3 tools/tagesplan.py pruefen`.
+- Tagesplan: Der Master führt `wissen/sessions/tagesplan.md` als eine Quelle für Reihenfolge, Abhängigkeiten, Parallelität und Gates; Steuerbefehl ist `python3 tools/tagesplan.py naechster`, die Prüfung `python3 tools/tagesplan.py pruefen`. Die App leitet Tagesplan-Block und SVG-Abhängigkeitsdiagramm automatisch aus dieser Tabelle ab — keine separate Diagrammpflege.
 - Nur der Master schreibt den Tagesplan; Worker führen weiterhin nur `aktuell` in ihrer Aufgabe und editieren den Plan nie.
 - Registry-Grundsatz: `tools/session.py claim <aufgabe>` vor der Arbeit, `release` danach. Tote Einträge fallen weg, untätige lebende Sessions gelten als `wartet` und werden nie beendet; nach einem Container-Neustart (neue Boot-ID) sind alte Einträge tot, laufende Arbeit wird nie unterbrochen.
 - Jede Session liest ihr Postfach (`tools/session.py postfach`) bei Rundenstart und -ende sowie vor `claim`/`release`.
