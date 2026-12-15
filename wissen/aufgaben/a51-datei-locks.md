@@ -2,15 +2,15 @@
 type: Task
 title: "A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)"
 description: Feingranulare Sperren für gemeinsam genutzte Dateien und eine harte Barriere beim Commit, damit parallele Sessions auch heiße Dateien nicht gleichzeitig ändern.
-task_status: zur Abnahme
-phase: 5 Abnahme
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: niedrig
 assigned_to: coder
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
 freigabe: true
-aktuell: "PM: P1-P4 und AK-1-AK-6 fertig (0f236b2, 12 Dateien) - Lauf 4 grün (2590 passed), verify.sh Exit 0; Abnahme offen"
+aktuell: ""
 ---
 
 # Ziel
@@ -54,3 +54,4 @@ Testdateien: `definitions/tools/tests/test_datei_locks.py` (neu).
 - 2026-12-13 (PM): Stand bestätigt: geplant und freigegeben (Welle 3), noch nicht in Arbeit. Die Umsetzung wartet auf den A50-Merge (A51-P4 hängt an A50-P1; A50 und A51 ändern dieselben heißen Dateien). Planabgleich und Dokumentation werden vorab erledigt.
 - 2026-12-13 07:36 (PM): Session `ses_d92604f06ffeBlVhFnaOSO5uE3` seit 3 h untätig (Heartbeat 04:29), wartet auf A50-Merge. Auf Wunsch der Projektleitung in der Registry beendet; Fenster kann geschlossen werden. Wiederaufnahme nach dem Merge per neuem Startprompt.
 - 2026-12-14 (coder, A51-Session): P1/P2 (Datei-Claim, Kopplung/Release) aus 976987c geprüft, P3 (Reaper für Datei-Sperren in `session_abgleich.py`) verifiziert. P4 umgesetzt: `definitions/tools/pruefe_sperren.py` (Commit-Barriere, Exit 4, `--force --vermerk`), `definitions/git-hooks/pre-commit` (ruft den Prüfer, `PMTOOL_SPERREN_FORCE` als Notfall-Kanal), Einbindung in `definitions/setup.sh` (Abschnitt 4a, fremder Hook bleibt unangetastet). Tests: `definitions/tools/tests/test_datei_locks.py` (T1–T5) und Verteilungstests in `test_verteilung.py`; Spiegel `tools/` erneuert. Noch offen: Push (Anweisung der Projektleitung: nicht pushen) und Doku in README (A50-P3-Text).
+- 2026-12-15 (Projektleitung, Chat): **abgenommen.** A51 auf `abgeschlossen` gesetzt, Live-Status geleert; Umsetzung und Nachweise siehe oben (Lauf 4: 2590 passed, `verify.sh` Exit 0).

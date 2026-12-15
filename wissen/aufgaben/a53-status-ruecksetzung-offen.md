@@ -2,13 +2,13 @@
 type: Task
 title: "A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen"
 description: In der Detailansicht einer Aufgabe „Offen“ setzen können, wenn Informationen nachgetragen wurden oder eine Abnahme nicht möglich ist; owner bleibt unverändert, phase geht auf Planung zurück, damit der Agent die Aufgabe weiterführt.
-task_status: zur Abnahme
-phase: 5 Abnahme
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: P1-P3 umgesetzt (c33177f, d26dde0, 5558de2) - Lauf 4 grün (2590 passed), verify.sh Exit 0; Abnahme offen"
+aktuell: ""
 freigabe: true
 ---
 
@@ -91,3 +91,6 @@ Abgestimmte Eckpunkte (Projektleitung, 2026-12-13): Rücksetzung aus **Klärung 
 - **Pausiert-Semantik:** Im Entscheidungslog dokumentiert („A53-P3 – Offen normalisiert auch `pausiert`; Doku nachgezogen"): Ein Klick auf `Offen` setzt auch `task_status: pausiert` auf `offen` + `phase: 2 Planung`; der Pausenvermerk entfällt bewusst. `meta.py` und `detail.js` bleiben unverändert.
 - **Doku-Drift:** `README.md`, `docs/startprompt.md`, `wissen/features.md`, `wissen/features/okf-projekt-manager-spa.md`, `wissen/projekt/technische-spec.md`, `wissen/projekt/user-stories/us-5.md` und `wissen/projekt/user-stories/index.md` nennen jetzt `Klarung`/`Geschlossen`/`Offen` als setzbare UI-Status; R1-Formulierung im Entscheidungslog auf den umgesetzten Stand gebracht; Projekt-Log und Aufgaben-Index nachgezogen.
 - **Tests:** Keine Codeänderung; fokussierter Lauf nach Doku-Nachzug (siehe Bericht).
+
+# Ergebnisse
+- 2026-12-15 (Projektleitung, Chat): **abgenommen.** A53 auf `abgeschlossen` gesetzt, Live-Status geleert; Umsetzung und Nachweise siehe oben (Lauf 4: 2590 passed, `verify.sh` Exit 0).

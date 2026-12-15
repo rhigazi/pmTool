@@ -3,7 +3,7 @@ type: Feature
 title: Session-Kommunikation & Koordination
 description: Mehrere parallele Arbeitssessions (bis 10 im selben Container) teilen Status, sperren Aufgaben und Dateien, tauschen Nachrichten aus und übergeben Arbeit sauber.
 tags: [features, sessions, koordination, locking]
-status: in Umsetzung
+status: umgesetzt
 priority: hoch
 ---
 
@@ -66,3 +66,6 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 - [A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken](/aufgaben/a57-fragen-kanal.md)
 - [A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen](/aufgaben/a58-log-archivierung.md)
 - [A60: Tagesplan des Masters – Aufgaben, Abhängigkeiten, Reihenfolge und Parallelität an einer Stelle](/aufgaben/a60-tagesplan-master.md)
+
+# Abschluss (2026-12-15)
+- Die Projektleitung hat A51, A53, A56, A58 und A60 am 2026-12-15 abgenommen; Welle 3 ist geschlossen. Lauf 4: 2590 passed, `verify.sh` Exit 0.

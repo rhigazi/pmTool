@@ -2,13 +2,13 @@
 type: Task
 title: "A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen"
 description: "Alle drei Logs bleiben schlank, ohne dass etwas verloren geht: Das Session-Log rotiert schon täglich beim Tagesstart (A56); Projekt-Log und Entscheidungslog werden bei Wellenabschluss monatsweise in Archivdateien überführt und bleiben in der App sichtbar."
-task_status: zur Abnahme
-phase: 5 Abnahme
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: P13-Nachlauf fertig (63613ff, 8e43f89; 200+304 Tests gruen) - Lauf 4 grün (2590 passed), verify.sh Exit 0; Abnahme offen"
+aktuell: ""
 freigabe: true
 ---
 
@@ -284,3 +284,4 @@ Trockenlauf über `tools/tagesstart.py` (ohne `--rotieren-bis`, also Berichtspfa
 
 - 2026-12-14 – coder (P13-Nachlauf, App-Archiv; Basis `976987c`): wiederhergestellten WIP-Stand geprüft und die drei offenen Folgepunkte abgeschlossen. **(1) `archiv/` sichtbar und schreibgeschützt:** `okf_bundle.ist_archiv`/`ist_reserviert` sperren jeden Pfad unterhalb eines `archiv`-Ordners (casefold, Symlink über Roh- und Zielpfad geprüft), `overview.details` meldet `schreibgeschuetzt: true`, Nachtrag/Meta/Freigabe enden mit 403; `scan` bleibt namensbasiert, damit Archive in der Übersicht sichtbar bleiben. **(2) Lazy Loading:** die eingeklappte Monatsgruppe lädt ihre Teile erst beim ersten Aufklappen. **(3) Defensive Datumssortierung:** `sortiereNachDatum` (ISO-Validierung, stabil, ungültige Daten ans Ende) für aktive Einträge **und** je Archivmonat über mehrere Teile. Review (Subagent) urteilte **abnahmefähig** ohne kritische/major-Befunde; die vier Minors umgesetzt: Archivsortierung nach Datum, Wiederholung nach komplettem Ladefehler (`laedt`-Flag, `geladen` erst nach Erfolg, Inhalt per `replaceChildren`), `ARCHIV_ORDNER` aus `okf_bundle` als einzige Quelle, schreibweisenunabhängige Archivordner-Suche. Tests grün: `test_projekt` 84, `test_overview`/`test_okf_bundle`/`test_schreibschuetzt_server` 116, Nachbarn (Liste/Detail/Static/API-Lesen/Log-Anker/Arbeitsstand) 304. Lokal committet, **kein Push** (zentraler Lauf beim Master; dort zwei fremde Befunde: `test_tagesplan_bestand::test_t1…` und `test_verteilung::test_t10_dev_repo_verify_gruen` — nicht aus A58).
 - 2026-12-14 – reviewer (Gegenprüfung `63613ff`): **freigabefähig**, alle vier Minors korrekt, regressionfrei, Tests nicht tautologisch (Idempotenz, `summary`-Erhalt, Hinweis-Ersetzung belegt). Nur Kosmetik offen: drei Leerzeilen (E303), Titel „(0 Einträge)" im Fehlerfall (liest sich wie „leer"), `casefold`-Symmetrie in `okf_bundle`. Diese drei Nits umgesetzt (Fehlerfall zeigt jetzt den nackten Monat, `test_t6_aufklappen_mit_unlesbarem_monat…` entsprechend gepinnt); Testlauf 200 passed. Kein Push.
+- 2026-12-15 (Projektleitung, Chat): **abgenommen.** A58 auf `abgeschlossen` gesetzt, Live-Status geleert; Umsetzung und Nachweise siehe oben (Lauf 4: 2590 passed, `verify.sh` Exit 0).

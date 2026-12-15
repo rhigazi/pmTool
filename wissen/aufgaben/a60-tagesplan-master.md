@@ -2,13 +2,13 @@
 type: Task
 title: "A60: Tagesplan des Masters – Aufgaben, Abhängigkeiten, Reihenfolge und Parallelität an einer Stelle"
 description: "Der Master führt je Tag einen verbindlichen Tagesplan: alle offenen Schritte in topologischer Reihenfolge, mit Abhängigkeiten, Parallelisierbarkeit, Gates, Owner-Session und Status – prüfbar per CLI, sichtbar im Tagesstart und in der App. Eine Quelle statt Master-Log-Prosa, Aufgaben-Index und Kopfrechnen."
-task_status: zur Abnahme
-phase: 5 Abnahme
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "coder: P1-P7 umgesetzt; Lauf 4 grün (2590 passed), verify.sh Exit 0, main-Push f4b4183; Abnahme durch Projektleitung offen"
+aktuell: ""
 freigabe: true
 ---
 # Ziel
@@ -431,6 +431,8 @@ Fehlende Datei → `Tagesplan: fehlt (wissen/sessions/tagesplan.md)` + Warnung; 
  — Abschnitt „Planung (planner)" mit P1–P7, 50 Testfällen, AK-Zuordnung, Parallelitätsregeln und stabilem CLI/JSON-Schema (Version 1); `task_status: geplant`, `phase: 3 Freigabe`. Keine Umsetzung, kein Push. Offen: Master-Kontrolle der Feinplanung, danach Beauftragung P2-Werkzeuggerüst → P1-Datei (seriell), P3/P4/P5 nach Wegfall ihrer Blocker.
 - 2026-12-14 (planner): Feinplan P1–P7 mit Testfällen und AK-Zuordnung ergänzt.
 - 2026-12-14 (PM): Aufgabe von der Projektleitung im Chat beauftragt („wir sollten immer einen Tagesplan haben, in dem alle Abhängigkeiten, Aufgaben, Reihenfolge und Parallelität festgehalten werden — das ist eine Aufgabe, die der Master managen muss"). Als **A60** angenommen: Kennung im Titel, Datei `a60-tagesplan-master.md`, Index-Eintrag, `task_status: offen`, `phase: 2 Planung`, **keine Freigabe** (fail-closed). Nächster Schritt: `planner`-Feinplanung nach Q1–Q6; Umsetzung erst nach `freigabe: true`.
+
+- 2026-12-15 (Projektleitung, Chat): **abgenommen.** A60 auf `abgeschlossen` gesetzt, Live-Status geleert; Umsetzung und Nachweise siehe oben (Lauf 4: 2590 passed, `verify.sh` Exit 0).
 
 # Entscheidungen des Masters (2026-12-14)
 

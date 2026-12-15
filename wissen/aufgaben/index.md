@@ -1,25 +1,15 @@
 # Aufgaben
 
-Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-13: A1–A38, A40–A49 und A52 abgeschlossen** (inkl. A21 Desktop-Modus, A22 E2E-Regression, A43 QMD-Wissenssuche, A44 Graphify und der Welle-3-Aufgaben A45–A49). **Laufend:** A39 (gemeinsame Testrunde mit der Projektleitung, README-Abschluss), A50 (Sperr-Durchsetzung), A53 (Status-Rücksetzung, in Umsetzung) und A56 (Tagesstart, in Umsetzung). **Geplant/freigegeben:** A51 (Datei-Locks, Ausbaustufe). **In Planung:** A54 (Master-Worker-Protokoll), A55 (Session-Namen), A57 (Fragen-Kanal).
+Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-15: A51, A53, A56, A58 und A60 von der Projektleitung abgenommen und abgeschlossen; Welle 3 geschlossen. Offen ist nur A39 (gemeinsame Testrunde + README-Abschluss).**
 
 # Laufende Aufgaben
-
-* [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **in Umsetzung** (Phase 6 Test; `owner: mensch`; gemeinsame Testrunde gestartet)
-* [A50: Sperr-Durchsetzung und Session-Regeln](a50-sperr-durchsetzung.md) - Sperren in der Schreib-API prüfen (Session-Kopf), Start-Abgleich, verbindliche Regeln in beiden `AGENTS.md` — **in Umsetzung** (Welle 3; `planner`: Feinplanung TDD-Pakete)
-* [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detailansicht kann „Offen“ setzen (aus Klärung/Geschlossen), owner bleibt unverändert, phase → Planung; damit der Agent die Aufgabe weiterführt — **in Umsetzung** (freigegeben 2026-12-13; P1–P4 umgesetzt, Review FREIGEGEBEN, Doku nachgezogen; zentraler Lauf und Abnahme offen)
-* [A54: Master-Worker-Protokoll](a54-master-worker-protokoll.md) - Push-Kanal, Statuspflicht, 10-min-Kanalprüfung und Master-Wache mit Eskalation bis Unterbrechung — **in Planung** (Welle 3; `planner`: Feinplanung)
-* [A55: Session-Namen in Registry und Sessions-Tabelle](a55-session-namen.md) - Registry-Feld `name`, Anzeige Name + ID in Tabelle/Status, Fallback auf ID bei Altdaten — **in Planung** (Welle 3)
-* [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](a56-tagesstart.md) - Startprozedur mit Log-Auswertung und -Rotation, Session-Bereinigung nach Startdatum/Boot-ID, Startprompts, zentrale App-URL und Telegram nur bei Handlungsbedarf mit Datei-Link — **in Umsetzung** (Welle 3; P1–P6 umgesetzt, P5-Nachtrag Suchweg-Zeile umgesetzt; P7-Rest nachgezogen, zentraler Lauf offen)
-* [A57: Fragen-Kanal – Fragen in der Aufgabe stellen und per Telegram verlinken](a57-fragen-kanal.md) - Worker legen Fragen in die Aufgabe und arbeiten weiter; Master meldet per Telegram mit direktem Datei-Link; Antworten per Markierung oder Mensch-Nachtrag — **in Planung** (Welle 3)
-* [A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen](a58-log-archivierung.md) - Session-Log rotiert schon täglich (A56); Projekt- und Entscheidungslog werden bei Wellenabschluss monatsweise in Archivdateien überführt, Ausführung beim Tagesstart, App zeigt weiterhin alles — **in Umsetzung** (P1–P11 umgesetzt und lokal committet, P7-App 299 Tests grün; P12/P13 warten auf zentralen Lauf/Freigabe)
-* [A60: Tagesplan des Masters – Aufgaben, Abhängigkeiten, Reihenfolge und Parallelität an einer Stelle](a60-tagesplan-master.md) - Ein verbindlicher Tagesplan je Tag: Schritte topologisch geordnet, mit Abhängigkeiten, Parallelität, Gates, Owner-Session und Status; Validator, Tagesstart-Anzeige und App-Block; Pflege nur durch den Master — **zur Abnahme** (P1–P7 umgesetzt; Lauf 4 auf `f4b4183`: 2590 passed, `verify.sh` Exit 0, main gepusht; Abnahme durch Projektleitung offen)
-
-
-# Freigegebene Aufgaben (Welle 3, bereit zur Umsetzung)
-
-* [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](a51-datei-locks.md) - Feingranulare Datei-Sperren und Commit-Barriere für heiße Dateien — **geplant** (Welle 3; freigegeben)
-
+* [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: nach allen ausstehenden Features gemeinsam mit der Projektleitung ausgiebig testen (Lückenliste „sauber zusammenarbeiten"), danach README final aktualisieren, dann bewusste Pause — **in Umsetzung** (Phase 6 Test; `owner: mensch`; gemeinsame Testrunde S1–S16 mit der Projektleitung)
 # Abgeschlossene Aufgaben
+* [A60: Tagesplan des Masters](a60-tagesplan-master.md) - Tagesplan als eine Quelle mit CLI, Tagesstart-Anbindung und App-Block — **abgeschlossen** (2026-12-15 von der Projektleitung abgenommen; Lauf 4: 2590 passed, `verify.sh` Exit 0)
+* [A58: Log-Archivierung](a58-log-archivierung.md) - Alle drei Logs rotieren, Archiv in App und QMD — **abgeschlossen** (2026-12-15 von der Projektleitung abgenommen; `63613ff`, `8e43f89`)
+* [A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin](a56-tagesstart.md) - Tagesstart-Übersicht, Startprompts mit Suchweg-Zeile, Benachrichtigungen — **abgeschlossen** (2026-12-15 von der Projektleitung abgenommen; `68090fc` u. a.)
+* [A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen](a53-status-ruecksetzung-offen.md) - Detail-Knopf `Offen`, API-Semantik, Doku-Drift — **abgeschlossen** (2026-12-15 von der Projektleitung abgenommen; `c33177f`, `d26dde0`, `5558de2`)
+* [A51: Datei-Locks und harte Durchsetzung (Ausbaustufe)](a51-datei-locks.md) - Datei-Sperren, Reaper, Commit-Barriere — **abgeschlossen** (2026-12-15 von der Projektleitung abgenommen; `0f236b2`)
 
 * [A59: Refactoring & Modularisierung der AGENTS.md](a59-agents-md-refactoring.md) - Dreischichtige Regelstruktur: Root 116 Zeilen, Scope-Dateien `app`/`tools`, fünf `docs/agents`-Dokumente, Verteilung über `setup.sh`-Abschnitt `1b`, `verify.sh`-Warnung — **abgeschlossen** (7 Spiegel byte-gleich, 30 Struktur-/Regel-Tests grün, Tester GRÜN, Review FREIGEGEBEN; offen nur zentraler Dev-Repo-`verify.sh`-Lauf)
 * [A1: Fundament okf_bundle.py (Pfadschutz, Frontmatter-I/O, Scan)](a1-okf-bundle.md) - Zentrale Zugriffsschicht mit Pfadschutz, Frontmatter-I/O, atomarem Schreiben und Bundle-Scan — **abgeschlossen** (45 Tests; Sicherheits-Nachbesserung + Kleinbefunde)

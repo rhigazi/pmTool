@@ -2,14 +2,14 @@
 type: Task
 title: "A56: Tagesstart, Session-Bereinigung und Benachrichtigungs-Disziplin"
 description: "Beim Tagesstart zuerst die Master-Session aufrufen lassen: Logs auswerten, Session-Liste bereinigen, Startprompts ausgeben, App-URL zentral setzen und Telegram-Meldungen auf echte Handlungsbedarfe mit direktem Datei-Link beschränken."
-task_status: zur Abnahme
-phase: 5 Abnahme
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: planner
 feature: /features/session-kommunikation.md
 welle: wellen/w3.md
 owner: ai
-aktuell: "PM: P1-P8 umgesetzt (68090fc u.a.) - Lauf 4 grün (2590 passed), verify.sh Exit 0; Abnahme offen"
+aktuell: ""
 freigabe: true
 ---
 
@@ -196,3 +196,6 @@ ist frei). Test-first: `tagesstart` in die Fixture-Kopie aufnehmen, roter Fall z
 Projektleitung; lokal committen ist erlaubt und erwünscht.
 **Q5 – Abschluss:** Nach grünem Gesamtlauf setzt der Master `task_status: zur Abnahme`; die Abnahme erteilt die
 Projektleitung. Bis dahin bleibt der Status `in Umsetzung`.
+
+# Ergebnisse
+- 2026-12-15 (Projektleitung, Chat): **abgenommen.** A56 auf `abgeschlossen` gesetzt, Live-Status geleert; Umsetzung und Nachweise siehe oben (Lauf 4: 2590 passed, `verify.sh` Exit 0).
