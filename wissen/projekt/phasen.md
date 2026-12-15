@@ -65,7 +65,7 @@ Eine Aufgabe gilt als abgeschlossen, wenn alle Punkte erfüllt sind:
 * Bei UI-Aufgaben: die Moli-Szenarien sind bestanden.
 * Alle Ergebnisse sind im OKF dokumentiert (`# Ergebnisse` der Aufgaben-Datei).
 * [/features.md](/features.md) und [Projekt-Log](/log.md) sind aktualisiert.
-* Der Stand ist in Git committed.
+* Der Stand ist in Git committed und je Aufgabe gepusht (nach grünem Aufgaben-Gate).
 
 # Abnahme & Meilensteine
 
@@ -108,6 +108,7 @@ Als <Rolle> möchte ich <Ziel>, damit <Nutzen>.
 # TDD-Regeln
 
 * **Test-first**: Testfälle und Akzeptanzkriterien entstehen in der Planung, vor der Umsetzung.
+* **Aufgaben-Testring statt Pflicht-Gesamtlauf:** Je Aufgabe genügen die fokussierten TDD-Tests und direkt betroffene Nachbartests; ein vollständiger Gesamtlauf ist kein Gate pro Aufgabe und läuft nur bei Bedarf oder auf Auftrag.
 * **Red-Green-Refactor**: Test schreiben → fehlschlagen lassen → Minimum zum Grün implementieren → refactorisieren.
 * Jeder Testfall ist beobachtbar und überprüfbar — erwartetes Ergebnis explizit benannt.
 * UI-relevante Aufgaben: Die Szenarien werden vom `tester` mit dem Moli-Browser (`/root/.local/bin/moli`, `moli fetch` / `moli serve`) gegen die laufende Anwendung durchgespielt, um die gesamte Funktionalität abzudecken.

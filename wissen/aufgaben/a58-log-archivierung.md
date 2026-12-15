@@ -2,13 +2,13 @@
 type: Task
 title: "A58: Log-Archivierung – alle drei Logs rotieren statt unbegrenzt wachsen lassen"
 description: "Alle drei Logs bleiben schlank, ohne dass etwas verloren geht: Das Session-Log rotiert schon täglich beim Tagesstart (A56); Projekt-Log und Entscheidungslog werden bei Wellenabschluss monatsweise in Archivdateien überführt und bleiben in der App sichtbar."
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: zur Abnahme
+phase: 5 Abnahme
 priority: normal
 assigned_to: planner
 feature: /features/session-kommunikation.md
 owner: ai
-aktuell: "PM: P13-Nachlauf fertig (63613ff, 8e43f89; 200+304 Tests gruen) - Abschluss nach zentralem Lauf 2"
+aktuell: "PM: P13-Nachlauf fertig (63613ff, 8e43f89; 200+304 Tests gruen) - Lauf 4 grün (2590 passed), verify.sh Exit 0; Abnahme offen"
 freigabe: true
 ---
 

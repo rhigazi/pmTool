@@ -1,7 +1,7 @@
 ---
 type: Tagesplan
 title: "Tagesplan"
-stand: 2026-12-14
+stand: 2026-12-15
 ---
 # Tagesplan des Masters
 Verbindlicher Tagesablauf des Masters: Schritte in topologischer Reihenfolge,
@@ -22,5 +22,5 @@ schreibt diese Datei.
 | 6 | A60 P3 Tagesstart-Anbindung | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1, 4 | — | — | erledigt | `09b7fc7`: Tagesplan in der Tagesstart-Uebersicht + Master-Prompt; 53 + 48 fokussierte Tests gruen |
 | 7 | A60 P5 App-Block Übersicht | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 1 | 4 | — | erledigt | `e455439`: overview.tagesplan_block + additives Feld `tagesplan`, lesender Block in der Liste; 24+196+123+237 Tests grün |
 | 8 | A60 P6/P7 Doku + Abschluss | [A60](/aufgaben/a60-tagesplan-master.md) | coder | 6, 7 | — | Abnahme | erledigt | P6 `88ce4a4` + Testfix `9a31f09`; P7 (Gesamtlauf, verify, Tester-Szenarien) im zentralen Lauf Schritt 9 |
-| 9 | Zentraler Lauf + main-Push | — | PM | 1, 3, 5 | 1, 5 | Zentraler Lauf | läuft | Lauf 3 auf `25c62b8`: 2577 passed, 13 rot — Ursache A60-P6 (`verify.sh` fordert `tools/tagesplan.py`, Fixtures haben sie nicht), Nacharbeit bei A60; Lauf 1 `976987c`: 2549 passed/2 rot (behoben), Push `31ae7ca` |
+| 9 | Zentraler Lauf + main-Push | — | PM | 1, 3, 5 | 1, 5 | Zentraler Lauf | erledigt | WIP-Nacharbeit `f4b4183`, Doku `b57b9f2`; Lauf 4 auf `f4b4183`: **2590 passed**, `verify.sh` Exit 0; main-Push `c5b4fcc` (Agent 1) |
 | 10 | A39 gemeinsame Testrunde + README | [A39](/aufgaben/a39-testrunde-readme-abschluss.md) | PM | 9 | — | Abnahme | offen | in den Plan aufgenommen (A39-Q6); Szenarien-Entwurf S1–S16 liegt vor, Runde mit der Projektleitung |

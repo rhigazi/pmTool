@@ -2,13 +2,13 @@
 type: Task
 title: "A53: Aufgaben aus Klärung oder Abschluss wieder auf offen zurücksetzen"
 description: In der Detailansicht einer Aufgabe „Offen“ setzen können, wenn Informationen nachgetragen wurden oder eine Abnahme nicht möglich ist; owner bleibt unverändert, phase geht auf Planung zurück, damit der Agent die Aufgabe weiterführt.
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: zur Abnahme
+phase: 5 Abnahme
 priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: Review-Ergebnis + Zentrallauf offen"
+aktuell: "PM: P1-P3 umgesetzt (c33177f, d26dde0, 5558de2) - Lauf 4 grün (2590 passed), verify.sh Exit 0; Abnahme offen"
 freigabe: true
 ---
 

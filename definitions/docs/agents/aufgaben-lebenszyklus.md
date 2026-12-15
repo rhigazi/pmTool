@@ -8,7 +8,7 @@ Zweck: Der Weg einer Aufgabe von der Wahrnehmung bis zum Abschluss — Kennung u
 2. **Annehmen:** Kennung `A<N>` vergeben, den Titel sofort auf `A<N>: <Titel>` setzen und die Datei auf `a<N>-<slug>.md` umbenennen. Aufgabe und Index-Eintrag danach sofort committen und pushen (**Sofort-Push**), damit ein Container- oder Sitzungs-Reset nichts verliert.
 3. **Planen:** Der `planner` zerlegt nach TDD; die Aufgabe erhält den Status `geplant`.
 4. **Gate prüfen:** Umsetzung erst nach Freigabe (siehe unten).
-5. **Umsetzen:** `coder` → `reviewer` → `tester` → `documenter`; kritische Befunde gehen als Rücklauf an den `coder`.
+5. **Umsetzen und einzeln abschließen:** `coder` → `reviewer` → `tester` (fokussierte Tests + direkt betroffene Nachbartests) → `documenter`; kritische Befunde gehen als Rücklauf an den `coder`. Nach grünem Aufgaben-Gate wird committet, gepusht und auf `zur Abnahme` gesetzt; die nächste Aufgabe startet ohne Wartezeit auf einen Gesamtlauf.
 
 ## Kennung, Titel, Dateiname
 
@@ -30,6 +30,13 @@ Freigabe setzt ausschließlich die Projektleitung — über die App (`POST /api/
 ## Arbeitsstatus `aktuell:`
 
 Bei jeder Beauftragung und jedem Phasenwechsel sofort `task_status`, `phase` und `aktuell: "<Rolle>: <Text>"` in der Aufgaben-Datei fortschreiben (Beispiel: `coder: Umsetzung Paket 2`); bei Abschluss wird `aktuell` geleert. Gültige Rollen: `planner`, `coder`, `reviewer`, `tester`, `documenter`, `PM` — case-insensitiv, mit den Aliassen planer, review, doku, projektmanager und projektleitung. Die App zeigt den Wert als Arbeitsstatus in Übersicht und Detail.
+
+## Aufgaben-Gate und Gesamtlauf
+Jede Aufgabe wird für sich geprüft und abgeschlossen; ein vollständiger Gesamtlauf ist kein Pflicht-Gate und blockiert keine anderen Aufgaben.
+
+- **Aufgaben-Gate:** fokussierte TDD-Tests der Aufgabe, direkt betroffene Nachbartests — besonders bei geteilten Werkzeugen und Fixtures wie `verify.sh`, `setup.sh`, `session.py` und `tagesstart.py` —, Review ohne kritische Befunde, Doku in Aufgabe und OKF, Commit und Push je Aufgabe. Danach `task_status: zur Abnahme` und Claim freigeben.
+- **Gesamtlauf:** Root-Suite und `bash definitions/verify.sh .` laufen nur auf ausdrücklichen Auftrag bzw. bei Bedarf (z. B. vor einer Abgabe oder am Meilenstein), im Hintergrund oder parallel zu anderer Arbeit. Im Alltag genügt der passende Testring der Aufgabe.
+- **Rote Befunde:** Ein roter Gesamtlauf wird als eigene Nacharbeit geführt und behoben; bereits einzeln abgeschlossene Aufgaben bleiben gemerkt und werden nicht zurückgesetzt, solange der Befund sie nicht betrifft.
 
 ## Tagesplan (Master)
 

@@ -1,6 +1,10 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
+## 2026-12-15: Aufgaben einzeln abschließen und je Aufgabe pushen statt Gesamtlauf-Gate
+- **Entscheidung:** Jede Aufgabe wird einzeln abgeschlossen und gemerkt: fokussierte TDD-Tests der Aufgabe plus direkt betroffene Nachbartests (bei geteilten Werkzeugen/Fixtures wie `verify.sh`, `setup.sh`, `session.py`, `tagesstart.py`), Review, Doku, Commit und **Push je Aufgabe**; danach `task_status: zur Abnahme` und Claim frei. Ein verpflichtender Gesamtlauf (Root-Suite + `verify.sh`) entfällt als Gate und blockiert keine Aufgaben; er läuft nur auf ausdrücklichen Auftrag bzw. bei Bedarf (z. B. vor einer Abgabe) und darf im Hintergrund laufen. Rote Befunde werden eigene Nacharbeiten.
+- **Begründung:** Der Gesamtlauf dauert auf dieser Umgebung rund 30–35 Minuten und blockierte den Fortschritt; jede Aufgabe ist mit passendem Testring und Review ausreichend belegt, und der Push je Aufgabe sichert jeden grünen Stand sofort. Die Projektleitung hat die Zwei-Ebenen-Idee mit Integrations-Gate als zu aufwendig verworfen.
+- **Auswirkung:** `AGENTS.md`, `definitions/AGENTS.md`, `docs/agents/aufgaben-lebenszyklus.md`, `definitions/docs/agents/aufgaben-lebenszyklus.md` und `wissen/projekt/phasen.md` angepasst; der Push je grüner Aufgabe ist der stehende Auftrag der Projektleitung (Entscheidung 2026-12-15).
 
 ## 2026-12-14: A53-P3 – „Offen“ normalisiert auch `pausiert`; Doku nachgezogen
 

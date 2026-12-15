@@ -381,3 +381,8 @@ Keine offenen PL-Fragen (A54 Q1/Q2 beantwortet+verarbeitet).
   4. Offene Punkte für morgen notieren (A39-Runde S1–S16, Claim-Scoping-Folgeaufgabe, Abnahme-Lücken).
   5. Registry bereinigen, Worktree `/tmp/opencode/lauf2` erst nach bestandenem Lauf entfernen.
   6. Kurze Tageszusammenfassung an die Projektleitung (geschafft / offen / morgen nötig), kein Push ohne grünen Lauf.
+
+## 2026-12-15 — Neue Arbeitsweise: Aufgabe einzeln, Push je Aufgabe
+- **Entscheidung der Projektleitung:** Kein Pflicht-Gesamtlauf und kein Integrations-Gate pro Aufgabe/Wellenabschluss; jede Aufgabe wird einzeln mit fokussierten Tests + direkt betroffenen Nachbartests, Review, Doku, Commit und Push abgeschlossen und auf `zur Abnahme` gesetzt.
+- **Regeln angepasst:** `AGENTS.md`/`definitions/AGENTS.md`, `docs/agents/aufgaben-lebenszyklus.md`/Spiegel, `wissen/projekt/phasen.md`, Entscheidungslog, Projekt-Log. Fokussierte Regel-/Tagesplan-Tests: 38 passed, Spiegel byte-gleich, `tagesplan.py pruefen` OK.
+- **Stand:** Agent 1 hat Lauf 4 (2590 passed, `verify.sh` Exit 0) und Push `c5b4fcc` abgeschlossen; A51/A53/A56/A58/A60 stehen auf `zur Abnahme`, A39 offen.

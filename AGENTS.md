@@ -62,7 +62,7 @@ Diese Regeln gelten für alle OpenCode-Sessions in diesem Projekt. Diese Datei i
 
 - Single Source of Truth ist `definitions/` (Dev-Repo-Regel; im verteilten Projekt sind die installierten Dateien die Quelle); dort ändern und spiegeln, `bash definitions/setup.sh <ziel>` (Dev-Repo) verteilt alles in neue Projekte.
 - `bash definitions/verify.sh .` prüft das Definitions-Repo; Tests laufen im Dev-Repo mit `python3 -m pytest definitions/app/tests/ definitions/tools/tests/ -q`.
-- Arbeiten und Committen auf dem Arbeitsbranch; kein Push oder Merge nach `main` ohne ausdrücklichen Auftrag der Projektleitung.
+- Arbeiten und Committen auf dem Arbeitsbranch; kein Push oder Merge nach `main` ohne ausdrücklichen Auftrag der Projektleitung — für den Push je grüner Aufgabe liegt der Auftrag vor (Entscheidung 2026-12-15).
 - Keine neuen Abhängigkeiten ohne Ansage und Begründung; generierte Dateien nicht von Hand bearbeiten.
 
 ## Code-Navigation (Graphify)
@@ -92,13 +92,13 @@ Bei Fragen zum **Programmiercode** zuerst den Code-Graphen abfragen — nicht br
 - Löschschutz: Nichts löschen oder überschreiben ohne vorherige Bestätigung — eigene, gerade angelegte Dateien ausgenommen.
 - Keine erfundenen Fakten: bei Unsicherheit nachschauen, testen oder nachfragen.
 - Keine sensiblen Daten (API-Keys, Passwörter, Tokens) in Dateien schreiben oder in Ausgaben zeigen.
-- Sicherungs-Push nach grünen Tests: Sobald der Tester einen Stand positiv getestet hat, sofort committen und nach GitHub pushen, damit ein Reset keinen nachweislich grünen Stand vernichtet.
+- Sicherungs-Push nach grünen Aufgaben-Tests: Sobald fokussierte Tests und direkt betroffene Nachbartests grün sind, sofort committen und je Aufgabe nach GitHub pushen, damit ein Reset keinen nachweislich grünen Stand vernichtet.
 - Nutzer-Aufgaben aus der App erkennen: bei jedem Rundenwechsel `git status` und `wissen/aufgaben/` auf neue Dateien prüfen (kein `aNN-`-Präfix, `task_status: offen`, `owner: ai`) und sofort annehmen.
 
 ## Code-Stil & Technik
 
 - Test-Driven Development: Testfälle und Akzeptanzkriterien stehen vor der Implementierung fest (Red-Green-Refactor).
-- Nach Änderungen Typcheck und Tests ausführen, sofern im Projekt vorhanden.
+- Nach Änderungen Typcheck und Tests ausführen, sofern im Projekt vorhanden; je Aufgabe genügen fokussierte Tests und direkt betroffene Nachbartests — ein Gesamtlauf ist kein Pflicht-Gate und läuft nur bei Bedarf oder auf Auftrag.
 - Bereichsspezifischer Stil und Konventionen stehen in den Scope-Dateien `app/AGENTS.md` und `tools/AGENTS.md`.
 
 ## Session- & Master-Worker-Koordination
