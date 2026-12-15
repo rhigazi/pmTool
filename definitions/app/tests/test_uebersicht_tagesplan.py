@@ -193,3 +193,9 @@ def test_t11_index_html_hat_tagesplan_container():
     html = lies(INDEX_HTML)
     assert 'id="uebersicht-tagesplan"' in html
     assert "Tagesplan" in html
+
+def test_t11_dom_tagesplanblock_steht_vor_der_tabelle():
+    html = lies(INDEX_HTML)
+    assert html.index('id="uebersicht-tagesplan"') < html.index('id="tabelle"'), (
+        "Der Tagesplan-Block muss in der Übersicht vor der langen Tabelle stehen"
+    )
