@@ -8,7 +8,7 @@ phase: 6 Test
 priority: hoch
 assigned_to: coder
 owner: mensch
-aktuell: "PM: 6 Fragen an den Master gemeldet (Q1-Q6 in der Aufgabe), Entwurf S1-S16 liegt vor - claim blockiert durch a53 (features.md) und a60 (log.md)"
+aktuell: "PM: Vorbereitung fertig (docs/a39-testrunde.md S1-S16, README Stand 2026-12-15) - gemeinsame Runde mit Projektleitung offen"
 freigabe: true
 ---
 
@@ -111,3 +111,4 @@ Je Szenario: Prüfschritt → Erwartung. Befunde kommen mit Beobachtung/Auswirku
 
 Noch keine Einträge. Der `documenter` pflegt hier je Übergabe Datum, Rolle (coder/reviewer/tester), Ergebnis, Befunde, offene Punkte und Belege.
 - 2026-12-12 (PM): **Gemeinsame Testrunde gestartet** (Freigabe der Projektleitung, Entscheidung „Jetzt starten"). App läuft auf Port 5000 (bestehender Server). Offene Punkte aus 2026-11-16 bleiben: Test-Befunde der Projektleitung, A21-Fenster-Smoke (Display nötig), K-Klammern der Lückenliste. Befunde der Runde werden in `docs/lueckenliste-a39.md` Abschnitt 1 gesammelt (je Punkt: Beobachtung, Auswirkung, Vorschlag).
+- 2026-12-15 (PM, Vorbereitung): **Testrunde S1–S16 und README für die gemeinsame Runde vorbereitet.** Neue Prüfliste `docs/a39-testrunde.md` mit konkreten Schritten, Befehlen, Test-Instanz-Hinweis (`/content/pmTool-test`) und Befundprotokoll; `docs/lueckenliste-a39.md` verlinkt darauf. `README.md` auf Stand 2026-12-15 gebracht: Status/Abgeschlossene Aufgaben, Testzahlen (Lauf 4: 2590 passed; aktuell 1984 App- + 608 Werkzeug-Tests gesammelt), neue Arbeitsweise (Aufgabe einzeln + Push je Aufgabe), Tagesplan/SVG-Diagramm, Sessions/Log-Archivierung, QMD/Graphify. Offen: gemeinsame Runde mit der Projektleitung, Befunde in der Lückenliste, Folgeaufgaben A40-K1/K4 nach Bestätigung, Abschluss/Übergabe.

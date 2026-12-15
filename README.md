@@ -4,7 +4,7 @@ Browserbasierte Oberfläche für **eine Person**, die ein OKF-Projekt in Mensch-
 
 Die App ist ein **Tracker**. Die eigentliche Projektarbeit läuft im OpenCode-CLI-Chat: der Projektmanager-Agent steuert `planner`, `coder`, `reviewer`, `tester` und `documenter`; die Oberfläche macht den Stand sichtbar und erlaubt die menschlichen Eingriffe (Nachtrag, „Klarung", „Geschlossen", „Offen", owner umschalten).
 
-- **Status (2026-11-16):** MVP + Feature-Strecke abgeschlossen — A1–A38 sowie A40–A42 erledigt. Vormittag: A23–A34 + A26 (u. a. Suche, Wellen-Zuordnung/-Filter, Arbeitsstatus, Freigabe-Gate, Unter-Aufgaben). Umsetzungs-Welle „alles frei": **A21, A22, A35, A36, A37, A38, A40, A41, A42** — jeweils mit Review, Mutantenproben und Rücklauf, wo nötig. **Sammellauf 2026-11-16 bestanden: App-Suite 1690/1690 grün, Root-Suite 1789/1789 grün** (0 failed, 0 skipped; = App 1690 + `definitions/tools/tests` 99), `verify.sh` Exit 0, Verteilungs-Probe sauber, UI-Szenarien ohne Konsolenfehler. Offen: **A39** (Test-Befunde der Projektleitung + README-Abschluss — [Lückenliste](docs/lueckenliste-a39.md)), **Fenster-Smoke A21** (Abnahme), **K-Klammern** (Restpunkte der Lückenliste).
+- **Status (2026-12-15):** Alle Aufgaben außer **A39** sind abgeschlossen (inkl. Welle 3: Session-Kommunikation mit A45–A52/A54–A58, A51/A53/A56/A58/A60 sowie A61 Tagesplan-Diagramm). **Letzter vollständiger Root-Lauf (Lauf 4, 2026-12-14 auf `f4b4183`): 2590 passed, 0 failed**, `verify.sh` Exit 0, `main`-Push `c5b4fcc`; aktueller Testbestand nach A61: **1984 App-Tests + 608 Werkzeug-Tests = 2592 gesammelt** (kein neuer Volllauf nötig — neue Arbeitsweise: Aufgabe einzeln abschließen und je Aufgabe pushen). Offen: **A39** (gemeinsame Testrunde S1–S16 + README-Abschluss — [Testrunde](docs/a39-testrunde.md), [Lückenliste](docs/lueckenliste-a39.md)); Abnahme-Restvermerk **A21-Fenster-Smoke** (Display nötig); bewusst offene K-Klammern (A36-K5, A38-K3, A38-K6).
 - **Projektstand & Historie:** [docs/uebergabeprotokoll.md](docs/uebergabeprotokoll.md), [wissen/log.md](wissen/log.md)
 - **Projektwissen:** [wissen/index.md](wissen/index.md)
 
@@ -124,6 +124,9 @@ Direkt ohne `start.sh` (z. B. in einem per `setup.sh` verteilten Projekt): `pyth
 - **Wellen:** Freigabe-Marke „freigegeben/nicht freigegeben" in der Wellen-Liste (A29), Freigabe-Knopf im Wellen-Detail (Menschen-Kanal), Ansicht „Aufgaben dieser Welle (n)".
 - **Formulare:** neue **Aufgabe** oder **Welle** anlegen — mit Erfolgsanzeige und kopierbarem Kurzkontext für die Übergabe an die KI (Wellen-Linktext zeigt den Wellen-Titel).
 - **Feature-Liste (A23):** Menüpunkt „Feature List" zeigt alle Features mit Status; Klick öffnet die zugehörigen Aufgaben (offen/in Bearbeitung/erledigt).
+- **Tagesplan (A60/A61):** Die Übersicht zeigt oben den kompakten Tagesplan-Block (Nächster Schritt, Parallel, Blockiert, Link auf die Datei) und ein **automatisch erzeugtes SVG-Abhängigkeitsdiagramm**: Knoten je Schritt mit Statusfarbe, Pfeile für `abhängig von`, gestrichelte Linien für `parallel mit`, nächster Schritt hervorgehoben. Pflege nur in `wissen/sessions/tagesplan.md` — Diagramm und Block folgen automatisch, keine separate Diagrammpflege.
+- **Sessions & Koordination (A45–A52, A54–A58):** Reiter „Sessions" zeigt Registry, Sperren und Postfach; Aufgaben-Claim/Release, Datei-Sperren mit Commit-Barriere, Start-Abgleich toter Sessions, Tagesstart-Übersicht und Log-Archivierung.
+- **Log-Archivierung (A58):** Projekt- und Entscheidungslog werden nach Wellenabschluss monatsweise archiviert; die App zeigt aktive Teile und Archivmonate (eingeklappt, schreibgeschützt).
 - **Entscheidungen-/Projekt-Ansicht:** zeigt die Einträge aus `wissen/entscheidungen/log.md` sowie die Projekt-Unterpunkte (Konzept, Technische Spec, User Stories, Phasen, Log) — über den bestehenden Datei-Endpunkt, ohne zusätzliche API. Jeder Eintrag hat einen **Anker (A38)**: der Link öffnet den konkreten Eintrag (`#/detail/<pfad>#<anker>`), nicht den Seitenanfang; die Detailansicht scrollt dorthin.
 
 **Statuswerte (UI):** `Klarung` · `Offen` · `In Arbeit` · `Testing` · `Dokumentation` · `Geschlossen`.
@@ -137,19 +140,20 @@ Alles liegt im OKF-Bundle **[wissen/](wissen/index.md)** — Markdown mit YAML-F
 - **Nachträge** der Projektleitung stehen als sichtbarer Block direkt in der jeweiligen Datei: `> **Nachtrag (Mensch, YYYY-MM-DD):** …`
 - **Reservierte Dateien** wie `index.md`, `log.md`, `features.md` pflegt ausschließlich die KI (Projektmanager/`documenter`); die App lehnt Schreibzugriffe darauf mit **403** ab. Dasselbe gilt seit A58 für alles unterhalb eines `archiv`-Ordners: Archivdateien sind lesbar und erscheinen in der Übersicht, jeder Schreibweg endet aber mit **403**. Schreibbar sind über die App: Nachtrag anfügen, Aufgabe/Welle anlegen, `owner` ändern sowie `task_status` auf `Klarung`, `Geschlossen` oder `Offen` setzen.
 - Die Lese-API leitet `ui_status`, `hinweis` und `owner_default` serverseitig aus `status.py` ab (einzige Mapping-Quelle) und markiert reservierte Dateien top-level mit `schreibgeschuetzt: true` (A35/A36). Bei `true` blendet die Detailansicht alle Schreibaktionen aus und zeigt einen Hinweis; der Server-403 bleibt als zweite Barriere bestehen.
-- Schreibzugriffe erfolgen atomar; es gibt im MVP kein Locking (gleichzeitige Schreibzugriffe von KI und App sind ein bekanntes Risiko).
+- Schreibzugriffe erfolgen atomar; parallele Arbeitssessions koordinieren sich über Aufgaben- und Datei-Sperren (A47/A51), die die Schreib-API für Session-Aufrufer prüft (A50). Die App selbst bleibt der Menschen-Kanal ohne `X-Session-Id`.
 
 ## Entwicklung & Tests
 
 ```bash
-python3 -m pytest definitions/app/tests -q   # App-Suite (2026-11-16: 1690 passed / 0 failed — Sammellauf bestanden)
-python3 -m pytest -q                        # Root-Suite = App-Suite + definitions/tools/tests (2026-11-16: 1789 passed / 0 failed)
+python3 -m pytest definitions/app/tests -q   # App-Suite (Stand 2026-12-15: 1984 Tests gesammelt)
+python3 -m pytest -q                        # Root-Suite = App-Suite + definitions/tools/tests (608 Tests gesammelt; letzter Volllauf 2026-12-14: 2590 passed, 0 failed)
 bash definitions/verify.sh .                 # Umgebungs-Check → Exit 0 = vollständig
 ```
 
 - **UI-Tests** laufen über HTTP gegen den laufenden Server plus den Node-DOM-Harness; optional mit echtem `moli` (Browser-Szenarien, Screenshots). Der DOM-Harness liegt zentral in `tests/dom_helfer.py` (A37) — die früheren Kopien in den UI-Testdateien sind abgelöst.
 - **E2E und Desktop sind Teil der App-Suite:** `test_e2e.py` (E2E-Regression, A22) und `test_desktop.py` (Desktop-Modus, A21) laufen im selben `pytest definitions/app/tests`-Lauf mit — kein separater Aufruf nötig.
 - **Testisolation:** Tests arbeiten ausschließlich auf Fixture-Kopien unter `tmp_path` bzw. `/tmp/opencode/…` — das echte Bundle `wissen/` wird nie beschrieben.
+- **Aufgabenweise Tests statt Pflicht-Gesamtlauf:** Jede Aufgabe wird einzeln abgeschlossen: fokussierte TDD-Tests plus direkt betroffene Nachbartests (bei geteilten Werkzeugen/Fixtures wie `verify.sh`, `setup.sh`, `session.py`, `tagesstart.py`), Review, Doku, Commit und Push je Aufgabe. Der vollständige Root-Lauf (`pytest -q`) und `verify.sh` sind kein Pflicht-Gate pro Aufgabe und laufen nur auf Auftrag bzw. bei Bedarf (z. B. vor einer Abgabe).
 - **Flaky-Zone:** Bei paralleler Tester-/Coder-Arbeit können App-Test-/verify-Läufe gelegentlich rot sein — serialisierte Läufe sind stabil (Empfehlung: Testläufe serialisieren).
 
 ## Neues Projekt einrichten
@@ -356,7 +360,7 @@ python3 tools/tagesplan.py pruefen --json       # JSON-Schema v1 für App/Tagess
 python3 tools/tagesplan.py naechster --tag 2026-12-14 --json
 ```
 
-`--tag` wählt einen Tagesschnitt (Default: neuester, `max(tage)`); `--bundle` setzt das OKF-Bundle. Exit 2 bedeutet Aufruffehler (ungültiger/unbekannter Tag oder kein Bundle). `tagesstart.py --uebersicht` zeigt den Tagesplan-Kopf (Nächster, Parallel, Blockiert) und warnt bei fehlendem oder veraltetem Plan; `--prompts` nimmt den Plan in den Master-Startprompt auf. Die App zeigt in der Übersicht einen kompakten, lesenden Block „Tagesplan“ mit Link auf die Datei (kein neuer Reiter oder Endpunkt).
+`--tag` wählt einen Tagesschnitt (Default: neuester, `max(tage)`); `--bundle` setzt das OKF-Bundle. Exit 2 bedeutet Aufruffehler (ungültiger/unbekannter Tag oder kein Bundle). `tagesstart.py --uebersicht` zeigt den Tagesplan-Kopf (Nächster, Parallel, Blockiert) und warnt bei fehlendem oder veraltetem Plan; `--prompts` nimmt den Plan in den Master-Startprompt auf. Die App zeigt in der Übersicht oben einen kompakten, lesenden Block „Tagesplan“ mit Link auf die Datei (kein neuer Reiter oder Endpunkt) und darunter das automatisch erzeugte SVG-Abhängigkeitsdiagramm (A61: Knoten = Schritte, Pfeile = `abhängig von`, gestrichelt = `parallel mit`, Statusfarben, nächster Schritt hervorgehoben). Änderungen erfolgen ausschließlich in der Tagesplan-Datei — Block und Diagramm folgen beim nächsten Laden automatisch.
 
 ## Master-Worker-Protokoll
 
@@ -376,6 +380,7 @@ python3 tools/session.py automation wache          # Wache-Automation der Master
 
 - **[docs/prd.md](docs/prd.md)** — Produktanforderungen und Produktentscheidungen
 - **[docs/uebergabeprotokoll.md](docs/uebergabeprotokoll.md)** — Gesamtstand, Aufgabenstatus, offene Punkte
+- **[docs/a39-testrunde.md](docs/a39-testrunde.md)** — vorbereitete Prüfschritte S1–S16 für die gemeinsame Testrunde
 - **[docs/lueckenliste-a39.md](docs/lueckenliste-a39.md)** — A39-Testrunde: Befunde, Lücken und Folgeaufgaben-Kandidaten
 - **[docs/colab-start.md](docs/colab-start.md)** — neue Colab-Sitzung starten
 - **[wissen/index.md](wissen/index.md)** — Einstieg ins Projektwissen (Session-Start-Regel)
