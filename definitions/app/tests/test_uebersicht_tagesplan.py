@@ -199,3 +199,43 @@ def test_t11_dom_tagesplanblock_steht_vor_der_tabelle():
     assert html.index('id="uebersicht-tagesplan"') < html.index('id="tabelle"'), (
         "Der Tagesplan-Block muss in der Übersicht vor der langen Tabelle stehen"
     )
+
+
+@ohne_node
+def test_t11_dom_svg_diagramm_mit_abhaengigkeiten_und_parallel():
+    schritte = [
+        {"nr": 1, "schritt": "Erster Schritt", "status": "erledigt", "abhaengig_von": [], "parallel_mit": [2]},
+        {"nr": 2, "schritt": "Zweiter Schritt", "status": "laeuft", "abhaengig_von": [], "parallel_mit": [1]},
+        {"nr": 3, "schritt": "Dritter Schritt", "status": "offen", "abhaengig_von": [1, 2], "parallel_mit": []},
+    ]
+    tagesplan = {**TAGESPLAN_ANTWORT["tagesplan"], "schritte": schritte}
+    ergebnis = _lauf(
+        r"""
+await liste.ladeUebersicht();
+const bereich = document.getElementById("uebersicht-tagesplan");
+const alle = bereich.alleKnoten();
+const svg = alle.find((knoten) => knoten.marke === "svg");
+const gruppen = alle.filter((knoten) => knoten.marke === "g" && knoten.classList.contains("tagesplan-knoten"));
+const kanten = alle.filter((knoten) => knoten.marke === "path" && knoten.classList.contains("tagesplan-kante--abhaengig"));
+const parallel = alle.filter((knoten) => knoten.marke === "line" && knoten.classList.contains("tagesplan-kante--parallel"));
+return {
+  text: bereich.textContent,
+  svgNamespace: svg?.namespace ?? null,
+  gruppen: gruppen.map((knoten) => ({
+    nr: knoten.getAttribute("data-nr"),
+    klassen: knoten.className,
+  })),
+  kanten: kanten.map((knoten) => [knoten.getAttribute("data-von"), knoten.getAttribute("data-nach")]),
+  parallel: parallel.map((knoten) => [knoten.getAttribute("data-von"), knoten.getAttribute("data-nach")]),
+};
+""",
+        _antworten(tagesplan),
+    )
+    assert ergebnis["svgNamespace"] == "http://www.w3.org/2000/svg"
+    assert "Abhängigkeiten & Reihenfolge" in ergebnis["text"]
+    assert len(ergebnis["gruppen"]) == 3
+    assert any("tagesplan-knoten--naechster" in g["klassen"] for g in ergebnis["gruppen"] if g["nr"] == "2")
+    assert sorted(ergebnis["kanten"]) == [["1", "3"], ["2", "3"]]
+    assert ergebnis["parallel"] == [["1", "2"]]
+    quelle = lies(LISTE_JS)
+    assert "innerHTML" not in quelle

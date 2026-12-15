@@ -440,6 +440,207 @@ function beschreibeTagesplanBlockiert(blockiert) {
     .join("; ");
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+const TAGESPLAN_STATUS = new Set(["offen", "laeuft", "wartet", "erledigt", "blockiert"]);
+const TAGESPLAN_KNOTEN = { breite: 190, hoehe: 44, lueckeX: 24, lueckeY: 44, randX: 20, randY: 18 };
+
+function svgElement(marke, attribute = {}) {
+  const element = document.createElementNS(SVG_NS, marke);
+  for (const [name, wert] of Object.entries(attribute)) {
+    if (wert !== undefined && wert !== null) element.setAttribute(name, String(wert));
+  }
+  return element;
+}
+
+function tagesplanStatusKlasse(status) {
+  const wert = typeof status === "string" ? status.trim().toLowerCase() : "";
+  return TAGESPLAN_STATUS.has(wert) ? wert : "offen";
+}
+
+function kuerzeText(text, laenge) {
+  const wert = String(text ?? "");
+  return wert.length > laenge ? `${wert.slice(0, laenge - 1)}…` : wert;
+}
+
+function tagesplanSchritte(block) {
+  if (!Array.isArray(block?.schritte)) return [];
+  const nachNummer = new Map();
+  for (const roh of block.schritte) {
+    if (!roh || typeof roh !== "object" || Array.isArray(roh)) continue;
+    const nr = Number(roh.nr);
+    if (!Number.isInteger(nr) || nr < 1 || nachNummer.has(nr)) continue;
+    const nummern = (wert) =>
+      Array.isArray(wert)
+        ? wert.map(Number).filter((eintrag) => Number.isInteger(eintrag) && eintrag >= 1)
+        : [];
+    nachNummer.set(nr, {
+      nr,
+      titel: textWert(roh.schritt) || `Schritt ${nr}`,
+      status: roh.status,
+      abhaengig_von: nummern(roh.abhaengig_von),
+      parallel_mit: nummern(roh.parallel_mit),
+    });
+  }
+  return [...nachNummer.values()].sort((a, b) => a.nr - b.nr);
+}
+
+function tagesplanEbenen(schritte) {
+  const nachNummer = new Map(schritte.map((schritt) => [schritt.nr, schritt]));
+  const ebenen = new Map();
+  const aktiv = new Set();
+  const berechne = (schritt) => {
+    if (ebenen.has(schritt.nr)) return ebenen.get(schritt.nr);
+    if (aktiv.has(schritt.nr)) return 0;
+    aktiv.add(schritt.nr);
+    let wert = 0;
+    for (const nummer of schritt.abhaengig_von) {
+      if (nummer === schritt.nr) continue;
+      const vorgaenger = nachNummer.get(nummer);
+      if (vorgaenger) wert = Math.max(wert, berechne(vorgaenger) + 1);
+    }
+    aktiv.delete(schritt.nr);
+    ebenen.set(schritt.nr, wert);
+    return wert;
+  };
+  for (const schritt of schritte) berechne(schritt);
+  return ebenen;
+}
+
+function zeichneTagesplanDiagramm(block) {
+  const schritte = tagesplanSchritte(block);
+  if (schritte.length === 0) return null;
+  const ebenen = tagesplanEbenen(schritte);
+  const gruppen = [];
+  for (const schritt of schritte) {
+    const ebene = ebenen.get(schritt.nr) ?? 0;
+    if (!gruppen[ebene]) gruppen[ebene] = [];
+    gruppen[ebene].push(schritt);
+  }
+  const { breite, hoehe, lueckeX, lueckeY, randX, randY } = TAGESPLAN_KNOTEN;
+  const maxAnzahl = Math.max(1, ...gruppen.map((gruppe) => gruppe.length));
+  const gesamtBreite = Math.max(
+    640,
+    randX * 2 + maxAnzahl * breite + Math.max(0, maxAnzahl - 1) * lueckeX,
+  );
+  const gesamtHoehe = randY * 2 + gruppen.length * hoehe + Math.max(0, gruppen.length - 1) * lueckeY;
+  const positionen = new Map();
+  gruppen.forEach((gruppe, ebene) => {
+    const reiheBreite = gruppe.length * breite + Math.max(0, gruppe.length - 1) * lueckeX;
+    const startX = (gesamtBreite - reiheBreite) / 2;
+    const y = randY + ebene * (hoehe + lueckeY);
+    gruppe.forEach((schritt, index) => {
+      const x = startX + index * (breite + lueckeX);
+      positionen.set(schritt.nr, { x, y, mitteX: x + breite / 2, mitteY: y + hoehe / 2 });
+    });
+  });
+
+  const container = document.createElement("div");
+  container.classList.add("tagesplan-diagramm");
+  const titel = document.createElement("p");
+  titel.classList.add("tagesplan-diagramm-titel");
+  titel.textContent = "Abhängigkeiten & Reihenfolge";
+  container.append(titel);
+  const svg = svgElement("svg", {
+    viewBox: `0 0 ${gesamtBreite} ${gesamtHoehe}`,
+    class: "tagesplan-diagramm-svg",
+    role: "img",
+    "aria-label": "Tagesplan: Abhängigkeiten und Reihenfolge",
+    preserveAspectRatio: "xMidYMid meet",
+  });
+  const defs = svgElement("defs");
+  const marker = svgElement("marker", {
+    id: "tagesplan-pfeil",
+    viewBox: "0 0 10 10",
+    refX: "9",
+    refY: "5",
+    markerWidth: "7",
+    markerHeight: "7",
+    orient: "auto-start-reverse",
+  });
+  marker.append(svgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", class: "tagesplan-pfeil" }));
+  defs.append(marker);
+  svg.append(defs);
+
+  for (const schritt of schritte) {
+    const ziel = positionen.get(schritt.nr);
+    for (const nummer of schritt.abhaengig_von) {
+      if (nummer === schritt.nr) continue;
+      const quelle = positionen.get(nummer);
+      if (!quelle) continue;
+      const y1 = quelle.y + hoehe;
+      const y2 = ziel.y;
+      const pfad = `M ${quelle.mitteX} ${y1} C ${quelle.mitteX} ${y1 + 20}, ${ziel.mitteX} ${y2 - 20}, ${ziel.mitteX} ${y2}`;
+      svg.append(
+        svgElement("path", {
+          d: pfad,
+          class: "tagesplan-kante tagesplan-kante--abhaengig",
+          "marker-end": "url(#tagesplan-pfeil)",
+          "data-von": nummer,
+          "data-nach": schritt.nr,
+        }),
+      );
+    }
+  }
+  const parallele = new Set();
+  for (const schritt of schritte) {
+    for (const nummer of schritt.parallel_mit) {
+      if (nummer === schritt.nr || !positionen.has(nummer)) continue;
+      const a = Math.min(schritt.nr, nummer);
+      const b = Math.max(schritt.nr, nummer);
+      const schluessel = `${a}-${b}`;
+      if (parallele.has(schluessel)) continue;
+      parallele.add(schluessel);
+      const pa = positionen.get(a);
+      const pb = positionen.get(b);
+      svg.append(
+        svgElement("line", {
+          x1: pa.mitteX,
+          y1: pa.mitteY,
+          x2: pb.mitteX,
+          y2: pb.mitteY,
+          class: "tagesplan-kante tagesplan-kante--parallel",
+          "data-von": a,
+          "data-nach": b,
+        }),
+      );
+    }
+  }
+  const naechsteNr = Number(block?.naechster?.nr);
+  for (const schritt of schritte) {
+    const position = positionen.get(schritt.nr);
+    const status = tagesplanStatusKlasse(schritt.status);
+    const klassen = ["tagesplan-knoten", `tagesplan-knoten--${status}`];
+    if (Number.isInteger(naechsteNr) && naechsteNr === schritt.nr) {
+      klassen.push("tagesplan-knoten--naechster");
+    }
+    const gruppe = svgElement("g", {
+      class: klassen.join(" "),
+      "data-nr": schritt.nr,
+      "data-status": status,
+    });
+    const beschreibung = svgElement("title");
+    beschreibung.textContent = `Nr ${schritt.nr}: ${schritt.titel} (${status})`;
+    const rechteck = svgElement("rect", {
+      x: position.x,
+      y: position.y,
+      width: breite,
+      height: hoehe,
+      rx: 8,
+    });
+    const text = svgElement("text", {
+      x: position.mitteX,
+      y: position.mitteY,
+      "text-anchor": "middle",
+      "dominant-baseline": "central",
+    });
+    text.textContent = `Nr ${schritt.nr} · ${kuerzeText(schritt.titel, 24)}`;
+    gruppe.append(beschreibung, rechteck, text);
+    svg.append(gruppe);
+  }
+  container.append(svg);
+  return container;
+}
+
 /**
  * Zeichnet den kompakten Tagesplan-Block: nächster Schritt, parallel
  * Laufendes, Blockiertes und Link auf die Datei — rein lesend. Fehlt der Plan,
@@ -476,7 +677,10 @@ function zeichneTagesplan(bereich, daten) {
   link.href = `#/detail/${encodeURIComponent(TAGESPLAN_PFAD)}`;
   link.textContent = "Tagesplan-Datei";
   fuss.append(link);
-  bereich.append(liste, fuss);
+  const diagramm = zeichneTagesplanDiagramm(block);
+  bereich.append(liste);
+  if (diagramm) bereich.append(diagramm);
+  bereich.append(fuss);
 }
 
 async function ladeTagesplan() {

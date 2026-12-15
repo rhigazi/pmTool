@@ -313,6 +313,10 @@ def test_t11_details_liefert_tagesplan_block(bundle):
     assert block["naechster"]["nr"] == 2
     assert block["parallel"] == [1]
     assert block["blockiert"][0]["nr"] == 3
+    assert block["schritte"][0]["nr"] == 1
+    assert block["schritte"][0]["parallel_mit"] == [2]
+    assert block["schritte"][0]["abhaengig_von"] == []
+    assert block["schritte"][2]["status"] == "blockiert"
     assert block["fehler"] == []
 
 
@@ -325,6 +329,7 @@ def test_t11_block_ohne_plan(bundle):
     assert block["naechster"] is None
     assert block["parallel"] == []
     assert block["blockiert"] == []
+    assert block["schritte"] == []
 
 
 def test_t11_block_bei_kaputtem_plan(bundle):

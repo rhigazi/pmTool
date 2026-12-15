@@ -167,6 +167,7 @@ def tagesplan_block() -> dict:
             "naechster": None,
             "parallel": [],
             "blockiert": [],
+            "schritte": [],
             "fehler": [
                 {
                     "nr": None,
@@ -175,6 +176,23 @@ def tagesplan_block() -> dict:
                 }
             ],
         }
+    schritte = []
+    for schritt in bericht.get("schritte", []):
+        if not isinstance(schritt, dict):
+            continue
+        schritte.append(
+            {
+                "nr": schritt.get("nr"),
+                "schritt": schritt.get("schritt"),
+                "aufgabe": schritt.get("aufgabe"),
+                "aufgabe_kennung": schritt.get("aufgabe_kennung"),
+                "rolle": schritt.get("rolle"),
+                "status": schritt.get("status"),
+                "abhaengig_von": list(schritt.get("abhaengig_von") or []),
+                "parallel_mit": list(schritt.get("parallel_mit") or []),
+                "gate": schritt.get("gate"),
+            }
+        )
     return {
         "vorhanden": bericht["vorhanden"],
         "stand": bericht["stand"],
@@ -182,6 +200,7 @@ def tagesplan_block() -> dict:
         "naechster": bericht["naechster"],
         "parallel": bericht["parallel"],
         "blockiert": bericht["blockiert"],
+        "schritte": schritte,
         "fehler": bericht["fehler"],
     }
 

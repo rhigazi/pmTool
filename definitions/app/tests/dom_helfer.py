@@ -255,6 +255,11 @@ class Knoten {
 
 globalThis.document = {
   createElement: (marke) => new Knoten(marke, "element"),
+  createElementNS: (namespace, marke) => {
+    const knoten = new Knoten(marke, "element");
+    knoten.namespace = namespace;
+    return knoten;
+  },
   createTextNode: (text) => {
     const knoten = new Knoten("#text", "text");
     knoten._text = String(text);

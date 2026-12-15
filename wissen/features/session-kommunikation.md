@@ -69,3 +69,4 @@ Bis zu zehn Sessions können gleichzeitig im selben Colab-Container bzw. Rechner
 
 # Abschluss (2026-12-15)
 - Die Projektleitung hat A51, A53, A56, A58 und A60 am 2026-12-15 abgenommen; Welle 3 ist geschlossen. Lauf 4: 2590 passed, `verify.sh` Exit 0.
+- **Tagesplan-Diagramm (A61, 2026-12-15):** Die App zeigt die Abhängigkeiten und Reihenfolge des Tagesplans als SVG-Diagramm in der Übersicht (Knoten je Schritt, Pfeile für `abhängig von`, gestrichelte Linien für `parallel mit`, nächster Schritt hervorgehoben).

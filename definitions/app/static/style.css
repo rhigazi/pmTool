@@ -326,6 +326,66 @@ tbody tr.klickbar:hover {
   color: var(--farbe-akzent);
 }
 
+/* A61: automatisch erzeugtes Abhängigkeitsdiagramm (SVG, ohne Abhängigkeit). */
+.tagesplan-diagramm {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+.tagesplan-diagramm-titel {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+  color: var(--farbe-text-schwach);
+}
+.tagesplan-diagramm-svg {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+}
+.tagesplan-knoten rect {
+  fill: var(--farbe-fläche);
+  stroke: var(--farbe-rahmen);
+  stroke-width: 1.5;
+}
+.tagesplan-knoten text {
+  fill: var(--farbe-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+.tagesplan-knoten--erledigt rect {
+  fill: var(--farbe-erfolg-hell);
+  stroke: var(--farbe-erfolg);
+}
+.tagesplan-knoten--laeuft rect {
+  fill: var(--farbe-akzent-hell);
+  stroke: var(--farbe-akzent);
+}
+.tagesplan-knoten--blockiert rect {
+  fill: var(--farbe-fehler-hell);
+  stroke: var(--farbe-fehler);
+}
+.tagesplan-knoten--wartet rect {
+  fill: #fff8e1;
+  stroke: #b26a00;
+}
+.tagesplan-knoten--naechster rect {
+  stroke-width: 3;
+}
+.tagesplan-kante {
+  fill: none;
+  stroke: var(--farbe-rahmen);
+  stroke-width: 1.5;
+}
+.tagesplan-kante--abhaengig {
+  stroke: var(--farbe-text-schwach);
+}
+.tagesplan-kante--parallel {
+  stroke: #7e57c2;
+  stroke-dasharray: 6 4;
+}
+.tagesplan-pfeil {
+  fill: var(--farbe-text-schwach);
+}
 /* A58: eingeklappte Archivmonate folgen mit Abstand der aktiven Liste. */
 .archiv-monat {
   margin-top: var(--abstand);
