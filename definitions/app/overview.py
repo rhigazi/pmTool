@@ -4,8 +4,8 @@ Basis sind :mod:`okf_bundle` (Pfadschutz, Frontmatter-I/O, Scan) und
 :mod:`status` (UI-Status, owner-Default). Die Übersicht listet alle
 namensbasiert nicht-reservierten ``.md``-Dateien, absteigend nach
 ``zuletzt_geaendert`` (Datei-Mtime, ISO 8601) und bei Gleichstand aufsteigend
-nach ``path``; Archivdateien sind sichtbar, schreibgeschützt meldet sie erst
-:func:`details`.
+nach ``path``; Archivdateien sind sichtbar und tragen in der Liste dasselbe
+``schreibgeschuetzt``-Signal wie :func:`details`.
 
 Eine einzelne unlesbare Datei darf die Übersicht nicht scheitern lassen;
 Fehlermeldungen nennen nie Dateipfade oder OS-Details.
@@ -64,8 +64,9 @@ def liste(praefix: str | None = None) -> list[dict]:
 
     ``praefix="aufgaben"`` liefert nur ``aufgaben/*``, ``praefix="wellen"`` nur
     ``wellen/*``. Ohne Präfix erscheinen alle ``.md``-Dateien außer den
-    namensbasiert reservierten; Archivdateien bleiben sichtbar, ihr Schreibschutz
-    zeigt sich erst in :func:`details`.
+    namensbasiert reservierten; Archivdateien bleiben sichtbar. Jeder Eintrag
+    trägt ``schreibgeschuetzt`` nach derselben Regel wie :func:`details`
+    (reservierter Pfad oder Symlink auf ein reserviertes Ziel, fail-closed).
     """
     pfade = okf_bundle.scan()
     praefix = praefix.strip("/") if praefix else None
@@ -91,10 +92,9 @@ def details(pfad: str) -> dict:
     wirksame Anzeige-Zuständigkeit (explizites ``owner`` vor Status-Default).
     ``schreibgeschuetzt`` (A36) markiert reservierte KI-Dateien und — seit dem
     A58-Nachlauf — jede Datei unterhalb eines ``archiv``-Ordners; die Regel lebt
-    ausschließlich in :mod:`okf_bundle`. Listen führen
-    kein Schreibschutz-Feld, weil sie keine Schreibaktionen haben; ein Symlink
-    auf eine reservierte Datei kann dort als Kante erscheinen (``scan`` filtert
-    namensbasiert), die Schreib-UI entfällt in Listen ohnehin. Aufgaben
+    ausschließlich in :mod:`okf_bundle`. Seit A62 P1 tragen auch Listeneinträge
+    dieses Signal, damit die UI schreibgeschützte Einträge vor der Auswahl
+    ausblendet. Aufgaben
     (``type: Task``) erhalten zusätzlich die abgeleiteten Arbeitsstatus-Felder;
     ``frontmatter`` bleibt roh.
 
@@ -124,8 +124,7 @@ def details(pfad: str) -> dict:
         "hinweis": hinweis,
         "owner_default": status.owner_default(frontmatter),
         # A36: Schreib-UI-Grenze; auch ein Symlink auf eine reservierte Datei.
-        "schreibgeschuetzt": okf_bundle.ist_reserviert(pfad)
-        or okf_bundle.ist_reserviert(ziel),
+        "schreibgeschuetzt": _ist_schreibgeschuetzt(pfad, ziel),
         # A58: aktive Fortsetzungsteile und Archivteile derselben Log-Familie.
         "fortsetzung": fortsetzung(pfad),
         "archiv": archivteile(pfad),
@@ -383,6 +382,18 @@ def _lesen(pfad: str) -> tuple[dict, str]:
         raise PermissionError(MELDUNG_NICHT_LESBAR) from None
 
 
+def _ist_schreibgeschuetzt(pfad: str, ziel: Path | None = None) -> bool:
+    """Schreibschutz-Regel wie in :func:`details`; fail-closed bei Pfadfehler."""
+    if okf_bundle.ist_reserviert(pfad):
+        return True
+    if ziel is None:
+        try:
+            ziel = okf_bundle.resolve_path(pfad)
+        except okf_bundle.BundlePfadFehler:
+            return True
+    return okf_bundle.ist_reserviert(ziel)
+
+
 def _eintrag(pfad: str) -> dict | None:
     """Übersichtseintrag einer Datei; ``None``, wenn sie inzwischen gelöscht ist."""
     try:
@@ -405,6 +416,7 @@ def _eintrag(pfad: str) -> dict | None:
         "status": ui_status,
         "owner": status.owner_default(frontmatter),
         "zuletzt_geaendert": zeitstempel,
+        "schreibgeschuetzt": _ist_schreibgeschuetzt(pfad),
     }
     if hinweis:
         eintrag["hinweis"] = hinweis
@@ -506,6 +518,7 @@ def _nicht_lesbarer_eintrag(pfad: str) -> dict | None:
         "owner": None,
         "zuletzt_geaendert": zeitstempel,
         "hinweis": HINWEIS_NICHT_LESBAR,
+        "schreibgeschuetzt": _ist_schreibgeschuetzt(pfad),
     }
     if pfad.startswith(AUFGABEN_ORDNER):
         # Fail-loud: eine unlesbare Aufgabe ist immer „neu" (Kennung unprüfbar).

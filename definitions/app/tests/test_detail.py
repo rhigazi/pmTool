@@ -29,6 +29,7 @@ STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 DETAIL_JS = STATIC_DIR / "js" / "detail.js"
 APP_JS = STATIC_DIR / "js" / "app.js"
 API_JS = STATIC_DIR / "js" / "api.js"
+STATUS_AKTIONEN_JS = STATIC_DIR / "js" / "status_aktionen.js"
 
 # Nur diese drei UI-Status darf die App setzen (R1); Pipeline-Status fehlen.
 ERLAUBTE_STATUS_KNOEPFE = ["Klarung", "Geschlossen", "Offen"]
@@ -149,6 +150,36 @@ def test_status_knoepfe_sind_genau_klarung_geschlossen_und_offen():
 @pytest.mark.parametrize("verboten", ["In Arbeit", "Testing", "Dokumentation"])
 def test_status_knoepfe_ohne_pipeline_status(verboten):
     assert verboten not in js("detail.STATUS_KNOEPFE")
+
+
+# --- A62-P3: gemeinsame Statusknopf-Konstanten -----------------------------
+
+
+@ohne_node
+def test_p3_t2_status_aktionen_exportiert_dieselbe_liste():
+    skript = (
+        f"import * as status from {json.dumps(STATUS_AKTIONEN_JS.as_uri())};\n"
+        f"import * as detail from {json.dumps(DETAIL_JS.as_uri())};\n"
+        "console.log(JSON.stringify({"
+        " status: status.STATUS_KNOEPFE,"
+        " detail: detail.STATUS_KNOEPFE"
+        "}));"
+    )
+    ergebnis = node_ausfuehren(skript)
+    assert ergebnis["status"] == ERLAUBTE_STATUS_KNOEPFE
+    assert ergebnis["detail"] == ERLAUBTE_STATUS_KNOEPFE
+
+
+def test_p3_t2_detail_js_hat_keine_zweite_statusliste():
+    assert STATUS_AKTIONEN_JS.is_file(), "status_aktionen.js fehlt"
+    quelle = lies(DETAIL_JS)
+    assert not re.search(
+        r'\[\s*"Klarung"\s*,\s*"Geschlossen"\s*,\s*"Offen"\s*\]', quelle
+    ), "detail.js enthält eine eigene Statusliste"
+    assert re.search(
+        r'import\s*\{[^}]*\bSTATUS_KNOEPFE\b[^}]*\}\s*from\s*"\./status_aktionen\.js"',
+        quelle,
+    ), "detail.js importiert STATUS_KNOEPFE nicht aus status_aktionen.js"
 
 
 @ohne_node

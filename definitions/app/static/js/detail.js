@@ -8,12 +8,15 @@ import {
   zeigeMeldung,
 } from "./api.js";
 import { erstelleTabelle, formatiereArbeitsstand } from "./liste.js";
+import { STATUS_KNOEPFE } from "./status_aktionen.js";
 import {
   UNTERAUFGABEN_FORMAT_FEHLER,
   UNTERAUFGABEN_LADE_FEHLER,
   erstelleAnlegeSicht,
   erstelleUnteraufgabenSicht,
 } from "./unteraufgaben.js";
+
+export { STATUS_KNOEPFE };
 
 const CONTAINER_ID = "detail";
 const OWNER_AUSWAHL_ID = "detail-owner";
@@ -81,8 +84,7 @@ const SCHREIBGESCHUETZT_HINWEIS_ID = "detail-schreibgeschuetzt-hinweis";
 const SCHREIBGESCHUETZT_HINWEIS =
   "Schreibgeschützt — diese Datei pflegen Projektmanager und documenter (KI).";
 
-// R1: Nur Klarung, Geschlossen und Offen sind über die UI setzbar; Pipeline-Status nicht.
-export const STATUS_KNOEPFE = ["Klarung", "Geschlossen", "Offen"];
+// R1: Nur Klarung, Geschlossen und Offen sind über die UI setzbar (STATUS_KNOEPFE); Pipeline-Status nicht.
 const OWNER_WERTE = ["mensch", "ai"];
 
 // Blockmarker des Minimal-Renderers; `ZAUN` umschließt Codeblöcke.

@@ -128,13 +128,22 @@ export async function getJsonLeise(pfad) {
   return anfrage(pfad, GET_OPTIONEN, true);
 }
 
-export async function postJson(pfad, daten = {}) {
-  return anfrage(pfad, {
+function postOptionen(daten) {
+  return {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
     },
     body: JSON.stringify(daten),
-  });
+  };
+}
+
+export async function postJson(pfad, daten = {}) {
+  return anfrage(pfad, postOptionen(daten));
+}
+
+/** Wie :func:`postJson`, meldet Fehler aber nicht im globalen Fehlerbereich. */
+export async function postJsonLeise(pfad, daten = {}) {
+  return anfrage(pfad, postOptionen(daten), true);
 }
