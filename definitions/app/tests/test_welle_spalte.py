@@ -861,7 +861,10 @@ def test_t20_grenzen_ohne_backend_und_markup_aenderung():
         "/api/aufgaben",
         "/api/wellen",
     }
-    ohne_import = re.sub(r'import \{[^}]+\} from "\./api\.js";', "", liste)
+    # A62: status_aktionen.js ist ein eigenes Modul im Bundle, keine neue Abhängigkeit.
+    ohne_import = re.sub(
+        r'import \{[^}]+\} from "\./(?:api|status_aktionen)\.js";', "", liste
+    )
     assert "import " not in ohne_import
 
 

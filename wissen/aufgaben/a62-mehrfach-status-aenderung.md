@@ -8,7 +8,7 @@ priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: Umsetzung A62 P1–P3"
+aktuell: "coder: Umsetzung A62 P5"
 freigabe: true
 ---
 # Ziel
@@ -166,3 +166,5 @@ Keine. Festgelegte Defaults: (a) nur `typ === "Task"` ohne `schreibgeschuetzt: t
 - 2026-12-17 (PM, Master-Kontrolle): Planung angenommen — Ansatz (sequenziell über `POST /api/meta`, additiv `schreibgeschuetzt` in Listen), Pakete P1–P6, Testfälle T1–T6 und Moli-Szenario sind prüfbar und konfliktfrei. P1 und P2+P3 parallel beauftragt; P4/P5 danach, P6 nach grünem P5.
 - 2026-12-17 (coder): P1 umgesetzt — `overview.py` liefert `schreibgeschuetzt` in `/api/overview`, `/api/aufgaben`, `/api/wellen` (gemeinsame Regel inkl. Symlink/fail-closed); A36-Tests angepasst. Fokussiert **27 passed**, Nachbartests **195 passed**.
 - 2026-12-17 (coder): P2+P3 umgesetzt — `postJsonLeise` in `api.js`, gemeinsame `STATUS_KNOEPFE` in neuem `status_aktionen.js`, `detail.js` re-exportiert sie. Fokussiert `test_static.py`+`test_detail.py` **146 passed**, Nachbartests **571 passed**.
+- 2026-12-17 (reviewer): Review P1–P3 **ohne kritische Befunde** (173 fokussierte Tests grün). Kleine Hinweise: optionale Performance-/Testkopplungsverbesserung in `overview.py`/`test_schreibschuetzt_server.py`; A36-Kommentar in `detail.js` bei P5/P6 aktualisieren.
+- 2026-12-17 (coder): P4 umgesetzt — Checkbox-Mehrfachauswahl nur für auswahlfähige Aufgaben, dynamische Aktionsleiste `#uebersicht-auswahl`, Auswahlbereinigung bei Filter/Suche/Welle, Zeilenklick-Schutz, CSS; **14** neue UI-Tests, direkt betroffene Nachbartests **582 + 268 + 9 passed**. P5 (Statuswechsel) beauftragt.

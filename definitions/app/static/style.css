@@ -242,6 +242,32 @@ tr.klarung {
   background: #fff6d6;
 }
 
+/* A62: Mehrfachauswahl in der Übersicht. */
+.auswahl-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 var(--abstand);
+  padding: 0.5rem var(--abstand);
+  background: var(--farbe-fläche);
+  border: 1px solid var(--farbe-rahmen);
+  border-radius: var(--radius);
+}
+
+.auswahl-anzahl {
+  font-weight: 600;
+}
+
+.auswahl-status {
+  min-width: 6.5rem;
+}
+
+input.auswahl {
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
 tbody tr.klickbar {
   cursor: pointer;
 }

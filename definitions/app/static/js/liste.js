@@ -1,4 +1,5 @@
 import { getJson, getJsonLeise } from "./api.js";
+import { STATUS_KNOEPFE } from "./status_aktionen.js";
 
 const SPALTEN = ["Titel", "Status", "owner", "zuletzt geändert"];
 // A31: eigene Wellen-Spalte für Übersicht und Aufgabenliste (nach dem Titel).
@@ -28,6 +29,10 @@ const TAGESPLAN_PFAD = "sessions/tagesplan.md";
 const TAGESPLAN_URL = `/api/file?path=${TAGESPLAN_PFAD}`;
 const TAGESPLAN_CONTAINER = "uebersicht-tagesplan";
 const TAGESPLAN_FEHLT = "Tagesplan fehlt";
+
+// A62: Mehrfachauswahl in der Übersicht (nur auswahlfähige Aufgaben).
+const AUSWAHL_LEISTE_ID = "uebersicht-auswahl";
+const AUSWAHL_ANZAHL_ID = "uebersicht-auswahl-anzahl";
 
 // Übersicht, Wellen und Aufgaben teilen sich dieselbe Listendarstellung.
 const ANSICHTEN = {
@@ -84,6 +89,9 @@ const wellenTitel = new Map();
 // Nachladen per `/api/wellen`, A27-F1).
 let wellenBestandVollstaendig = false;
 let wellenNachtragAktiv = false;
+
+// A62: Ausgewählte Pfade der Übersichtstabelle (nur auswahlfähige Aufgaben).
+const auswahlUebersicht = new Set();
 
 // Durchsuchbare Felder aus `/api/overview`; „zuletzt geändert" gehört bewusst
 // nicht dazu (Datumsrecherche ist nicht Teil der Anforderung).
@@ -307,19 +315,45 @@ function erstelleMarke(text) {
 }
 
 /**
- * Titel-Zelle mit optionalen Marken: „neu" für Aufgaben ohne Kennung (A28),
- * „freigegeben"/„nicht freigegeben" für Wellen (A29, nur Wellen-Ansicht).
+ * A62: Nur Aufgaben ohne Schreibschutz sind auswahlfähig; Wellen, unlesbare
+ * Einträge und schreibgeschützte Zeilen bleiben außen vor.
  */
-function erstelleTitelZelle(eintrag, { mitFreigabeMarke = false } = {}) {
+function istAuswahlfaehig(eintrag) {
+  return eintrag?.typ === "Task" && eintrag?.schreibgeschuetzt !== true;
+}
+
+function erstelleAuswahlBox(eintrag) {
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.classList.add("auswahl");
+  box.dataset.path = eintrag.path;
+  box.checked = auswahlUebersicht.has(eintrag.path);
+  box.setAttribute("aria-label", `Aufgabe ${eintrag?.titel || KEINE_ANGABE} auswählen`);
+  box.addEventListener("change", () => {
+    if (box.checked) auswahlUebersicht.add(eintrag.path);
+    else auswahlUebersicht.delete(eintrag.path);
+    aktualisiereAuswahlLeiste();
+  });
+  return box;
+}
+
+/**
+ * Titel-Zelle mit optionalen Marken: „neu" für Aufgaben ohne Kennung (A28),
+ * „freigegeben"/„nicht freigegeben" für Wellen (A29, nur Wellen-Ansicht) und
+ * einer Checkbox für auswahlfähige Aufgaben der Übersicht (A62).
+ */
+function erstelleTitelZelle(eintrag, { mitFreigabeMarke = false, mitAuswahl = false } = {}) {
   const titel = eintrag?.titel || KEINE_ANGABE;
   const marken = [];
   if (eintrag?.neu === true) marken.push(MARKE_NEU);
   if (mitFreigabeMarke && eintrag?.typ === "Welle") {
     marken.push(eintrag?.freigabe === true ? MARKE_FREIGEGEBEN : MARKE_NICHT_FREIGEGEBEN);
   }
-  if (marken.length === 0) return erstelleZelle(titel);
+  const auswahlBox = mitAuswahl && istAuswahlfaehig(eintrag) ? erstelleAuswahlBox(eintrag) : null;
+  if (marken.length === 0 && !auswahlBox) return erstelleZelle(titel);
 
   const zelle = document.createElement("td");
+  if (auswahlBox) zelle.append(auswahlBox);
   zelle.append(document.createTextNode(titel));
   for (const text of marken) {
     zelle.append(document.createTextNode(" "), erstelleMarke(text));
@@ -327,10 +361,13 @@ function erstelleTitelZelle(eintrag, { mitFreigabeMarke = false } = {}) {
   return zelle;
 }
 
-/** Baut die Tabelle aus API-Einträgen; `mitWelle` ergänzt die Spalte „Welle". */
+/**
+ * Baut die Tabelle aus API-Einträgen; `mitWelle` ergänzt die Spalte „Welle",
+ * `mitAuswahl` ergänzt die Checkbox auswahlfähiger Aufgaben (nur Übersicht).
+ */
 export function erstelleTabelle(
   eintraege,
-  { mitWelle = false, mitFreigabeMarke = false } = {},
+  { mitWelle = false, mitFreigabeMarke = false, mitAuswahl = false } = {},
 ) {
   const tabelle = document.createElement("table");
   tabelle.classList.add("tabelle");
@@ -347,7 +384,7 @@ export function erstelleTabelle(
     const zeile = koerper.insertRow();
     if (eintrag?.path) zeile.dataset.path = eintrag.path;
     if (eintrag?.status === "Klarung") zeile.classList.add("klarung");
-    zeile.append(erstelleTitelZelle(eintrag, { mitFreigabeMarke }));
+    zeile.append(erstelleTitelZelle(eintrag, { mitFreigabeMarke, mitAuswahl }));
     if (mitWelle) zeile.append(erstelleWelleZelle(eintrag));
     zeile.append(
       erstelleStatusZelle(eintrag),
@@ -913,6 +950,75 @@ function optionenEnthaelt(auswahl, wert) {
   return Array.from(auswahl.options ?? []).some((option) => option.value === wert);
 }
 
+/**
+ * Hängt die Aktionsleiste der Mehrfachauswahl dynamisch oberhalb von `#tabelle`
+ * ein (nur Übersicht). Bei leerer Auswahl bleibt sie verborgen (A62).
+ */
+function montiereAuswahlLeiste() {
+  const tabelle = document.getElementById(ANSICHTEN.uebersicht.tabelle);
+  if (!tabelle?.parentElement) return null;
+
+  const vorhanden = document.getElementById(AUSWAHL_LEISTE_ID);
+  if (vorhanden && vorhanden.isConnected !== false) return vorhanden;
+
+  const leiste = document.createElement("div");
+  leiste.id = AUSWAHL_LEISTE_ID;
+  leiste.classList.add("auswahl-leiste");
+  leiste.hidden = true;
+  leiste.setAttribute("role", "group");
+  leiste.setAttribute("aria-label", "Mehrfachauswahl");
+
+  const anzahl = document.createElement("span");
+  anzahl.id = AUSWAHL_ANZAHL_ID;
+  anzahl.classList.add("auswahl-anzahl");
+  leiste.append(anzahl);
+
+  for (const status of STATUS_KNOEPFE) {
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.classList.add("knopf", "auswahl-status");
+    knopf.dataset.status = status;
+    knopf.textContent = status;
+    leiste.append(knopf);
+  }
+
+  const aufheben = document.createElement("button");
+  aufheben.type = "button";
+  aufheben.classList.add("knopf", "auswahl-aufheben");
+  aufheben.textContent = "Auswahl aufheben";
+  aufheben.addEventListener("click", hebeAuswahlAuf);
+  leiste.append(aufheben);
+
+  tabelle.parentElement.insertBefore(leiste, tabelle);
+  return leiste;
+}
+
+function hebeAuswahlAuf() {
+  auswahlUebersicht.clear();
+  for (const box of document.querySelectorAll(".auswahl")) box.checked = false;
+  aktualisiereAuswahlLeiste();
+}
+
+function aktualisiereAuswahlLeiste() {
+  const leiste = document.getElementById(AUSWAHL_LEISTE_ID);
+  if (!leiste) return;
+  const anzahl = auswahlUebersicht.size;
+  leiste.hidden = anzahl === 0;
+  const text = document.getElementById(AUSWAHL_ANZAHL_ID);
+  if (text) text.textContent = `${anzahl} ausgewählt`;
+}
+
+/** Entfernt Pfade aus der Auswahl, die aktuell nicht sichtbar/auswahlfähig sind. */
+function bereinigeAuswahl(eintraege) {
+  const sichtbar = new Set();
+  for (const eintrag of eintraege) {
+    if (istAuswahlfaehig(eintrag) && eintrag?.path) sichtbar.add(eintrag.path);
+  }
+  for (const pfad of [...auswahlUebersicht]) {
+    if (!sichtbar.has(pfad)) auswahlUebersicht.delete(pfad);
+  }
+}
+
 function wendeFilterAn(basis) {
   if (!datenProAnsicht.has(basis)) return;
 
@@ -929,17 +1035,24 @@ function wendeFilterAn(basis) {
   const bereich = document.getElementById(konfiguration.tabelle);
   if (!bereich) return;
 
+  if (basis === "uebersicht") {
+    bereinigeAuswahl(anzeige.art === "tabelle" ? anzeige.eintraege : []);
+  }
+
   bereich.replaceChildren();
   if (anzeige.art === "tabelle") {
     bereich.append(
       erstelleTabelle(anzeige.eintraege, {
         mitWelle: konfiguration.welleSpalte,
         mitFreigabeMarke: konfiguration.freigabeMarke,
+        mitAuswahl: basis === "uebersicht",
       }),
     );
   } else {
     bereich.append(erstelleHinweis(anzeige.text));
   }
+
+  if (basis === "uebersicht") aktualisiereAuswahlLeiste();
 }
 
 function initialisiereFilter(basis) {
@@ -972,6 +1085,7 @@ async function ladeListe(basis) {
   const konfiguration = ANSICHTEN[basis];
   initialisiereFilter(basis);
   montiereSuche(basis);
+  if (basis === "uebersicht") montiereAuswahlLeiste();
 
   const daten = await getJson(konfiguration.pfad);
   // Rohe Antwort pro Ansicht merken: Fehler-/Formatzustand bleibt so auch bei
