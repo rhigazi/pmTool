@@ -1,6 +1,12 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
+## 2026-12-17: A62 – Sequenzielle POST /api/meta-Aufrufe statt Batch-Endpunkt
+- **Aufgabe:** [A62](/aufgaben/a62-mehrfach-status-aenderung.md)
+- **Entscheidung:** Der Mehrfach-Statuswechsel in der Übersicht ruft `POST /api/meta` je ausgewählter Datei sequenziell aus `liste.js` auf und sendet nur `{ path, status }` (kein `freigabe`); ein Batch-Endpunkt in `server.py`/`meta.py` wird nicht gebaut. Einzige additive API-Änderung ist das Lese-Signal `schreibgeschuetzt` in den Listeneinträgen (`/api/overview`, `/api/aufgaben`, `/api/wellen`).
+- **Begründung:** Atomarität gibt es nur je Datei (`meta.setzen` schreibt eine Datei atomar; eine gemeinsame Transaktion über mehrere Dateien existiert im Bundle nicht) — ein Batch-Endpunkt könnte Teilfehler nicht atomar verhindern und müsste eine eigene Rollback-/Teilresultat-Semantik erfinden, die die UI über Teilfehler je Aufgabe bereits abbildet. Die bestehenden Schutzverträge bleiben Single Source: Schreibschutz 403 (reservierte Dateien, Archiv, `freigabe`-Verbot), Session-Sperre 409, Status-Whitelist/Eingabeprüfungen 400 liegen unverändert in `server.py`/`meta.py`/`okf_bundle.py`; ein Batch-Endpunkt würde sie duplizieren oder verwässern. Die sequenziellen Aufrufe sind klein und wartbar (deterministische Reihenfolge, keine parallelen Schreibstöße), und die UI folgt beim `schreibgeschuetzt`-Signal weiterhin dem Server statt einer zweiten Namensliste im JS.
+- **Auswirkung:** Teilfehler werden je Aufgabe gesammelt und klar als „geändert“/„nicht geändert“ mit Titeln gemeldet, die Liste bleibt stehen, kein falscher Erfolg; fehlgeschlagene Aufgaben bleiben ausgewählt. Der Server-403 bleibt zweite Barriere. Keine neuen Endpunkte oder Schreibverträge; Doku nachgezogen in [README.md](/README.md), [Feature OKF Projekt-Manager](/features/okf-projekt-manager-spa.md) und [Projekt-Log](/log.md).
+
 ## 2026-12-15: A39 ohne gemeinsame Testrunde abschließen — Test im nächsten Projekt
 - **Aufgabe:** [A39](/aufgaben/a39-testrunde-readme-abschluss.md)
 - **Kontext:** Die gemeinsame Testrunde S1–S16 mit der Projektleitung wurde vorbereitet (`docs/a39-testrunde.md`), aber nicht durchgeführt.

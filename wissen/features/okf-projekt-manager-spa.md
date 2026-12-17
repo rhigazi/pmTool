@@ -44,9 +44,12 @@ Eine Ein-Personen-Oberfläche (SPA) zur Verwaltung von OKF-Projekten in Mensch-K
 - [A15: setup.sh/verify.sh erweitern](/aufgaben/a15-setup-verify.md)
 - [A16: Colab-Startzelle start_colab.py](/aufgaben/a16-start-colab.md)
 - [A17: End-to-End-Absicherung](/aufgaben/a17-e2e.md)
+- [A62: Mehrere Aufgaben in der Übersicht auf einmal umstatusieren](/aufgaben/a62-mehrfach-status-aenderung.md)
 
 # Stand
 
 Teil-Umsetzung A2 (`status.py`) abgeschlossen: Review ohne kritische Befunde, 44 Tests grün, Gesamtsuite 99 passed. Übrige Aufgaben offen.
 
 **A53 (Status-Rücksetzung auf `Offen`, 2026-12-14):** P1–P4 umgesetzt — `meta.setzen`/`POST /api/meta` akzeptieren `Offen` (bei Aufgaben `task_status: offen` + `phase: 2 Planung`, bei Wellen `status: Offen`; `owner`/`freigabe` unverändert, `freigabe` bleibt 403); die Detailansicht hat den dritten Status-Knopf `Offen`. Review FREIGEGEBEN, Doku nachgezogen; zentraler Lauf und Abnahme stehen aus.
+
+**A62 (Mehrfachauswahl + Statuswechsel in der Übersicht, 2026-12-17):** P1–P5 umgesetzt — nur die Hauptübersicht bietet je auswahlfähiger Aufgabe (`typ: Task`, nicht `schreibgeschuetzt`) eine Checkbox und bei Auswahl die Aktionsleiste mit Zähler, `Klarung`/`Geschlossen`/`Offen` und „Auswahl aufheben“; der Statuswechsel ruft `POST /api/meta` sequenziell je Aufgabe mit `{ path, status }` auf (Menschen-Kanal, kein Batch-Endpunkt), lädt unter Erhalt von Filtern/Suche/Welle neu und meldet Erfolg mit Anzahl bzw. Teilfehler mit Titeln („Geändert“/„Nicht geändert“, fehlgeschlagene bleiben ausgewählt). Die Listen-API liefert additiv `schreibgeschuetzt`; Schreibschutz (403), Sperren (409) und Prüfungen (400) bleiben serverseitig. Tests: `test_mehrfach_status_ui.py` **23 passed**, direkt betroffene Nachbartests **592 + 241 passed**. Details und offener Stand in [A62](/aufgaben/a62-mehrfach-status-aenderung.md).

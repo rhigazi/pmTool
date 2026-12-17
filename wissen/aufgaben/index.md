@@ -1,9 +1,9 @@
 # Aufgaben
 
-Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-17: A62 neu aufgenommen (offen, Phase 2 Planung)** — zuvor wurden A51, A53, A56, A58, A60 und A61 von der Projektleitung abgenommen; A39 ohne gemeinsame Testrunde geschlossen (Test im nächsten Projekt, Wiederöffnung bei Befunden über „Offen"/A53); Welle 3 geschlossen.
+Alle Aufgaben liegen als eigene Dateien in diesem Verzeichnis. Das Format ist in [/projekt/phasen.md](/projekt/phasen.md) definiert. **Stand 2026-12-17: A62 zur Abnahme** (Phase 7 Dokumentation; P1–P6 umgesetzt, Tests und Moli-Szenario grün) — zuvor wurden A51, A53, A56, A58, A60 und A61 von der Projektleitung abgenommen; A39 ohne gemeinsame Testrunde geschlossen (Test im nächsten Projekt, Wiederöffnung bei Befunden über „Offen"/A53); Welle 3 geschlossen.
 
 # Laufende Aufgaben
-* [A62: Mehrere Aufgaben in der Übersicht auf einmal umstatusieren](a62-mehrfach-status-aenderung.md) - In der Übersichtsliste mehrere Aufgaben auswählen und ihren Status gebündelt ändern (z. B. Klarung → Geschlossen oder Offen), ohne die Liste zu verlassen — **offen** (Phase 2 Planung; Aufgabe aus dem Chat der Projektleitung, keine Freigabe)
+* [A62: Mehrere Aufgaben in der Übersicht auf einmal umstatusieren](a62-mehrfach-status-aenderung.md) - In der Übersichtsliste mehrere Aufgaben auswählen und ihren Status gebündelt ändern (z. B. Klarung → Geschlossen oder Offen), ohne die Liste zu verlassen — **zur Abnahme** (Phase 7 Dokumentation; P1–P6 umgesetzt; Reviews ohne kritische Befunde, TDD-/Nachbartests und Moli-Szenario grün)
 # Abgeschlossene Aufgaben
 * [A61: Tagesplan-Abhängigkeitsdiagramm (SVG)](a61-tagesplan-diagramm.md) - Abhängigkeiten, Parallelität und Reihenfolge als automatisch erzeugtes SVG in der Übersicht — **abgeschlossen** (2026-12-15, Chat-Auftrag; von der Projektleitung abgenommen; 26 fokussierte Tests grün, Live-App geprüft)
 * [A39: Gemeinsame Test- und Abstimmungsrunde + README-Abschluss](a39-testrunde-readme-abschluss.md) - Abschluss-Meilenstein: Testrunde + README-Abschluss — **abgeschlossen** (2026-12-15 von der Projektleitung ohne gemeinsame Runde geschlossen; Test im nächsten Projekt, Wiederöffnung bei Befunden über „Offen"/A53)

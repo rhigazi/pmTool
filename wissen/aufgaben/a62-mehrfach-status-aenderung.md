@@ -2,13 +2,13 @@
 type: Task
 title: "A62: Mehrere Aufgaben in der Übersicht auf einmal umstatusieren"
 description: "In der Übersichtsliste mehrere Aufgaben auswählen und ihren Status gebündelt ändern (z. B. Klarung → Geschlossen oder Offen), ohne die Liste zu verlassen."
-task_status: im Review
-phase: 5 Review
+task_status: zur Abnahme
+phase: 7 Dokumentation
 priority: normal
-assigned_to: reviewer
+assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "reviewer: Prüfung A62 P5; tester: Moli-Szenario; documenter: P6"
+aktuell: ""
 freigabe: true
 ---
 # Ziel
@@ -170,3 +170,7 @@ Keine. Festgelegte Defaults: (a) nur `typ === "Task"` ohne `schreibgeschuetzt: t
 - 2026-12-17 (coder): P4 umgesetzt — Checkbox-Mehrfachauswahl nur für auswahlfähige Aufgaben, dynamische Aktionsleiste `#uebersicht-auswahl`, Auswahlbereinigung bei Filter/Suche/Welle, Zeilenklick-Schutz, CSS; **14** neue UI-Tests, direkt betroffene Nachbartests **582 + 268 + 9 passed**. P5 (Statuswechsel) beauftragt.
 - 2026-12-17 (reviewer): Review P4 **ohne kritische/blockierende Befunde** (41 fokussierte Tests grün); kleine Robustheitshinweise optional (`istAuswahlfaehig` mit Pfadprüfung, Selektor auf `#tabelle` eingrenzen, T3-Absicherung).
 - 2026-12-17 (coder): P5 umgesetzt — sequenzieller Statuswechsel über `postJsonLeise("/api/meta", { path, status })`, Busy-Schutz, Erfolgs-/Teilfehlermeldungen mit Titeln, Neuladen unter Erhalt von Filtern/Suche/Welle, fehlgeschlagene Auswahl bleibt; `detail.js`-Kommentar aktualisiert. `test_mehrfach_status_ui.py` **23 passed**, direkt betroffene Nachbartests **592 + 241 passed**.
+- 2026-12-17 (documenter): P6 (Dokumentation/OKF-Pflege) erledigt — [README.md](/README.md) um „Mehrfachauswahl + Statuswechsel in der Übersicht“ sowie das Listenfeld `schreibgeschuetzt` ergänzt (Funktionen der Oberfläche, Schreibschutz-Signal, Datenhaltung); [Feature OKF Projekt-Manager](/features/okf-projekt-manager-spa.md) um Verweis auf A62 und Stand ergänzt; [Projekt-Log](/log.md) unter 2026-12-17 und [Entscheidungslog](/entscheidungen/log.md) mit „Sequenzielle POST /api/meta-Aufrufe statt Batch-Endpunkt“ gepflegt. Keine Code-/Teständerungen, keine veralteten Aussagen „Listen haben keine Schreibaktionen“/„kein Listenfeld schreibgeschuetzt“ gefunden.
+- 2026-12-17 (reviewer): Review P5 **ohne kritische Befunde** (122 fokussierte Tests grün). Kleine, nicht blockierende Hinweise: Kombination von Teilfehler- und Neulade-Fehler-Meldung im Randfall, Truthiness-Annahme bei 204-Antworten, Titel-Fallback „—“ statt „ohne Titel“, Filter während Busy optional sperren, expliziter Pfad-Ausschluss im Test.
+- 2026-12-17 (tester): Moli-Szenario gegen eigene Flask-Instanz mit Test-Bundle unter `/tmp/opencode/a62-tester` **vollständig bestanden** (Screenshots/JSON dort): Checkboxen nur für auswahlfähige Aufgaben, Aktionsleiste/Zähler, zwei Klarung-Aufgaben → Geschlossen (2 sequentielle POST /api/meta), Einzel-Rückweg Offen inkl. Reload, Erhalt von Filter/Suche/Welle, Schutz-/Teilfehlerfall (200/403 mit getrennten Meldungen und Auswahl der fehlgeschlagenen Aufgabe), Regression Detail/Wellen/Aufgaben/Tagesplan. Fokussierte Tests **334 passed**, zuvor fokussiert **209 passed**. Hinweis: Eine reine A50-Session-Sperre blockiert den Menschen-Kanal der UI nicht (kein X-Session-Id-Header, 409 nur mit Session-Header); kein A62-Produktfehler.
+- 2026-12-17 (PM): Aufgaben-Gate erfüllt — P1–P6 umgesetzt, Review P1–P5 ohne kritische Befunde, Moli-Szenario grün, TDD-/Nachbartests grün, Doku/OKF gepflegt, Commits `14dc4ba`, `a18dc9c`, `8bdc2ff` plus Doku-Commit gepusht. `task_status: zur Abnahme`, `phase: 7 Dokumentation`, `aktuell: ""`; Abnahme durch die Projektleitung ausstehend.
