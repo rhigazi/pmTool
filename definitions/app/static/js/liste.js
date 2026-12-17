@@ -1,4 +1,12 @@
-import { getJson, getJsonLeise } from "./api.js";
+import {
+  getJson,
+  getJsonLeise,
+  loescheFehler,
+  loescheMeldung,
+  postJsonLeise,
+  zeigeFehler,
+  zeigeMeldung,
+} from "./api.js";
 import { STATUS_KNOEPFE } from "./status_aktionen.js";
 
 const SPALTEN = ["Titel", "Status", "owner", "zuletzt geändert"];
@@ -33,6 +41,9 @@ const TAGESPLAN_FEHLT = "Tagesplan fehlt";
 // A62: Mehrfachauswahl in der Übersicht (nur auswahlfähige Aufgaben).
 const AUSWAHL_LEISTE_ID = "uebersicht-auswahl";
 const AUSWAHL_ANZAHL_ID = "uebersicht-auswahl-anzahl";
+const STATUS_ENDPUNKT = "/api/meta";
+const NEULADE_FEHLER =
+  "Die Übersicht konnte nach dem Statuswechsel nicht neu geladen werden.";
 
 // Übersicht, Wellen und Aufgaben teilen sich dieselbe Listendarstellung.
 const ANSICHTEN = {
@@ -92,6 +103,8 @@ let wellenNachtragAktiv = false;
 
 // A62: Ausgewählte Pfade der Übersichtstabelle (nur auswahlfähige Aufgaben).
 const auswahlUebersicht = new Set();
+// Sperre gegen Doppel-/Parallelklick während laufender Statuswechsel (A62).
+let statusAktionAktiv = false;
 
 // Durchsuchbare Felder aus `/api/overview`; „zuletzt geändert" gehört bewusst
 // nicht dazu (Datumsrecherche ist nicht Teil der Anforderung).
@@ -328,6 +341,7 @@ function erstelleAuswahlBox(eintrag) {
   box.classList.add("auswahl");
   box.dataset.path = eintrag.path;
   box.checked = auswahlUebersicht.has(eintrag.path);
+  box.disabled = statusAktionAktiv;
   box.setAttribute("aria-label", `Aufgabe ${eintrag?.titel || KEINE_ANGABE} auswählen`);
   box.addEventListener("change", () => {
     if (box.checked) auswahlUebersicht.add(eintrag.path);
@@ -979,6 +993,7 @@ function montiereAuswahlLeiste() {
     knopf.classList.add("knopf", "auswahl-status");
     knopf.dataset.status = status;
     knopf.textContent = status;
+    knopf.addEventListener("click", () => setzeStatusFuerAuswahl(status));
     leiste.append(knopf);
   }
 
@@ -997,6 +1012,93 @@ function hebeAuswahlAuf() {
   auswahlUebersicht.clear();
   for (const box of document.querySelectorAll(".auswahl")) box.checked = false;
   aktualisiereAuswahlLeiste();
+}
+
+function setzeAuswahlBedienbar(bedienbar) {
+  for (const box of document.querySelectorAll(".auswahl")) box.disabled = !bedienbar;
+  for (const knopf of document.querySelectorAll(".auswahl-status")) knopf.disabled = !bedienbar;
+  for (const knopf of document.querySelectorAll(".auswahl-aufheben")) knopf.disabled = !bedienbar;
+}
+
+function titelFuerAuswahl(pfade) {
+  const daten = datenProAnsicht.get("uebersicht");
+  const titel = new Map();
+  for (const pfad of pfade) {
+    const eintrag = Array.isArray(daten)
+      ? daten.find((kandidat) => kandidat?.path === pfad)
+      : null;
+    titel.set(pfad, eintrag?.titel || KEINE_ANGABE);
+  }
+  return titel;
+}
+
+function titelListe(pfade, titelProPfad) {
+  return pfade.map((pfad) => `„${titelProPfad.get(pfad) ?? KEINE_ANGABE}“`).join(", ");
+}
+
+function erfolgsMeldung(anzahl, status) {
+  const aufgaben = anzahl === 1 ? "Aufgabe" : "Aufgaben";
+  return `${anzahl} ${aufgaben} auf „${status}“ gesetzt.`;
+}
+
+function fehlerMeldung(geaendert, fehlgeschlagen, titelProPfad) {
+  const geaendertTeil =
+    geaendert.length > 0
+      ? `Geändert (${geaendert.length}): ${titelListe(geaendert, titelProPfad)}.`
+      : "Keine Aufgabe geändert.";
+  return `${geaendertTeil} Nicht geändert (${fehlgeschlagen.length}): ${titelListe(
+    fehlgeschlagen,
+    titelProPfad,
+  )}.`;
+}
+
+/**
+ * Schreibt den Status aller ausgewählten Aufgaben sequenziell über den
+ * Menschen-Kanal `POST /api/meta` (nur `path` und `status`, A62). Bei Erfolg
+ * wird die Übersicht unter Erhalt der Filter neu geladen; Fehler werden je
+ * Aufgabe gesammelt und klar getrennt gemeldet.
+ */
+async function setzeStatusFuerAuswahl(status) {
+  if (statusAktionAktiv || auswahlUebersicht.size === 0) return;
+
+  const pfade = [...auswahlUebersicht].sort();
+  const titelProPfad = titelFuerAuswahl(pfade);
+  statusAktionAktiv = true;
+  setzeAuswahlBedienbar(false);
+  loescheFehler();
+  loescheMeldung();
+
+  const geaendert = [];
+  const fehlgeschlagen = [];
+  try {
+    for (const pfad of pfade) {
+      const antwort = await postJsonLeise(STATUS_ENDPUNKT, { path: pfad, status });
+      if (antwort) geaendert.push(pfad);
+      else fehlgeschlagen.push(pfad);
+    }
+
+    auswahlUebersicht.clear();
+    for (const pfad of fehlgeschlagen) auswahlUebersicht.add(pfad);
+
+    if (geaendert.length > 0) {
+      const neuGeladen = await ladeListe("uebersicht");
+      if (!Array.isArray(neuGeladen)) {
+        zeigeFehler(NEULADE_FEHLER);
+        return;
+      }
+    } else {
+      aktualisiereAuswahlLeiste();
+    }
+
+    if (fehlgeschlagen.length === 0) {
+      zeigeMeldung(erfolgsMeldung(geaendert.length, status));
+    } else {
+      zeigeFehler(fehlerMeldung(geaendert, fehlgeschlagen, titelProPfad));
+    }
+  } finally {
+    statusAktionAktiv = false;
+    setzeAuswahlBedienbar(true);
+  }
 }
 
 function aktualisiereAuswahlLeiste() {
@@ -1101,6 +1203,7 @@ async function ladeListe(basis) {
     zeichneUebersichtZusatz(daten ?? null);
     await ladeTagesplan();
   }
+  return daten;
 }
 
 export function ladeUebersicht() {

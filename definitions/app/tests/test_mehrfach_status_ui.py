@@ -1,9 +1,8 @@
-"""DOM-Prüfungen für die Mehrfachauswahl in der Übersicht (A62 P4).
+"""DOM-Prüfungen für Mehrfachauswahl und Statuswechsel in der Übersicht (A62 P4/P5).
 
 Gearbeitet wird mit dem gemeinsamen Mini-DOM-Harness aus ``dom_helfer.py`` und
-einem Fetch-Stab; das echte Bundle bleibt unberührt. P4 enthält ausschließlich
-die Auswahl-UI und die Aktionsleiste — Statusklicks dürfen hier noch keine
-Schreibanfragen auslösen (das folgt in P5).
+einem Fetch-Stab; das echte Bundle bleibt unberührt. P5 schreibt die
+ausgewählten Aufgaben sequenziell über ``POST /api/meta`` (Menschen-Kanal).
 """
 
 import json
@@ -16,6 +15,7 @@ from dom_helfer import LISTE_JS, MINI_DOM, lies, node_ausfuehren, ohne_node
 
 STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 APP_JS = STATIC_DIR / "js" / "app.js"
+DETAIL_JS = STATIC_DIR / "js" / "detail.js"
 STYLE_CSS = STATIC_DIR / "style.css"
 STATUS_AKTIONEN_JS = STATIC_DIR / "js" / "status_aktionen.js"
 
@@ -144,6 +144,8 @@ for (const id of ["fehler", "meldung"]) {
   bereich._imDokument = true;
 }
 
+globalThis.window = { location: { hash: "#/uebersicht" }, addEventListener: () => {} };
+
 const ANTWORTEN = __ANTWORTEN__;
 const aufrufe = [];
 globalThis.fetch = async (pfad, optionen = {}) => {
@@ -185,6 +187,88 @@ def lauf(ablauf: str, antworten: dict | None = None) -> dict:
         + "console.log(JSON.stringify(ergebnis));\n"
     )
     return node_ausfuehren(skript)
+
+
+# --- P5: zustandsbehafteter Fetch-Stab ------------------------------------
+
+P5_STUB = r"""
+const antworte = (status, koerper) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  headers: { get: () => "application/json" },
+  text: async () => JSON.stringify(koerper ?? null),
+});
+const stand = ANTWORTEN["/api/overview"].koerper.map((eintrag) => ({ ...eintrag }));
+const posts = [];
+const abrufe = [];
+let postNummer = 0;
+let overviewAbrufe = 0;
+let metaAntwort = null;
+let overviewAntwort = null;
+globalThis.fetch = async (pfad, optionen = {}) => {
+  const adresse = String(pfad);
+  const methode = optionen.method || "GET";
+  const koerper = optionen.body ? JSON.parse(optionen.body) : null;
+  abrufe.push({ pfad: adresse, methode, koerper });
+  if (methode === "POST" && adresse === "/api/meta") {
+    postNummer += 1;
+    posts.push(koerper);
+    if (metaAntwort) {
+      const antwort = metaAntwort(postNummer, koerper);
+      if (antwort) return antwort;
+    }
+    const ziel = stand.find((eintrag) => eintrag.path === koerper.path);
+    if (ziel && ziel.schreibgeschuetzt !== true) ziel.status = koerper.status;
+    return antworte(200, { ok: true });
+  }
+  if (methode === "GET" && adresse === "/api/overview") {
+    overviewAbrufe += 1;
+    if (overviewAntwort) {
+      const antwort = overviewAntwort(overviewAbrufe);
+      if (antwort) return antwort;
+    }
+    return antworte(200, stand);
+  }
+  if (methode === "GET" && adresse === "/api/wellen") {
+    return antworte(200, ANTWORTEN["/api/wellen"].koerper);
+  }
+  if (methode === "GET" && adresse === "/api/aufgaben") {
+    return antworte(200, ANTWORTEN["/api/aufgaben"].koerper);
+  }
+  return antworte(404, { error: "Nicht gefunden." });
+};
+const warteBis = async (bedingung) => {
+  for (let versuch = 0; versuch < 200; versuch += 1) {
+    if (bedingung()) return true;
+    await new Promise((fertig) => setTimeout(fertig, 1));
+  }
+  return false;
+};
+const boxen = () =>
+  sammle(bei("tabelle")).filter(
+    (k) => k.marke === "input" && k.type === "checkbox" && k.classList.contains("auswahl"),
+  );
+const waehle = async (pfad) => {
+  const box = boxen().find((k) => k.dataset.path === pfad);
+  box.checked = true;
+  await box.ausloesen("change");
+};
+const statusKnopf = (status) =>
+  sammle(bei("uebersicht-auswahl")).find((k) => k.marke === "button" && k.dataset.status === status);
+const sichtbarePfade = () =>
+  sammle(bei("tabelle"))
+    .filter((k) => k.marke === "tr" && k.dataset.path)
+    .map((k) => k.dataset.path);
+const statusVon = (pfad) => {
+  const zeile = sammle(bei("tabelle")).find((k) => k.marke === "tr" && k.dataset.path === pfad);
+  if (!zeile) return null;
+  return zeile.kinder.filter((k) => k.marke === "td")[2]?.textContent ?? null;
+};
+const meldeStand = () => ({
+  meldung: { sichtbar: bei("meldung").hidden === false, text: bei("meldung").textContent },
+  fehler: { sichtbar: bei("fehler").hidden === false, text: bei("fehler").textContent },
+});
+"""
 
 
 # --- P4-T1: Checkboxen nur für auswahlfähige Aufgaben ----------------------
@@ -285,22 +369,12 @@ const nachZwei = {
   sichtbareStatus: statusKnoepfe.filter((k) => !k.hidden && !k.disabled).length,
 };
 
-const aufrufeVorStatusklick = aufrufe.length;
-const geschlossen = statusKnoepfe.find((k) => k.dataset.status === "Geschlossen");
-await geschlossen.ausloesen("click");
-const nachStatusklick = {
-  aufrufe: aufrufe.length,
-  meta: aufrufe.filter((a) => a.pfad === "/api/meta").length,
-};
-
 const aufheben = knoepfe.find((k) => k.textContent === "Auswahl aufheben");
 await aufheben.ausloesen("click");
 return {
   vorher,
   nachEins,
   nachZwei,
-  aufrufeVorStatusklick,
-  nachStatusklick,
   nachAufheben: {
     verborgen: leiste.hidden === true,
     text: anzahl()?.textContent ?? null,
@@ -318,11 +392,6 @@ return {
         "statusWerte": ["Klarung", "Geschlossen", "Offen"],
         "statusTexte": ["Klarung", "Geschlossen", "Offen"],
         "sichtbareStatus": 3,
-    }
-    # P4: Statusklick löst noch keine Schreibanfrage aus (folgt in P5).
-    assert ergebnis["nachStatusklick"] == {
-        "aufrufe": ergebnis["aufrufeVorStatusklick"],
-        "meta": 0,
     }
     assert ergebnis["nachAufheben"] == {
         "verborgen": True,
@@ -568,3 +637,430 @@ def test_p4_t6_liste_nutzt_gemeinsame_statusliste():
 )
 def test_p4_t6_css_klassen_vorhanden(klasse):
     assert klasse in lies(STYLE_CSS), f"{klasse} fehlt in style.css"
+
+
+# --- P5-T1: Zwei Aufgaben auf „Geschlossen“ setzen -------------------------
+
+
+@ohne_node
+def test_p5_t1_zwei_aufgaben_auf_geschlossen_setzen():
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+await waehle("aufgaben/a1.md");
+await waehle("aufgaben/a2.md");
+await statusKnopf("Geschlossen").ausloesen("click");
+return {
+  posts,
+  freigabeFelder: posts.filter((post) => "freigabe" in post).length,
+  status: { a1: statusVon("aufgaben/a1.md"), a2: statusVon("aufgaben/a2.md") },
+  leisteVerborgen: bei("uebersicht-auswahl").hidden === true,
+  boxen: boxen().map((k) => k.checked),
+  ...meldeStand(),
+  hash: window.location.hash,
+  pfade: sichtbarePfade(),
+  overviewAbrufe,
+  postMethoden: abrufe.filter((a) => a.methode === "POST").map((a) => a.pfad),
+};
+"""
+    )
+
+    assert ergebnis["posts"] == [
+        {"path": "aufgaben/a1.md", "status": "Geschlossen"},
+        {"path": "aufgaben/a2.md", "status": "Geschlossen"},
+    ]
+    assert ergebnis["freigabeFelder"] == 0
+    assert ergebnis["postMethoden"] == ["/api/meta", "/api/meta"]
+    assert ergebnis["overviewAbrufe"] == 2
+    assert ergebnis["status"] == {"a1": "Geschlossen", "a2": "Geschlossen"}
+    assert ergebnis["leisteVerborgen"] is True
+    assert ergebnis["boxen"] == [False, False]
+    assert ergebnis["meldung"] == {
+        "sichtbar": True,
+        "text": "2 Aufgaben auf „Geschlossen“ gesetzt.",
+    }
+    assert ergebnis["fehler"] == {"sichtbar": False, "text": ""}
+    assert ergebnis["hash"] == "#/uebersicht"
+
+
+# --- P5-T2: Einzelne Aufgabe auf „Offen“ (Singular) ------------------------
+
+
+@ohne_node
+def test_p5_t2_einzelne_aufgabe_auf_offen_setzen():
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+await waehle("aufgaben/a1.md");
+await statusKnopf("Offen").ausloesen("click");
+return {
+  posts,
+  status: { a1: statusVon("aufgaben/a1.md"), a2: statusVon("aufgaben/a2.md") },
+  leisteVerborgen: bei("uebersicht-auswahl").hidden === true,
+  boxen: boxen().map((k) => k.checked),
+  ...meldeStand(),
+  hash: window.location.hash,
+  hatTabelle: sammle(bei("tabelle")).some((k) => k.marke === "table"),
+};
+"""
+    )
+
+    assert ergebnis["posts"] == [{"path": "aufgaben/a1.md", "status": "Offen"}]
+    assert ergebnis["status"] == {"a1": "Offen", "a2": "Offen"}
+    assert ergebnis["leisteVerborgen"] is True
+    assert ergebnis["boxen"] == [False, False]
+    assert ergebnis["meldung"] == {"sichtbar": True, "text": "1 Aufgabe auf „Offen“ gesetzt."}
+    assert ergebnis["fehler"] == {"sichtbar": False, "text": ""}
+    assert ergebnis["hash"] == "#/uebersicht"
+    assert ergebnis["hatTabelle"] is True
+
+
+# --- P5-T3: Filter, Suche und Welle bleiben erhalten -----------------------
+
+
+@ohne_node
+def test_p5_t3_filter_suche_und_welle_bleiben_erhalten():
+    a1 = {**OVERVIEW[0]}
+    a3 = {
+        "path": "aufgaben/a3.md",
+        "titel": "A3: Erste Zusatz",
+        "typ": "Task",
+        "status": "Klarung",
+        "owner": "ai",
+        "welle": "wellen/w1.md",
+        "zuletzt_geaendert": "2026-12-07T10:00:00",
+        "schreibgeschuetzt": False,
+    }
+    w1 = {**OVERVIEW[2]}
+    antworten = standard_antworten()
+    antworten["/api/overview"] = {"status": 200, "koerper": [a1, a3, w1]}
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+const suche = bei("suche-uebersicht");
+suche.value = "Erste";
+await suche.ausloesen("input");
+const status = bei("filter-status");
+status.value = "Klarung";
+await status.ausloesen("change");
+const welle = bei("filter-welle");
+welle.value = "wellen/w1.md";
+await welle.ausloesen("change");
+const vorher = { sichtbar: sichtbarePfade(), suche: suche.value, status: status.value, welle: welle.value };
+await waehle("aufgaben/a1.md");
+await statusKnopf("Geschlossen").ausloesen("click");
+return {
+  vorher,
+  nachher: {
+    sichtbar: sichtbarePfade(),
+    suche: suche.value,
+    status: status.value,
+    welle: welle.value,
+    ...meldeStand(),
+    leisteVerborgen: bei("uebersicht-auswahl").hidden === true,
+    hash: window.location.hash,
+    standStatus: stand.find((e) => e.path === "aufgaben/a1.md")?.status ?? null,
+  },
+  posts,
+};
+""",
+        antworten,
+    )
+
+    assert ergebnis["vorher"] == {
+        "sichtbar": ["aufgaben/a1.md", "aufgaben/a3.md"],
+        "suche": "Erste",
+        "status": "Klarung",
+        "welle": "wellen/w1.md",
+    }
+    assert ergebnis["posts"] == [{"path": "aufgaben/a1.md", "status": "Geschlossen"}]
+    assert ergebnis["nachher"] == {
+        "sichtbar": ["aufgaben/a3.md"],
+        "suche": "Erste",
+        "status": "Klarung",
+        "welle": "wellen/w1.md",
+        "meldung": {"sichtbar": True, "text": "1 Aufgabe auf „Geschlossen“ gesetzt."},
+        "fehler": {"sichtbar": False, "text": ""},
+        "leisteVerborgen": True,
+        "hash": "#/uebersicht",
+        "standStatus": "Geschlossen",
+    }
+
+
+# --- P5-T4: Alle 403 (kein Erfolg, kein falscher Status) -------------------
+
+
+@ohne_node
+def test_p5_t4_alle_403_melden_keine_aenderung():
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+await waehle("aufgaben/a1.md");
+await waehle("aufgaben/a2.md");
+metaAntwort = () => antworte(403, { error: "Schreibgeschützt." });
+await statusKnopf("Geschlossen").ausloesen("click");
+return {
+  posts,
+  overviewAbrufe,
+  status: { a1: statusVon("aufgaben/a1.md"), a2: statusVon("aufgaben/a2.md") },
+  boxen: boxen().map((k) => k.checked),
+  leiste: {
+    verborgen: bei("uebersicht-auswahl").hidden === true,
+    text: sammle(bei("uebersicht-auswahl")).find((k) => k.id === "uebersicht-auswahl-anzahl")?.textContent ?? null,
+  },
+  ...meldeStand(),
+};
+"""
+    )
+
+    assert ergebnis["posts"] == [
+        {"path": "aufgaben/a1.md", "status": "Geschlossen"},
+        {"path": "aufgaben/a2.md", "status": "Geschlossen"},
+    ]
+    assert ergebnis["overviewAbrufe"] == 1
+    assert ergebnis["status"] == {"a1": "Klarung", "a2": "Offen"}
+    assert ergebnis["boxen"] == [True, True]
+    assert ergebnis["leiste"] == {"verborgen": False, "text": "2 ausgewählt"}
+    assert ergebnis["meldung"] == {"sichtbar": False, "text": ""}
+    assert ergebnis["fehler"] == {
+        "sichtbar": True,
+        "text": "Keine Aufgabe geändert. Nicht geändert (2): „A1: Erste“, „A2: Zweite“.",
+    }
+    assert "Schreibgeschützt." not in ergebnis["fehler"]["text"]
+
+
+# --- P5-T5: Teilfehler (erste 200, zweite 409) -----------------------------
+
+
+@ohne_node
+def test_p5_t5_teilfehler_trennt_geaendert_und_nicht_geaendert():
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+await waehle("aufgaben/a1.md");
+await waehle("aufgaben/a2.md");
+metaAntwort = (nummer) => (nummer === 2 ? antworte(409, { error: "Gesperrt." }) : null);
+await statusKnopf("Geschlossen").ausloesen("click");
+return {
+  posts,
+  overviewAbrufe,
+  status: { a1: statusVon("aufgaben/a1.md"), a2: statusVon("aufgaben/a2.md") },
+  boxen: boxen().map((k) => ({ pfad: k.dataset.path, checked: k.checked })),
+  leiste: {
+    verborgen: bei("uebersicht-auswahl").hidden === true,
+    text: sammle(bei("uebersicht-auswahl")).find((k) => k.id === "uebersicht-auswahl-anzahl")?.textContent ?? null,
+  },
+  suche: bei("suche-uebersicht").value,
+  statusFilter: bei("filter-status").value,
+  ...meldeStand(),
+};
+"""
+    )
+
+    assert ergebnis["posts"] == [
+        {"path": "aufgaben/a1.md", "status": "Geschlossen"},
+        {"path": "aufgaben/a2.md", "status": "Geschlossen"},
+    ]
+    assert ergebnis["overviewAbrufe"] == 2
+    assert ergebnis["status"] == {"a1": "Geschlossen", "a2": "Offen"}
+    assert ergebnis["boxen"] == [
+        {"pfad": "aufgaben/a1.md", "checked": False},
+        {"pfad": "aufgaben/a2.md", "checked": True},
+    ]
+    assert ergebnis["leiste"] == {"verborgen": False, "text": "1 ausgewählt"}
+    assert ergebnis["meldung"] == {"sichtbar": False, "text": ""}
+    fehler = ergebnis["fehler"]
+    assert fehler["sichtbar"] is True
+    assert "Geändert (1): „A1: Erste“" in fehler["text"]
+    assert "Nicht geändert (1): „A2: Zweite“" in fehler["text"]
+    assert "Gesperrt." not in fehler["text"]
+    assert ergebnis["suche"] == ""
+    assert ergebnis["statusFilter"] == ""
+
+
+# --- P5-T6: Busy-Schutz gegen Doppel-/Parallelklick ------------------------
+
+
+@ohne_node
+def test_p5_t6_doppelklick_erzeugt_je_aufgabe_nur_einen_post():
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+await waehle("aufgaben/a1.md");
+await waehle("aufgaben/a2.md");
+const originalFetch = globalThis.fetch;
+const offene = [];
+globalThis.fetch = async (pfad, optionen = {}) => {
+  const adresse = String(pfad);
+  const methode = optionen.method || "GET";
+  if (methode === "POST" && adresse === "/api/meta") {
+    const koerper = JSON.parse(optionen.body);
+    posts.push(koerper);
+    await new Promise((fertig) => offene.push(fertig));
+    const ziel = stand.find((eintrag) => eintrag.path === koerper.path);
+    if (ziel) ziel.status = koerper.status;
+    return antworte(200, { ok: true });
+  }
+  return originalFetch(pfad, optionen);
+};
+const knopf = statusKnopf("Geschlossen");
+const lauf1 = knopf.ausloesen("click");
+const lauf2 = knopf.ausloesen("click");
+await warteBis(() => posts.length === 1 && offene.length === 1);
+const waehrend = {
+  posts: posts.length,
+  knoepfeDisabled: sammle(bei("uebersicht-auswahl"))
+    .filter((k) => k.marke === "button")
+    .every((k) => k.disabled === true),
+  boxenDisabled: boxen().every((k) => k.disabled === true),
+};
+offene.shift()();
+await warteBis(() => posts.length === 2 && offene.length === 1);
+const nachErstemPost = posts.length;
+offene.shift()();
+await Promise.all([lauf1, lauf2]);
+return {
+  waehrend,
+  nachErstemPost,
+  danach: {
+    posts: posts.length,
+    pfade: posts.map((p) => p.path),
+    knoepfeDisabled: sammle(bei("uebersicht-auswahl"))
+      .filter((k) => k.marke === "button")
+      .some((k) => k.disabled === true),
+    boxenDisabled: boxen().some((k) => k.disabled === true),
+  },
+  ...meldeStand(),
+};
+"""
+    )
+
+    assert ergebnis["waehrend"] == {
+        "posts": 1,
+        "knoepfeDisabled": True,
+        "boxenDisabled": True,
+    }
+    assert ergebnis["nachErstemPost"] == 2
+    assert ergebnis["danach"] == {
+        "posts": 2,
+        "pfade": ["aufgaben/a1.md", "aufgaben/a2.md"],
+        "knoepfeDisabled": False,
+        "boxenDisabled": False,
+    }
+    assert ergebnis["meldung"] == {
+        "sichtbar": True,
+        "text": "2 Aufgaben auf „Geschlossen“ gesetzt.",
+    }
+
+
+# --- P5-T7: Fehlerquelle und Neulade-Fehler --------------------------------
+
+
+@ohne_node
+def test_p5_t7_fehler_nur_aus_zusammenfassung_und_neuladefehler_kein_erfolg():
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+await waehle("aufgaben/a1.md");
+metaAntwort = () => antworte(403, { error: "Schreibgeschützt." });
+await statusKnopf("Offen").ausloesen("click");
+const nachSchreibfehler = { ...meldeStand(), checkbox: boxen()[0].checked };
+
+await waehle("aufgaben/a1.md");
+metaAntwort = null;
+overviewAntwort = (nummer) => (nummer >= 2 ? antworte(500, { error: "Server kaputt." }) : null);
+await statusKnopf("Offen").ausloesen("click");
+return {
+  nachSchreibfehler,
+  posts,
+  afterReload: {
+    ...meldeStand(),
+    leisteVerborgen: bei("uebersicht-auswahl").hidden === true,
+  },
+};
+"""
+    )
+
+    assert ergebnis["nachSchreibfehler"] == {
+        "meldung": {"sichtbar": False, "text": ""},
+        "fehler": {
+            "sichtbar": True,
+            "text": "Keine Aufgabe geändert. Nicht geändert (1): „A1: Erste“.",
+        },
+        "checkbox": True,
+    }
+    assert "Schreibgeschützt." not in ergebnis["nachSchreibfehler"]["fehler"]["text"]
+    assert ergebnis["posts"][0] == {"path": "aufgaben/a1.md", "status": "Offen"}
+    after = ergebnis["afterReload"]
+    assert after["meldung"] == {"sichtbar": False, "text": ""}
+    assert after["fehler"] == {
+        "sichtbar": True,
+        "text": "Die Übersicht konnte nach dem Statuswechsel nicht neu geladen werden.",
+    }
+    assert "gesetzt." not in after["fehler"]["text"]
+    assert after["leisteVerborgen"] is True
+
+
+# --- P5-T8: Detail, Zeilenklick und andere Ansichten bleiben unverändert ---
+
+
+def test_p5_t8_detail_statuswechsel_unveraendert():
+    quelle = lies(DETAIL_JS)
+    assert re.search(r'import\s*\{[^}]*\bpostJson\b[^}]*\}\s*from\s*"\./api\.js"', quelle)
+    assert 'postJson("/api/meta"' in quelle
+    assert "STATUS_KNOEPFE" in quelle
+    # A36-Kommentar spiegelt die neue Wahrheit der Listen (A62).
+    assert "Listen haben keine Schreibaktionen" not in quelle
+
+
+@ohne_node
+def test_p5_t8_nach_reload_bleiben_zeilen_klickbar_und_andere_ansichten_ohne_bulk():
+    ergebnis = lauf(
+        P5_STUB
+        + r"""
+await liste.ladeUebersicht();
+await waehle("aufgaben/a1.md");
+await statusKnopf("Offen").ausloesen("click");
+const zeilen = sichtbarePfade();
+const ersteZelle = (() => {
+  const zeile = sammle(bei("tabelle")).find((k) => k.marke === "tr" && k.dataset.path === "aufgaben/a1.md");
+  return zeile ? zeile.kinder.filter((k) => k.marke === "td")[0]?.textContent ?? null : null;
+})();
+const tagesplanInhalt = bei("uebersicht-tagesplan").kinder.length;
+await liste.ladeWellen();
+await liste.ladeAufgaben();
+const bereich = (id) => sammle(bei(id));
+return {
+  zeilen,
+  ersteZelle,
+  tagesplanInhalt,
+  wellenBulk: bereich("ansicht-wellen").filter(
+    (k) => k.classList.contains("auswahl") || k.classList.contains("auswahl-status"),
+  ).length,
+  aufgabenBulk: bereich("ansicht-aufgaben").filter(
+    (k) => k.classList.contains("auswahl") || k.classList.contains("auswahl-status"),
+  ).length,
+  uebersichtLeiste: bereich("ansicht-uebersicht").filter((k) => k.id === "uebersicht-auswahl").length,
+};
+"""
+    )
+
+    assert ergebnis["zeilen"] == [
+        "aufgaben/a1.md",
+        "aufgaben/a2.md",
+        "wellen/w1.md",
+        "aufgaben/archiv-a1.md",
+        "kaputt.md",
+    ]
+    assert "A1: Erste" in ergebnis["ersteZelle"]
+    assert ergebnis["tagesplanInhalt"] > 0
+    assert ergebnis["wellenBulk"] == 0
+    assert ergebnis["aufgabenBulk"] == 0
+    assert ergebnis["uebersichtLeiste"] == 1

@@ -2,13 +2,13 @@
 type: Task
 title: "A62: Mehrere Aufgaben in der Übersicht auf einmal umstatusieren"
 description: "In der Übersichtsliste mehrere Aufgaben auswählen und ihren Status gebündelt ändern (z. B. Klarung → Geschlossen oder Offen), ohne die Liste zu verlassen."
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: im Review
+phase: 5 Review
 priority: normal
-assigned_to: coder
+assigned_to: reviewer
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: Umsetzung A62 P5"
+aktuell: "reviewer: Prüfung A62 P5; tester: Moli-Szenario; documenter: P6"
 freigabe: true
 ---
 # Ziel
@@ -168,3 +168,5 @@ Keine. Festgelegte Defaults: (a) nur `typ === "Task"` ohne `schreibgeschuetzt: t
 - 2026-12-17 (coder): P2+P3 umgesetzt — `postJsonLeise` in `api.js`, gemeinsame `STATUS_KNOEPFE` in neuem `status_aktionen.js`, `detail.js` re-exportiert sie. Fokussiert `test_static.py`+`test_detail.py` **146 passed**, Nachbartests **571 passed**.
 - 2026-12-17 (reviewer): Review P1–P3 **ohne kritische Befunde** (173 fokussierte Tests grün). Kleine Hinweise: optionale Performance-/Testkopplungsverbesserung in `overview.py`/`test_schreibschuetzt_server.py`; A36-Kommentar in `detail.js` bei P5/P6 aktualisieren.
 - 2026-12-17 (coder): P4 umgesetzt — Checkbox-Mehrfachauswahl nur für auswahlfähige Aufgaben, dynamische Aktionsleiste `#uebersicht-auswahl`, Auswahlbereinigung bei Filter/Suche/Welle, Zeilenklick-Schutz, CSS; **14** neue UI-Tests, direkt betroffene Nachbartests **582 + 268 + 9 passed**. P5 (Statuswechsel) beauftragt.
+- 2026-12-17 (reviewer): Review P4 **ohne kritische/blockierende Befunde** (41 fokussierte Tests grün); kleine Robustheitshinweise optional (`istAuswahlfaehig` mit Pfadprüfung, Selektor auf `#tabelle` eingrenzen, T3-Absicherung).
+- 2026-12-17 (coder): P5 umgesetzt — sequenzieller Statuswechsel über `postJsonLeise("/api/meta", { path, status })`, Busy-Schutz, Erfolgs-/Teilfehlermeldungen mit Titeln, Neuladen unter Erhalt von Filtern/Suche/Welle, fehlgeschlagene Auswahl bleibt; `detail.js`-Kommentar aktualisiert. `test_mehrfach_status_ui.py` **23 passed**, direkt betroffene Nachbartests **592 + 241 passed**.
