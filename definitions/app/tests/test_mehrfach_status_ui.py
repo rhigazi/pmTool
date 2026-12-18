@@ -301,9 +301,7 @@ return {
     assert ergebnis["zeilen"] == [
         "aufgaben/a1.md",
         "aufgaben/a2.md",
-        "wellen/w1.md",
         "aufgaben/archiv-a1.md",
-        "kaputt.md",
     ]
     assert ergebnis["zeilenMitBox"] == ["aufgaben/a1.md", "aufgaben/a2.md"]
     assert ergebnis["aria"] == ["Aufgabe A1: Erste auswählen", "Aufgabe A2: Zweite auswählen"]
@@ -482,7 +480,7 @@ return {
         {"pfad": "aufgaben/a2.md", "checked": False},
     ]
     assert ergebnis["nachStatusFilter"]["anzahl"] == "1 ausgewählt"
-    assert ergebnis["nachStatusFilter"]["sichtbar"] == ["aufgaben/a1.md", "wellen/w1.md"]
+    assert ergebnis["nachStatusFilter"]["sichtbar"] == ["aufgaben/a1.md"]
     assert ergebnis["nachStatusFilter"]["boxen"] == [{"pfad": "aufgaben/a1.md", "checked": True}]
     assert ergebnis["vorWelle"]["anzahl"] == "2 ausgewählt"
     assert ergebnis["nachWelle"]["anzahl"] == "1 ausgewählt"
@@ -1055,9 +1053,7 @@ return {
     assert ergebnis["zeilen"] == [
         "aufgaben/a1.md",
         "aufgaben/a2.md",
-        "wellen/w1.md",
         "aufgaben/archiv-a1.md",
-        "kaputt.md",
     ]
     assert "A1: Erste" in ergebnis["ersteZelle"]
     assert ergebnis["tagesplanInhalt"] > 0

@@ -278,10 +278,10 @@ return {
     )
 
     assert ergebnis["kopf"] == SPALTEN_FUENF
+    # A64: Die Übersicht zeigt nur Aufgaben; die Welle liefert weiterhin den Titel.
     assert [zeile["path"] for zeile in ergebnis["zeilen"]] == [
         "aufgaben/a1.md",
         "aufgaben/a2.md",
-        WELLE_2,
     ]
     for zellen in ergebnis["texte"]:
         assert len(zellen) == 5
