@@ -82,7 +82,7 @@ def test_t1_bestandsplan_pruefung_gruen(capsys):
 
 def test_t1_blocker_und_parallelitaet_abgebildet(capsys):
     bundle = _bundle()
-    bericht = tagesplan.pruefe(bundle)
+    bericht = tagesplan.pruefe(bundle, tag="2026-12-14")
 
     a53 = _schritt(bericht, "A53", "P3")
     blockiert = {eintrag["nr"]: eintrag for eintrag in bericht["blockiert"]}
@@ -101,7 +101,9 @@ def test_t1_blocker_und_parallelitaet_abgebildet(capsys):
             schritt["status"] not in ("offen", "blockiert")
             for schritt in bericht["schritte"]
         ), "ohne naechsten muss es keine offenen/blockierten Schritte geben"
-        assert tagesplan.main(["naechster", "--bundle", str(bundle)]) == 1
+        assert tagesplan.main(
+            ["naechster", "--bundle", str(bundle), "--tag", "2026-12-14"]
+        ) == 1
         assert capsys.readouterr().out.strip() == "kein offener Schritt"
         return
     kandidat = next(
@@ -112,5 +114,7 @@ def test_t1_blocker_und_parallelitaet_abgebildet(capsys):
     )
     if kandidat["status"] == "blockiert":
         assert naechster["blockiert_durch"], "blockierter Kandidat braucht den Grund"
-    assert tagesplan.main(["naechster", "--bundle", str(bundle)]) == 0
+    assert tagesplan.main(
+        ["naechster", "--bundle", str(bundle), "--tag", "2026-12-14"]
+    ) == 0
     assert capsys.readouterr().out.startswith("Nr ")
