@@ -1,0 +1,32 @@
+---
+type: Task
+title: "A65: Tagesplan-Bestandstest an neue Tagesschnitte anpassen"
+description: "Der Bestandstest test_tagesplan_bestand.py bricht, sobald ein neuer Tagesschnitt oben im Tagesplan steht. Er soll die historischen Schritte A53/A58/A60 gezielt im Schnitt 2026-12-14 prüfen, ohne die Prüftiefe zu verlieren."
+task_status: offen
+phase: 2 Planung
+priority: niedrig
+assigned_to: planner
+feature: /features/okf-projekt-manager-spa.md
+owner: ai
+aktuell: "PM: Nacharbeit aus rotem Bestandstest angelegt; Planung folgt"
+freigabe: true
+---
+# Ziel
+`definitions/tools/tests/test_tagesplan_bestand.py` schlägt seit dem Tagesplan-Schnitt 2026-12-18 fehl: `test_t1_blocker_und_parallelitaet_abgebildet` sucht die historischen Schritte A53 (P3), A58 und A60 im **neuesten** Tagesschnitt, sie stehen aber im Schnitt 2026-12-14. Dadurch ist auch `bash definitions/verify.sh .` rot. Der Test soll wieder grün sein und auch künftige Tagesschnitte nicht mehr brechen.
+
+# Akzeptanzkriterien
+- **AK-1 (Historischer Schnitt):** Der Bestandstest prüft die A53-/A58-/A60-Schritte und ihre Blocker-/Parallelitätsaussagen am Tagesschnitt `2026-12-14` (z. B. über den `tag`-Parameter von `tagesplan.pruefe`) oder sucht den Schnitt, der diese Schritte enthält. Die Prüftiefe bleibt erhalten; nichts wird auskommentiert, übersprungen oder abgeschwächt.
+- **AK-2 (Zukunftsfest):** Ein zusätzlicher neuer Tagesschnitt oben im Tagesplan bricht den Bestandstest nicht mehr (die Format-/Tabellenprüfungen prüfen weiterhin den neuesten Schnitt).
+- **AK-3 (Keine Regression):** `wissen/sessions/tagesplan.md` und `wissen/sessions/log.md` werden nicht geändert; keine Produktdateien außer dem Test (und ggf. Test-Hilfen). `python3 -m pytest definitions/tools/tests/test_tagesplan_bestand.py -q` und `bash definitions/verify.sh .` laufen grün.
+- **AK-4 (Doku/Log):** Verlauf in dieser Aufgabe, kurzer Eintrag in `wissen/log.md`; kein neuer Eintrag im Entscheidungslog nötig (Nacharbeit).
+
+# Kontext
+- Befund aus A64 P5 (documenter): `test_tagesplan_bestand.py::test_t1_blocker_und_parallelitaet_abgebildet` und `test_verteilung.py::test_t10_dev_repo_verify_gruen` rot; Ursache ist der Tagesplan-Schnitt 2026-12-18 (`7955b51`), nicht A64.
+- `tagesplan.pruefe(bundle, tag=...)` unterstützt einen Tages-Schnitt; der Test nutzt ihn bisher nicht. `test_tagesplan_bestand.py` ist ein Bestandstest am echten `wissen/`.
+- Projektleitung hat im Chat einer eigenen Nacharbeit A65 mit `freigabe: true` zugestimmt.
+
+# Fragen an die Projektleitung
+Keine. Festgelegter Default: historischer Prüfschnitt 2026-12-14 (oder dynamisch der Schnitt mit den Schritten), Formatprüfungen weiter am neuesten Schnitt.
+
+# Freigabe
+`freigabe: true` — ausdrücklicher Chat-Auftrag der Projektleitung vom 2026-12-18 (Antwort „A65 anlegen und freigeben“ auf die PM-Rückfrage zum roten Bestandstest). Keine Wellen-Zuordnung.
