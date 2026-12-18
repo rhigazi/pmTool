@@ -5,9 +5,7 @@ Basis sind :mod:`okf_bundle` (Pfadschutz, Frontmatter-I/O, Scan) und
 namensbasiert nicht-reservierten ``.md``-Dateien, absteigend nach
 ``zuletzt_geaendert`` (Datei-Mtime, ISO 8601) und bei Gleichstand aufsteigend
 nach ``path``; Archivdateien sind sichtbar und tragen in der Liste dasselbe
-``schreibgeschuetzt``-Signal wie :func:`details`. Jeder Listeneintrag trägt
-außerdem ``lesbar`` (``True`` für gelesene, ``False`` für die Ersatzzeile
-unlesbarer Dateien).
+``schreibgeschuetzt``-Signal wie :func:`details`.
 
 Eine einzelne unlesbare Datei darf die Übersicht nicht scheitern lassen;
 Fehlermeldungen nennen nie Dateipfade oder OS-Details.
@@ -69,8 +67,6 @@ def liste(praefix: str | None = None) -> list[dict]:
     namensbasiert reservierten; Archivdateien bleiben sichtbar. Jeder Eintrag
     trägt ``schreibgeschuetzt`` nach derselben Regel wie :func:`details`
     (reservierter Pfad oder Symlink auf ein reserviertes Ziel, fail-closed).
-    ``lesbar`` ist ``True`` für gelesene Einträge und ``False`` für die
-    Ersatzzeile einer unlesbaren Datei (:func:`_nicht_lesbarer_eintrag`).
     """
     pfade = okf_bundle.scan()
     praefix = praefix.strip("/") if praefix else None
@@ -399,11 +395,7 @@ def _ist_schreibgeschuetzt(pfad: str, ziel: Path | None = None) -> bool:
 
 
 def _eintrag(pfad: str) -> dict | None:
-    """Übersichtseintrag einer Datei; ``None``, wenn sie inzwischen gelöscht ist.
-
-    Gelesene Einträge tragen ``lesbar: True`` (Gegenstück zu
-    :func:`_nicht_lesbarer_eintrag` mit ``lesbar: False``).
-    """
+    """Übersichtseintrag einer Datei; ``None``, wenn sie inzwischen gelöscht ist."""
     try:
         frontmatter, _ = okf_bundle.lesen_tolerant(pfad)
         zeitstempel = _zeitstempel(pfad)
@@ -425,7 +417,6 @@ def _eintrag(pfad: str) -> dict | None:
         "owner": status.owner_default(frontmatter),
         "zuletzt_geaendert": zeitstempel,
         "schreibgeschuetzt": _ist_schreibgeschuetzt(pfad),
-        "lesbar": True,
     }
     if hinweis:
         eintrag["hinweis"] = hinweis
@@ -513,11 +504,7 @@ def _ergaenze_freigabe(ziel: dict, frontmatter: dict) -> None:
 
 
 def _nicht_lesbarer_eintrag(pfad: str) -> dict | None:
-    """Ersatzzeile für eine unlesbare Datei; ``None``, wenn auch ``stat`` scheitert.
-
-    Trägt ``lesbar: False`` als Gegenstück zu :func:`_eintrag` (``lesbar: True``);
-    ``hinweis`` bleibt ``"nicht lesbar"``.
-    """
+    """Ersatzzeile für eine unlesbare Datei; ``None``, wenn auch ``stat`` scheitert."""
     try:
         zeitstempel = _zeitstempel(pfad)
     except OSError:
@@ -532,7 +519,6 @@ def _nicht_lesbarer_eintrag(pfad: str) -> dict | None:
         "zuletzt_geaendert": zeitstempel,
         "hinweis": HINWEIS_NICHT_LESBAR,
         "schreibgeschuetzt": _ist_schreibgeschuetzt(pfad),
-        "lesbar": False,
     }
     if pfad.startswith(AUFGABEN_ORDNER):
         # Fail-loud: eine unlesbare Aufgabe ist immer „neu" (Kennung unprüfbar).

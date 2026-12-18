@@ -38,7 +38,7 @@ const TAGESPLAN_URL = `/api/file?path=${TAGESPLAN_PFAD}`;
 const TAGESPLAN_CONTAINER = "uebersicht-tagesplan";
 const TAGESPLAN_FEHLT = "Tagesplan fehlt";
 
-// A62/A63: Mehrfachauswahl in der Übersicht (alle lesbaren, nicht geschützten Einträge).
+// A62: Mehrfachauswahl in der Übersicht (nur auswahlfähige Aufgaben).
 const AUSWAHL_LEISTE_ID = "uebersicht-auswahl";
 const AUSWAHL_ANZAHL_ID = "uebersicht-auswahl-anzahl";
 const STATUS_ENDPUNKT = "/api/meta";
@@ -101,7 +101,7 @@ const wellenTitel = new Map();
 let wellenBestandVollstaendig = false;
 let wellenNachtragAktiv = false;
 
-// A62/A63: Ausgewählte Pfade der Übersichtstabelle (alle auswahlfähigen Einträge).
+// A62: Ausgewählte Pfade der Übersichtstabelle (nur auswahlfähige Aufgaben).
 const auswahlUebersicht = new Set();
 // Sperre gegen Doppel-/Parallelklick während laufender Statuswechsel (A62).
 let statusAktionAktiv = false;
@@ -328,11 +328,11 @@ function erstelleMarke(text) {
 }
 
 /**
- * A63: Alle lesbaren Einträge ohne Schreibschutz sind auswahlfähig; unlesbare
- * und schreibgeschützte Zeilen bleiben unabhängig vom Typ außen vor.
+ * A62: Nur Aufgaben ohne Schreibschutz sind auswahlfähig; Wellen, unlesbare
+ * Einträge und schreibgeschützte Zeilen bleiben außen vor.
  */
 function istAuswahlfaehig(eintrag) {
-  return eintrag?.lesbar !== false && eintrag?.schreibgeschuetzt !== true;
+  return eintrag?.typ === "Task" && eintrag?.schreibgeschuetzt !== true;
 }
 
 function erstelleAuswahlBox(eintrag) {
@@ -342,7 +342,7 @@ function erstelleAuswahlBox(eintrag) {
   box.dataset.path = eintrag.path;
   box.checked = auswahlUebersicht.has(eintrag.path);
   box.disabled = statusAktionAktiv;
-  box.setAttribute("aria-label", `Eintrag ${eintrag?.titel || KEINE_ANGABE} auswählen`);
+  box.setAttribute("aria-label", `Aufgabe ${eintrag?.titel || KEINE_ANGABE} auswählen`);
   box.addEventListener("change", () => {
     if (box.checked) auswahlUebersicht.add(eintrag.path);
     else auswahlUebersicht.delete(eintrag.path);
@@ -354,7 +354,7 @@ function erstelleAuswahlBox(eintrag) {
 /**
  * Titel-Zelle mit optionalen Marken: „neu" für Aufgaben ohne Kennung (A28),
  * „freigegeben"/„nicht freigegeben" für Wellen (A29, nur Wellen-Ansicht) und
- * einer Checkbox für auswahlfähige Einträge der Übersicht (A62/A63).
+ * einer Checkbox für auswahlfähige Aufgaben der Übersicht (A62).
  */
 function erstelleTitelZelle(eintrag, { mitFreigabeMarke = false, mitAuswahl = false } = {}) {
   const titel = eintrag?.titel || KEINE_ANGABE;
@@ -377,7 +377,7 @@ function erstelleTitelZelle(eintrag, { mitFreigabeMarke = false, mitAuswahl = fa
 
 /**
  * Baut die Tabelle aus API-Einträgen; `mitWelle` ergänzt die Spalte „Welle",
- * `mitAuswahl` ergänzt die Checkbox auswahlfähiger Einträge (nur Übersicht).
+ * `mitAuswahl` ergänzt die Checkbox auswahlfähiger Aufgaben (nur Übersicht).
  */
 export function erstelleTabelle(
   eintraege,
@@ -1037,15 +1037,15 @@ function titelListe(pfade, titelProPfad) {
 }
 
 function erfolgsMeldung(anzahl, status) {
-  const eintraege = anzahl === 1 ? "Eintrag" : "Einträge";
-  return `${anzahl} ${eintraege} auf „${status}“ gesetzt.`;
+  const aufgaben = anzahl === 1 ? "Aufgabe" : "Aufgaben";
+  return `${anzahl} ${aufgaben} auf „${status}“ gesetzt.`;
 }
 
 function fehlerMeldung(geaendert, fehlgeschlagen, titelProPfad) {
   const geaendertTeil =
     geaendert.length > 0
       ? `Geändert (${geaendert.length}): ${titelListe(geaendert, titelProPfad)}.`
-      : "Kein Eintrag geändert.";
+      : "Keine Aufgabe geändert.";
   return `${geaendertTeil} Nicht geändert (${fehlgeschlagen.length}): ${titelListe(
     fehlgeschlagen,
     titelProPfad,
@@ -1053,10 +1053,10 @@ function fehlerMeldung(geaendert, fehlgeschlagen, titelProPfad) {
 }
 
 /**
- * Schreibt den Status aller ausgewählten Einträge sequenziell über den
- * Menschen-Kanal `POST /api/meta` (nur `path` und `status`, A62/A63). Bei Erfolg
+ * Schreibt den Status aller ausgewählten Aufgaben sequenziell über den
+ * Menschen-Kanal `POST /api/meta` (nur `path` und `status`, A62). Bei Erfolg
  * wird die Übersicht unter Erhalt der Filter neu geladen; Fehler werden je
- * Eintrag gesammelt und klar getrennt gemeldet.
+ * Aufgabe gesammelt und klar getrennt gemeldet.
  */
 async function setzeStatusFuerAuswahl(status) {
   if (statusAktionAktiv || auswahlUebersicht.size === 0) return;

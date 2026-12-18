@@ -349,3 +349,50 @@ def test_t11_kein_neuer_endpunkt(bundle, client):
     regeln = {regel.rule for regel in client.application.url_map.iter_rules()}
 
     assert regeln == ERWARTETE_ROUTEN
+
+
+# --- A64 P1: A63-Rücknahme — kein ``lesbar``-Signal in den Listen-APIs -----
+
+
+def _gemischte_listen_probe(bundle):
+    _schreibe(
+        bundle,
+        "projekt/feature.md",
+        "---\ntype: Feature\ntitle: Feature X\nstatus: Offen\n---\n\n# Feature\n",
+    )
+    kaputt = bundle / "aufgaben/kaputt.md"
+    kaputt.write_bytes(b"\xff\xfe\x00kaputt")
+
+
+def test_a64_p1_t1_listen_ohne_lesbar_feld(bundle, client):
+    _gemischte_listen_probe(bundle)
+
+    uebersicht = client.get("/api/overview").get_json()
+    aufgaben = client.get("/api/aufgaben").get_json()
+    wellen = client.get("/api/wellen").get_json()
+
+    eintraege = {eintrag["path"]: eintrag for eintrag in uebersicht}
+    assert "aufgaben/a1.md" in eintraege
+    assert "aufgaben/kaputt.md" in eintraege
+    assert "projekt/feature.md" in eintraege
+    assert "wellen/w1.md" in eintraege
+    for liste in (uebersicht, aufgaben, wellen):
+        for eintrag in liste:
+            assert "lesbar" not in eintrag, eintrag["path"]
+            assert "schreibgeschuetzt" in eintrag, eintrag["path"]
+
+    kaputt = eintraege["aufgaben/kaputt.md"]
+    assert kaputt["hinweis"] == "nicht lesbar"
+    assert kaputt["schreibgeschuetzt"] is False
+    assert eintraege["aufgaben/a1.md"]["schreibgeschuetzt"] is False
+
+
+def test_a64_p1_t4_keine_lesbar_reste_in_code():
+    app = Path(__file__).resolve().parents[1]
+    overview_quelle = (app / "overview.py").read_text(encoding="utf-8")
+    liste_quelle = (app / "static/js/liste.js").read_text(encoding="utf-8")
+
+    assert '"lesbar"' not in overview_quelle
+    assert "``lesbar``" not in overview_quelle
+    assert ".lesbar" not in liste_quelle
+    assert "A63" not in liste_quelle
