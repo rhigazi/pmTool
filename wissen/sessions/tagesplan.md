@@ -16,7 +16,7 @@ schreibt diese Datei.
 |---|---|---|---|---|---|---|---|---|
 | 1 | A63 Planung (TDD-Pakete) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | planner | — | — | Aufgabe-Freigabe | erledigt | `6e663fd` angenommen + `freigabe: true`, `d994d48` TDD-Plan P1–P5 und Status `geplant`; keine Blockade |
 | 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | erledigt | P1 `0c6c039`, P2 `2fae2d1`, P3 `e52ed16`, P4 `d17fd0f` — alle committet+pusht; P4 396 Tests grün, `meta.py`/`server.py` ohne Diff |
-| 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | 4 | Review | erledigt | Keine kritischen/mittleren Befunde; AK-1..AK-7 erfüllt; 396 Tests grün; `meta.py`/`server.py`/Frontend-Spiegel ohne Diff; drei niedrige Test-Tipps (P5/P6) |
+| 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | — | Review | erledigt | Keine kritischen/mittleren Befunde; AK-1..AK-7 erfüllt; 396 Tests grün; `meta.py`/`server.py`/Frontend-Spiegel ohne Diff; drei niedrige Test-Tipps (P5/P6) |
 | 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 5 | — | läuft | `Offen`-Filter mit 0 Tasks (15 Einträge): Welle + Feature bulk auf `Geschlossen`; Archiv-Log/unlesbar ohne Checkbox; Reload; Test-Bundle unter /tmp/opencode/a63-tester |
 | 5 | A63 Doku, Gate und Push | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | documenter | 3 | 4 | Abnahme | läuft | P5-Doku (README/Feature/Log/Entscheidung/A62-Superseding) parallel zum Moli-Lauf; danach Gate, `task_status: zur Abnahme`, Commit+Push |
 ## 2026-12-14
