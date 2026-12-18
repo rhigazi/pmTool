@@ -32,6 +32,7 @@ OVERVIEW = [
         "welle": "wellen/w1.md",
         "zuletzt_geaendert": "2026-12-10T10:00:00",
         "schreibgeschuetzt": False,
+        "lesbar": True,
     },
     {
         "path": "aufgaben/a2.md",
@@ -42,6 +43,7 @@ OVERVIEW = [
         "welle": None,
         "zuletzt_geaendert": "2026-12-11T10:00:00",
         "schreibgeschuetzt": False,
+        "lesbar": True,
     },
     {
         "path": "wellen/w1.md",
@@ -52,6 +54,7 @@ OVERVIEW = [
         "welle": None,
         "zuletzt_geaendert": "2026-12-09T10:00:00",
         "schreibgeschuetzt": False,
+        "lesbar": True,
     },
     {
         "path": "aufgaben/archiv-a1.md",
@@ -62,6 +65,7 @@ OVERVIEW = [
         "welle": "wellen/w1.md",
         "zuletzt_geaendert": "2026-12-08T10:00:00",
         "schreibgeschuetzt": True,
+        "lesbar": True,
     },
     {
         "path": "kaputt.md",
@@ -72,6 +76,8 @@ OVERVIEW = [
         "welle": None,
         "zuletzt_geaendert": None,
         "schreibgeschuetzt": False,
+        "lesbar": False,
+        "hinweis": "nicht lesbar",
     },
 ]
 
@@ -296,8 +302,8 @@ return {
 """
     )
 
-    assert sorted(ergebnis["pfade"]) == ["aufgaben/a1.md", "aufgaben/a2.md"]
-    assert ergebnis["alleInputs"] == 2
+    assert sorted(ergebnis["pfade"]) == ["aufgaben/a1.md", "aufgaben/a2.md", "wellen/w1.md"]
+    assert ergebnis["alleInputs"] == 3
     assert ergebnis["zeilen"] == [
         "aufgaben/a1.md",
         "aufgaben/a2.md",
@@ -305,8 +311,12 @@ return {
         "aufgaben/archiv-a1.md",
         "kaputt.md",
     ]
-    assert ergebnis["zeilenMitBox"] == ["aufgaben/a1.md", "aufgaben/a2.md"]
-    assert ergebnis["aria"] == ["Aufgabe A1: Erste auswählen", "Aufgabe A2: Zweite auswählen"]
+    assert ergebnis["zeilenMitBox"] == ["aufgaben/a1.md", "aufgaben/a2.md", "wellen/w1.md"]
+    assert ergebnis["aria"] == [
+        "Eintrag A1: Erste auswählen",
+        "Eintrag A2: Zweite auswählen",
+        "Eintrag W1: Welle auswählen",
+    ]
 
 
 @ohne_node
@@ -396,7 +406,7 @@ return {
     assert ergebnis["nachAufheben"] == {
         "verborgen": True,
         "text": "0 ausgewählt",
-        "boxen": [False, False],
+        "boxen": [False, False, False],
     }
 
 
@@ -471,6 +481,7 @@ return {
         "boxen": [
             {"pfad": "aufgaben/a1.md", "checked": True},
             {"pfad": "aufgaben/a2.md", "checked": True},
+            {"pfad": "wellen/w1.md", "checked": False},
         ],
     }
     assert ergebnis["nachSuche"]["anzahl"] == "1 ausgewählt"
@@ -480,10 +491,14 @@ return {
     assert ergebnis["nachSucheLeer"]["boxen"] == [
         {"pfad": "aufgaben/a1.md", "checked": True},
         {"pfad": "aufgaben/a2.md", "checked": False},
+        {"pfad": "wellen/w1.md", "checked": False},
     ]
     assert ergebnis["nachStatusFilter"]["anzahl"] == "1 ausgewählt"
     assert ergebnis["nachStatusFilter"]["sichtbar"] == ["aufgaben/a1.md", "wellen/w1.md"]
-    assert ergebnis["nachStatusFilter"]["boxen"] == [{"pfad": "aufgaben/a1.md", "checked": True}]
+    assert ergebnis["nachStatusFilter"]["boxen"] == [
+        {"pfad": "aufgaben/a1.md", "checked": True},
+        {"pfad": "wellen/w1.md", "checked": False},
+    ]
     assert ergebnis["vorWelle"]["anzahl"] == "2 ausgewählt"
     assert ergebnis["nachWelle"]["anzahl"] == "1 ausgewählt"
     assert ergebnis["nachWelle"]["sichtbar"] == ["aufgaben/a1.md", "aufgaben/archiv-a1.md"]
@@ -675,7 +690,7 @@ return {
     assert ergebnis["overviewAbrufe"] == 2
     assert ergebnis["status"] == {"a1": "Geschlossen", "a2": "Geschlossen"}
     assert ergebnis["leisteVerborgen"] is True
-    assert ergebnis["boxen"] == [False, False]
+    assert ergebnis["boxen"] == [False, False, False]
     assert ergebnis["meldung"] == {
         "sichtbar": True,
         "text": "2 Aufgaben auf „Geschlossen“ gesetzt.",
@@ -710,7 +725,7 @@ return {
     assert ergebnis["posts"] == [{"path": "aufgaben/a1.md", "status": "Offen"}]
     assert ergebnis["status"] == {"a1": "Offen", "a2": "Offen"}
     assert ergebnis["leisteVerborgen"] is True
-    assert ergebnis["boxen"] == [False, False]
+    assert ergebnis["boxen"] == [False, False, False]
     assert ergebnis["meldung"] == {"sichtbar": True, "text": "1 Aufgabe auf „Offen“ gesetzt."}
     assert ergebnis["fehler"] == {"sichtbar": False, "text": ""}
     assert ergebnis["hash"] == "#/uebersicht"
@@ -732,6 +747,7 @@ def test_p5_t3_filter_suche_und_welle_bleiben_erhalten():
         "welle": "wellen/w1.md",
         "zuletzt_geaendert": "2026-12-07T10:00:00",
         "schreibgeschuetzt": False,
+        "lesbar": True,
     }
     w1 = {**OVERVIEW[2]}
     antworten = standard_antworten()
@@ -823,7 +839,7 @@ return {
     ]
     assert ergebnis["overviewAbrufe"] == 1
     assert ergebnis["status"] == {"a1": "Klarung", "a2": "Offen"}
-    assert ergebnis["boxen"] == [True, True]
+    assert ergebnis["boxen"] == [True, True, False]
     assert ergebnis["leiste"] == {"verborgen": False, "text": "2 ausgewählt"}
     assert ergebnis["meldung"] == {"sichtbar": False, "text": ""}
     assert ergebnis["fehler"] == {
@@ -871,6 +887,7 @@ return {
     assert ergebnis["boxen"] == [
         {"pfad": "aufgaben/a1.md", "checked": False},
         {"pfad": "aufgaben/a2.md", "checked": True},
+        {"pfad": "wellen/w1.md", "checked": False},
     ]
     assert ergebnis["leiste"] == {"verborgen": False, "text": "1 ausgewählt"}
     assert ergebnis["meldung"] == {"sichtbar": False, "text": ""}
@@ -1064,3 +1081,402 @@ return {
     assert ergebnis["wellenBulk"] == 0
     assert ergebnis["aufgabenBulk"] == 0
     assert ergebnis["uebersichtLeiste"] == 1
+
+
+# --- A63 P2: Auswahlregel für alle lesbaren, nicht geschützten Einträge ----
+
+
+def _eintrag(pfad: str, titel: str, typ: str = "Task", **extra) -> dict:
+    eintrag = {
+        "path": pfad,
+        "titel": titel,
+        "typ": typ,
+        "status": "Offen",
+        "owner": "ai",
+        "welle": None,
+        "zuletzt_geaendert": "2026-12-12T10:00:00",
+        "schreibgeschuetzt": False,
+        "lesbar": True,
+    }
+    eintrag.update(extra)
+    return eintrag
+
+
+@ohne_node
+def test_p2_t1_checkboxen_fuer_alle_lesbaren_nicht_geschuetzten_eintraege():
+    eintraege = [
+        _eintrag("aufgaben/a1.md", "A1: Aufgabe", "Task"),
+        _eintrag("wellen/w1.md", "W1: Welle", "Welle"),
+        _eintrag("features/f1.md", "F1: Feature", "Feature"),
+        _eintrag("projekt/plan.md", "Projektplan", "Plan"),
+        _eintrag("projekt/concept.md", "Concept", "Concept"),
+        _eintrag("projekt/playbook.md", "Playbook", "Playbook"),
+        _eintrag("sessions/tagesplan.md", "Tagesplan", "Tagesplan"),
+        _eintrag("notizen/log.md", "Unbekanntes Log", "unbekannt"),
+        _eintrag(
+            "entscheidungen/archiv/log.md",
+            "Archiv-Log",
+            "unbekannt",
+            schreibgeschuetzt=True,
+        ),
+        _eintrag(
+            "kaputt.md",
+            "Unlesbar",
+            "unbekannt",
+            lesbar=False,
+            hinweis="nicht lesbar",
+        ),
+    ]
+    antworten = standard_antworten()
+    antworten["/api/overview"] = {"status": 200, "koerper": eintraege}
+    ergebnis = lauf(
+        r"""
+await liste.ladeUebersicht();
+const knoten = sammle(bei("tabelle"));
+const zeilen = knoten.filter((k) => k.marke === "tr" && k.dataset.path);
+return {
+  boxen: knoten
+    .filter((k) => k.marke === "input" && k.type === "checkbox" && k.classList.contains("auswahl"))
+    .map((k) => k.dataset.path),
+  zeilen: zeilen.map((z) => z.dataset.path),
+  zeilenOhneBox: zeilen
+    .filter((z) => !sammle(z).some((k) => k.marke === "input" && k.type === "checkbox"))
+    .map((z) => z.dataset.path),
+};
+""",
+        antworten,
+    )
+
+    assert ergebnis["boxen"] == [
+        "aufgaben/a1.md",
+        "wellen/w1.md",
+        "features/f1.md",
+        "projekt/plan.md",
+        "projekt/concept.md",
+        "projekt/playbook.md",
+        "sessions/tagesplan.md",
+        "notizen/log.md",
+    ]
+    assert ergebnis["zeilen"] == [eintrag["path"] for eintrag in eintraege]
+    assert ergebnis["zeilenOhneBox"] == [
+        "entscheidungen/archiv/log.md",
+        "kaputt.md",
+    ]
+
+
+@ohne_node
+def test_p2_t2_grenzfaelle_der_auswahlregel():
+    ohne_lesbar = _eintrag("aufgaben/ohne-lesbar.md", "Ohne lesbar")
+    ohne_lesbar.pop("lesbar")
+    unlesbar_ohne_schutz = _eintrag("aufgaben/unlesbar.md", "Unlesbar", lesbar=False)
+    unlesbar_ohne_schutz.pop("schreibgeschuetzt")
+    lesbar_ohne_schutz = _eintrag("aufgaben/lesbar.md", "Lesbar")
+    lesbar_ohne_schutz.pop("schreibgeschuetzt")
+    eintraege = [
+        unlesbar_ohne_schutz,
+        _eintrag("aufgaben/geschuetzt.md", "Geschützt", schreibgeschuetzt=True),
+        ohne_lesbar,
+        lesbar_ohne_schutz,
+    ]
+    antworten = standard_antworten()
+    antworten["/api/overview"] = {"status": 200, "koerper": eintraege}
+    ergebnis = lauf(
+        r"""
+await liste.ladeUebersicht();
+return sammle(bei("tabelle"))
+  .filter((k) => k.marke === "input" && k.type === "checkbox" && k.classList.contains("auswahl"))
+  .map((k) => k.dataset.path);
+""",
+        antworten,
+    )
+
+    assert ergebnis == ["aufgaben/ohne-lesbar.md", "aufgaben/lesbar.md"]
+
+
+@ohne_node
+def test_p2_t3_checkbox_mit_pfad_und_eintrag_aria_label():
+    eintraege = [
+        _eintrag("aufgaben/a1.md", "A1: Aufgabe", "Task"),
+        _eintrag("wellen/w1.md", "W1: Welle", "Welle"),
+        _eintrag("features/f1.md", "F1: Feature", "Feature"),
+        _eintrag("projekt/plan.md", "Projektplan", "Plan"),
+        _eintrag("leer.md", "", "unbekannt"),
+    ]
+    antworten = standard_antworten()
+    antworten["/api/overview"] = {"status": 200, "koerper": eintraege}
+    ergebnis = lauf(
+        r"""
+await liste.ladeUebersicht();
+const zeilen = sammle(bei("tabelle")).filter((k) => k.marke === "tr" && k.dataset.path);
+return zeilen.map((zeile) => {
+  const boxen = sammle(zeile).filter(
+    (k) => k.marke === "input" && k.type === "checkbox" && k.classList.contains("auswahl"),
+  );
+  return {
+    pfad: zeile.dataset.path,
+    anzahl: boxen.length,
+    boxPfad: boxen[0]?.dataset.path ?? null,
+    aria: boxen[0]?.getAttribute("aria-label") ?? null,
+  };
+});
+""",
+        antworten,
+    )
+
+    assert ergebnis == [
+        {
+            "pfad": "aufgaben/a1.md",
+            "anzahl": 1,
+            "boxPfad": "aufgaben/a1.md",
+            "aria": "Eintrag A1: Aufgabe auswählen",
+        },
+        {
+            "pfad": "wellen/w1.md",
+            "anzahl": 1,
+            "boxPfad": "wellen/w1.md",
+            "aria": "Eintrag W1: Welle auswählen",
+        },
+        {
+            "pfad": "features/f1.md",
+            "anzahl": 1,
+            "boxPfad": "features/f1.md",
+            "aria": "Eintrag F1: Feature auswählen",
+        },
+        {
+            "pfad": "projekt/plan.md",
+            "anzahl": 1,
+            "boxPfad": "projekt/plan.md",
+            "aria": "Eintrag Projektplan auswählen",
+        },
+        {
+            "pfad": "leer.md",
+            "anzahl": 1,
+            "boxPfad": "leer.md",
+            "aria": "Eintrag — auswählen",
+        },
+    ]
+
+
+@ohne_node
+def test_p2_t4_aktionsleiste_mit_zwei_wellen_und_einem_feature():
+    eintraege = [
+        _eintrag("wellen/w1.md", "W1: Erste Welle", "Welle"),
+        _eintrag("wellen/w2.md", "W2: Zweite Welle", "Welle"),
+        _eintrag("features/f1.md", "F1: Feature", "Feature"),
+    ]
+    antworten = standard_antworten()
+    antworten["/api/overview"] = {"status": 200, "koerper": eintraege}
+    ergebnis = lauf(
+        r"""
+await liste.ladeUebersicht();
+const leiste = bei("uebersicht-auswahl");
+const boxen = () =>
+  sammle(bei("tabelle")).filter(
+    (k) => k.marke === "input" && k.type === "checkbox" && k.classList.contains("auswahl"),
+  );
+const knoepfe = () => sammle(leiste).filter((k) => k.marke === "button");
+const vorher = { vorhanden: Boolean(leiste), verborgen: leiste?.hidden === true };
+
+for (const box of boxen()) {
+  box.checked = true;
+  await box.ausloesen("change");
+}
+const nachAuswahl = {
+  verborgen: leiste.hidden === true,
+  text: sammle(leiste).find((k) => k.id === "uebersicht-auswahl-anzahl")?.textContent ?? null,
+  knoepfe: knoepfe().map((k) => k.textContent),
+  status: knoepfe()
+    .filter((k) => k.dataset.status)
+    .map((k) => k.dataset.status),
+};
+
+const aufheben = knoepfe().find((k) => k.textContent === "Auswahl aufheben");
+await aufheben.ausloesen("click");
+return {
+  vorher,
+  nachAuswahl,
+  nachAufheben: {
+    verborgen: leiste.hidden === true,
+    boxen: boxen().map((k) => k.checked),
+  },
+};
+""",
+        antworten,
+    )
+
+    assert ergebnis["vorher"] == {"vorhanden": True, "verborgen": True}
+    assert ergebnis["nachAuswahl"] == {
+        "verborgen": False,
+        "text": "3 ausgewählt",
+        "knoepfe": ["Klarung", "Geschlossen", "Offen", "Auswahl aufheben"],
+        "status": ["Klarung", "Geschlossen", "Offen"],
+    }
+    assert ergebnis["nachAufheben"] == {
+        "verborgen": True,
+        "boxen": [False, False, False],
+    }
+
+
+@ohne_node
+def test_p2_t5_nur_hauptuebersicht_hat_checkboxen_und_aktionsleiste():
+    ergebnis = lauf(
+        r"""
+await liste.ladeUebersicht();
+const bereich = (id) => sammle(bei(id));
+const checkboxen = (id) =>
+  bereich(id).filter(
+    (k) => k.marke === "input" && k.type === "checkbox" && k.classList.contains("auswahl"),
+  ).length;
+const uebersicht = {
+  kopf: kopfzeilen("tabelle"),
+  zuletztCheckboxen: checkboxen("uebersicht-zuletzt"),
+  zuletztLeiste: bereich("uebersicht-zuletzt").some((k) => k.id === "uebersicht-auswahl"),
+  klarungCheckboxen: checkboxen("uebersicht-klarung"),
+  klarungLeiste: bereich("uebersicht-klarung").some((k) => k.id === "uebersicht-auswahl"),
+  leisten: bereich("ansicht-uebersicht").filter((k) => k.id === "uebersicht-auswahl").length,
+};
+await liste.ladeWellen();
+const wellen = {
+  checkboxen: checkboxen("tabelle-wellen"),
+  leiste: bereich("ansicht-wellen").some((k) => k.id === "uebersicht-auswahl"),
+};
+await liste.ladeAufgaben();
+const aufgaben = {
+  checkboxen: checkboxen("tabelle-aufgaben"),
+  leiste: bereich("ansicht-aufgaben").some((k) => k.id === "uebersicht-auswahl"),
+};
+return { uebersicht, wellen, aufgaben };
+"""
+    )
+
+    assert ergebnis["uebersicht"]["kopf"] == [
+        "Titel",
+        "Welle",
+        "Status",
+        "owner",
+        "zuletzt geändert",
+    ]
+    assert ergebnis["uebersicht"]["zuletztCheckboxen"] == 0
+    assert ergebnis["uebersicht"]["zuletztLeiste"] is False
+    assert ergebnis["uebersicht"]["klarungCheckboxen"] == 0
+    assert ergebnis["uebersicht"]["klarungLeiste"] is False
+    assert ergebnis["uebersicht"]["leisten"] == 1
+    assert ergebnis["wellen"] == {"checkboxen": 0, "leiste": False}
+    assert ergebnis["aufgaben"] == {"checkboxen": 0, "leiste": False}
+
+
+def test_p2_t6_interaktive_ziele_ohne_html_senken_und_mit_unveraenderten_klassen():
+    quelle = lies(APP_JS)
+    treffer = re.search(r'INTERAKTIVE_ZIELE\s*=\s*"([^"]+)"', quelle)
+    assert treffer, "INTERAKTIVE_ZIELE fehlt"
+    assert [teil.strip() for teil in treffer.group(1).split(",")] == [
+        "a",
+        "button",
+        "input",
+        "label",
+        "select",
+        "textarea",
+    ]
+    for datei in (LISTE_JS, APP_JS):
+        text = lies(datei)
+        for senke in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "eval("):
+            assert senke not in text, f"{datei.name}: {senke}"
+        for modul in re.findall(r'from\s+"([^"]+)"', text):
+            assert not re.match(r"^(https?:)?//", modul), f"{datei.name}: externe URL {modul}"
+            assert modul.startswith("."), f"{datei.name}: {modul}"
+    css = lies(STYLE_CSS)
+    for klasse in (".auswahl-leiste", ".auswahl-anzahl", ".auswahl-status", "input.auswahl"):
+        assert klasse in css, f"{klasse} fehlt in style.css"
+
+
+@ohne_node
+def test_p2_t6_klick_auf_checkbox_oder_knopf_navigiert_nicht_ins_detail():
+    skript = (
+        MINI_DOM
+        + SEITE.replace(
+            "__ANTWORTEN__",
+            json.dumps(standard_antworten(), ensure_ascii=False),
+        )
+        + f"\nconst klickHoerer = [];\n"
+        + "globalThis.document.addEventListener = (art, hoerer) => {\n"
+        + '  if (art === "click") klickHoerer.push(hoerer);\n'
+        + "};\n"
+        + f"await import({json.dumps(APP_JS.as_uri())});\n"
+        + r"""
+const knoten = (marke, eltern = null, daten = {}) => ({
+  marke,
+  eltern,
+  dataset: daten,
+  closest(auswahl) {
+    const selektoren = String(auswahl)
+      .split(",")
+      .map((teil) => teil.trim());
+    let k = this;
+    while (k) {
+      for (const selektor of selektoren) {
+        if (selektor === "tr[data-path]") {
+          if (k.marke === "tr" && k.dataset.path) return k;
+        } else if (k.marke === selektor.split("[")[0]) {
+          return k;
+        }
+      }
+      k = k.eltern;
+    }
+    return null;
+  },
+});
+const zeile = knoten("tr", null, { path: "aufgaben/a1.md" });
+const zelle = knoten("td", zeile);
+const titel = knoten("span", zelle);
+const checkbox = knoten("input", zelle);
+const knopf = knoten("button", zelle);
+const klick = (ziel) => {
+  window.location.hash = "#/uebersicht";
+  for (const hoerer of klickHoerer) hoerer({ target: ziel });
+  return window.location.hash;
+};
+console.log(
+  JSON.stringify({
+    titel: klick(titel),
+    checkbox: klick(checkbox),
+    knopf: klick(knopf),
+    zeile: klick(zeile),
+  }),
+);
+"""
+    )
+    ergebnis = node_ausfuehren(skript)
+
+    assert ergebnis["checkbox"] == "#/uebersicht"
+    assert ergebnis["knopf"] == "#/uebersicht"
+    assert ergebnis["titel"] == "#/detail/aufgaben%2Fa1.md"
+    assert ergebnis["zeile"] == "#/detail/aufgaben%2Fa1.md"
+
+
+@ohne_node
+def test_p2_t7_hinweis_text_entscheidet_nicht_ueber_auswahl():
+    antworten = standard_antworten()
+    antworten["/api/overview"] = {
+        "status": 200,
+        "koerper": [
+            _eintrag("lesbar-hinweis.md", "Mit Hinweis", "unbekannt", hinweis="Archiv"),
+            _eintrag("unlesbar-ohne-hinweis.md", "Ohne Hinweis", "unbekannt", lesbar=False),
+        ],
+    }
+    ergebnis = lauf(
+        r"""
+await liste.ladeUebersicht();
+return sammle(bei("tabelle"))
+  .filter((k) => k.marke === "input" && k.type === "checkbox" && k.classList.contains("auswahl"))
+  .map((k) => k.dataset.path);
+""",
+        antworten,
+    )
+    assert ergebnis == ["lesbar-hinweis.md"]
+
+
+def test_p2_t7_liste_vergleicht_hinweis_nicht_mit_nicht_lesbar():
+    quelle = lies(LISTE_JS)
+    assert not re.search(r'hinweis\s*[!=]==?\s*["\']nicht lesbar["\']', quelle)
+    assert '"nicht lesbar"' not in quelle
+    assert "'nicht lesbar'" not in quelle
