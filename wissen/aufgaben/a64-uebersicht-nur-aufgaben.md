@@ -8,7 +8,7 @@ priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: P1 A63-Rücknahme, P2 UI-Filter, P3 Testanpassung"
+aktuell: "PM: P1–P3 umgesetzt (609 Tests grün), Review und Moli-Test laufen parallel"
 freigabe: true
 ---
 # Ziel

@@ -20,9 +20,9 @@ schreibt diese Datei.
 | 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 5 | — | blockiert | durch A64 ersetzt (A63 pausiert, `954596b`) |
 | 5 | A63 Doku, Gate und Push | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | documenter | 3 | 4 | Abnahme | blockiert | durch A64 ersetzt (A63 pausiert, `954596b`) |
 | 6 | A64 Planung (TDD-Pakete) | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | planner | — | — | Aufgabe-Freigabe | erledigt | `491ccda` angenommen + `freigabe: true`, `954596b` TDD-Plan P1–P5 und Status `geplant`; keine Blockade |
-| 7 | A64 Umsetzung P1–P3 | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | coder | 6 | — | Aufgabe-Freigabe | läuft | P1 A63-Rücknahme, P2 UI-Filter `nurAufgaben` in `liste.js`, P3 bestehende UI-/DOM-Tests anpassen; beauftragt `8d11976`; kein Gesamtlauf-Gate |
-| 8 | A64 Review | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | reviewer | 7 | 9 | Review | offen | Prüft A63-Rücknahme, Aufgabenfilter in der Übersicht, Begleitblöcke und A62-Baseline |
-| 9 | A64 Tester (Moli-Szenario) | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | tester | 7 | 8 | — | offen | Moli-Szenario mit gemischtem Test-Bundle unter /tmp/opencode/a64-tester: Übersicht nur Tasks, Begleitblöcke, A62-Bulk, Regressionen |
+| 7 | A64 Umsetzung P1–P3 | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | coder | 6 | — | Aufgabe-Freigabe | erledigt | P1 `19b2930` (A63-Rücknahme), P2 `4b2d75d` (`nurAufgaben` + 17 neue Tests), P3 `123c5d3` (UI-Tests angepasst), Verlauf `5f3a44e`; Fokuslauf 609 passed, Nachbartests 431 passed; gepusht |
+| 8 | A64 Review | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | reviewer | 7 | 9 | Review | läuft | Prüft A63-Rücknahme, Aufgabenfilter in der Übersicht, Begleitblöcke und A62-Baseline |
+| 9 | A64 Tester (Moli-Szenario) | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | tester | 7 | 8 | — | läuft | Moli-Szenario mit gemischtem Test-Bundle unter /tmp/opencode/a64-tester: Übersicht nur Tasks, Begleitblöcke, A62-Bulk, Regressionen |
 | 10 | A64 Doku, Gate und Push | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | documenter | 8, 9 | — | Abnahme | offen | P5 Doku/OKF (README, Feature, Spec, Log, Entscheidung, A63-Datei); danach Gate, `task_status: zur Abnahme`, Commit+Push |
 ## 2026-12-14
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
