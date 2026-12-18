@@ -1,6 +1,12 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
+## 2026-12-18: A64 – Übersicht zeigt nur Aufgaben; A63 gestoppt
+- **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md)
+- **Entscheidung:** Die Projektleitung hat auf die PM-Rückfrage zum Screenshot der Übersicht („die Liste zeigt Aufgaben die keine Aufgaben sind“) entschieden: Die Übersicht zeigt künftig **nur Aufgaben** (`type: Task`). Wellen, Tagesplan, Technische Spec, User Stories, Features und Dateien ohne Titel (Session-Logs) erscheinen nicht mehr in der Übersichtstabelle. A63 (Bulk-Auswahl auf alle Übersichtseinträge erweitern) ist damit überholt und wird gestoppt; die bereits gepushten A63-Commits `0c6c039`, `2fae2d1` und `e52ed16` werden in A64 zurückgenommen. A64 wird mit `freigabe: true` ausdrücklich im Chat freigegeben.
+- **Begründung:** Die Übersicht zeigte 87 Einträge, davon nur 63 Aufgaben; die übrigen Zeilen (Wellen, Tagesplan, Projektdateien, Logs) sind keine Aufgaben und tragen keinen sinnvollen Status/owner. Die Ansicht „Aufgaben“ filtert bereits korrekt auf `aufgaben/`. Die zuvor von der Projektleitung gewünschte Erweiterung der Bulk-Auswahl auf alle Einträge (A63) setzte voraus, dass Nicht-Aufgaben in der Übersicht stehen; mit „nur Aufgaben“ entfällt diese Grundlage. A62 (Bulk-Auswahl für Aufgaben) bleibt unverändert umgesetzt.
+- **Auswirkung:** Neue Aufgabe A64 mit TDD-Planung; Filterung der Übersicht auf Tasks, Erhalt von Filtern/Suche/Wellenspalte/Tagesplan-Block, Rücknahme von A63 inklusive Rückkehr der Meldungstexte auf „Aufgaben“. A63 wird auf `pausiert` gesetzt und als überholt dokumentiert. Doku in Technischer Spec, README, Feature-Übersicht und Projekt-Log nachgezogen.
+
 ## 2026-12-18: A63 – Bulk-Auswahl auf alle Übersichtseinträge erweitern
 - **Aufgabe:** [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md)
 - **Entscheidung:** Die Projektleitung hat auf PM-Rückfrage hin entschieden, die Mehrfachauswahl der Übersicht nicht auf `typ: Task` zu beschränken, sondern auf **alle lesbaren, nicht schreibgeschützten Einträge** (Wellen, Features, Plan, Concept, Playbook, Tagesplan, Logs) zu erweitern. Unlesbare Einträge und `schreibgeschuetzt: true` bleiben ohne Checkbox. Die Aufgabe wird als A63 angelegt und mit `freigabe: true` ausdrücklich im Chat freigegeben; A62s Auswahlregel wird ersetzt (superseded), Schreibweg, Meldungen und Teilfehler-Semantik bleiben unverändert.
