@@ -15,9 +15,9 @@ schreibt diese Datei.
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
 | 1 | A63 Planung (TDD-Pakete) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | planner | — | — | Aufgabe-Freigabe | erledigt | `6e663fd` angenommen + `freigabe: true`, `d994d48` TDD-Plan P1–P5 und Status `geplant`; keine Blockade |
-| 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | läuft | P1 `0c6c039` (5+105), P2 `2fae2d1` (32+99), P3 `e52ed16` (40+104) Tests grün, alle committet+pusht; P4 (Regressionen/Servernachweis ohne `meta.py`-Diff) läuft; P5 Doku folgt; kein Gesamtlauf-Gate |
-| 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | 4 | Review | offen | Keine kritischen Befunde; A62-Schreibweg/Meldungen unverändert |
-| 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 3 | — | offen | `Offen`-Filter mit 0 Tasks: Welle + Feature bulk auf `Geschlossen`; Archiv-Log/unlesbar ohne Checkbox; Reload |
+| 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | erledigt | P1 `0c6c039`, P2 `2fae2d1`, P3 `e52ed16`, P4 `d17fd0f` — alle committet+pusht; P4 396 Tests grün, `meta.py`/`server.py` ohne Diff |
+| 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | 4 | Review | läuft | Review der Commits 0c6c039/2fae2d1/e52ed16/d17fd0f gegen AK-1..AK-7; keine kritischen Befunde erwartet |
+| 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 3 | — | läuft | `Offen`-Filter mit 0 Tasks (15 Einträge): Welle + Feature bulk auf `Geschlossen`; Archiv-Log/unlesbar ohne Checkbox; Reload; Test-Bundle unter /tmp/opencode/a63-tester |
 | 5 | A63 Doku, Gate und Push | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | documenter | 3, 4 | — | Abnahme | offen | Doku in A62/README/Feature/Log, Commit+Push je Aufgabe, `task_status: zur Abnahme` |
 ## 2026-12-14
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
