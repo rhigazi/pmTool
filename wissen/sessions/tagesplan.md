@@ -15,10 +15,15 @@ schreibt diese Datei.
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
 | 1 | A63 Planung (TDD-Pakete) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | planner | — | — | Aufgabe-Freigabe | erledigt | `6e663fd` angenommen + `freigabe: true`, `d994d48` TDD-Plan P1–P5 und Status `geplant`; keine Blockade |
-| 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | erledigt | P1 `0c6c039`, P2 `2fae2d1`, P3 `e52ed16`, P4 `d17fd0f` — alle committet+pusht; P4 396 Tests grün, `meta.py`/`server.py` ohne Diff |
-| 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | — | Review | erledigt | Keine kritischen/mittleren Befunde; AK-1..AK-7 erfüllt; 396 Tests grün; `meta.py`/`server.py`/Frontend-Spiegel ohne Diff; drei niedrige Test-Tipps (P5/P6) |
-| 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 5 | — | läuft | `Offen`-Filter mit 0 Tasks (15 Einträge): Welle + Feature bulk auf `Geschlossen`; Archiv-Log/unlesbar ohne Checkbox; Reload; Test-Bundle unter /tmp/opencode/a63-tester |
-| 5 | A63 Doku, Gate und Push | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | documenter | 3 | 4 | Abnahme | läuft | P5-Doku (README/Feature/Log/Entscheidung/A62-Superseding) parallel zum Moli-Lauf; danach Gate, `task_status: zur Abnahme`, Commit+Push |
+| 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | erledigt | P1 `0c6c039`, P2 `2fae2d1`, P3 `e52ed16`, P4 `d17fd0f` — alle committet+pusht; A63 pausiert (Commit `954596b`), Rücknahme der A63-Commits läuft in A64 P1 |
+| 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | — | Review | erledigt | Review ohne kritische/mittlere Befunde (A63-Stand); mit A63 pausiert, nicht weitergeführt |
+| 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 5 | — | blockiert | durch A64 ersetzt (A63 pausiert, `954596b`) |
+| 5 | A63 Doku, Gate und Push | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | documenter | 3 | 4 | Abnahme | blockiert | durch A64 ersetzt (A63 pausiert, `954596b`) |
+| 6 | A64 Planung (TDD-Pakete) | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | planner | — | — | Aufgabe-Freigabe | erledigt | `491ccda` angenommen + `freigabe: true`, `954596b` TDD-Plan P1–P5 und Status `geplant`; keine Blockade |
+| 7 | A64 Umsetzung P1–P3 | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | coder | 6 | — | Aufgabe-Freigabe | läuft | P1 A63-Rücknahme, P2 UI-Filter `nurAufgaben` in `liste.js`, P3 bestehende UI-/DOM-Tests anpassen; beauftragt `8d11976`; kein Gesamtlauf-Gate |
+| 8 | A64 Review | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | reviewer | 7 | 9 | Review | offen | Prüft A63-Rücknahme, Aufgabenfilter in der Übersicht, Begleitblöcke und A62-Baseline |
+| 9 | A64 Tester (Moli-Szenario) | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | tester | 7 | 8 | — | offen | Moli-Szenario mit gemischtem Test-Bundle unter /tmp/opencode/a64-tester: Übersicht nur Tasks, Begleitblöcke, A62-Bulk, Regressionen |
+| 10 | A64 Doku, Gate und Push | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | documenter | 8, 9 | — | Abnahme | offen | P5 Doku/OKF (README, Feature, Spec, Log, Entscheidung, A63-Datei); danach Gate, `task_status: zur Abnahme`, Commit+Push |
 ## 2026-12-14
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
