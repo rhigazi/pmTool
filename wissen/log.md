@@ -1,6 +1,8 @@
 # Update-Log Wissensdatenbank
 ## 2026-12-18
 
+* **Update** (Master, Abnahme der Projektleitung) — **A64 und A65 abgenommen und abgeschlossen:** Die Projektleitung hat beide Aufgaben im Chat abgenommen („A64 und A65 abgenommen"). `task_status: abgeschlossen`, `phase: 8 Abgeschlossen`, `aktuell: ""`; beide im [Aufgaben-Index](/aufgaben/index.md) unter „Abgeschlossene Aufgaben". A64: Übersicht zeigt nur Aufgaben (`19b2930`, `4b2d75d`, `123c5d3`, Doku `db4617c`/`e0093e1`), A65: Tagesplan-Bestandstest auf Schnitt 2026-12-14 (`297f4ed`), `verify.sh` Exit 0.
+
 * **Update** (PM) — **A65 umgesetzt und zur Abnahme:** `297f4ed` bezieht den historischen Tagesplan-Test `test_t1_blocker_und_parallelitaet_abgebildet` auf den Schnitt `2026-12-14` (`tag`/`--tag`) und zieht den Spiegel `tools/tests/test_tagesplan_bestand.py` nach; Formatprüfungen bleiben am neuesten Schnitt. Tests: Bestand 4 passed, `test_t7` 1 passed, `bash definitions/verify.sh .` Exit 0; Review FREIGEGEBEN. [A65](/aufgaben/a65-tagesplan-bestandstest-tagesschnitt.md) auf `zur Abnahme`; [Index](/aufgaben/index.md) aktualisiert.
 
 * **Creation** (PM, Chat-Auftrag der Projektleitung) — **A65 Tagesplan-Bestandstest an neue Tagesschnitte anpassen:** Der Bestandstest `test_tagesplan_bestand.py` sucht die historischen Schritte A53/A58/A60 im neuesten Tagesschnitt und ist seit dem Schnitt 2026-12-18 rot (`verify.sh` rot, vorbestehend, nicht durch A64 verursacht). A65 prüft die Schritte gezielt im Schnitt 2026-12-14 (oder sucht den passenden Schnitt) und bleibt für künftige Tagesschnitte stabil. Angelegt und freigegeben; Details in [A65](/aufgaben/a65-tagesplan-bestandstest-tagesschnitt.md).

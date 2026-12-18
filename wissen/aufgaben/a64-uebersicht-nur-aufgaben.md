@@ -2,8 +2,8 @@
 type: Task
 title: "A64: Übersicht zeigt nur Aufgaben"
 description: "Die Übersichtstabelle listet ausschließlich Aufgaben (type: Task); Wellen, Tagesplan, Technische Spec, User Stories, Features und Dateien ohne Titel (Session-Logs) erscheinen dort nicht mehr."
-task_status: zur Abnahme
-phase: 7 Dokumentation
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
@@ -181,3 +181,4 @@ Keine offenen Fragen. Festgelegte Defaults: (a) Filterung in der UI (`liste.js`)
 - 2026-12-18 (tester): **Moli-Szenario BESTANDEN** (6/6 Schritte, 0 Produktfehler) — Tabelle/„Zuletzt geändert"/„Offene Rückfragen" nur Aufgaben, Wellen-Spalte/Filter korrekt, Tagesplan-Block/SVG sichtbar, A62-Bulk mit Aufgaben-Meldungen, andere Ansichten unverändert, Leerfall geprüft, keine Schreibzugriffe in `wissen/`. Test-Bundle `/tmp/opencode/a64-tester`. Hinweis: Suche „W2" liefert Tasks mit Welle W2 (bestehende Suchsemantik), keine Nicht-Task-Zeile.
 - 2026-12-18 (Projektleitung, Chat): A62 von der Projektleitung abgenommen und abgeschlossen (`124c74a`); die Statuswerte `wissen/wellen/w2.md` (`Offen`) und `wissen/projekt/technische-spec.md` (`status: aktuell`) sind zurückgesetzt (`5be3b33`, das frühere „beibehalten" ist überholt und im Entscheidungslog vermerkt). A63 wurde im Chat **abgeschlossen (verworfen)** — durch A64 ersetzt, Umsetzung in A64 zurückgenommen.
 - 2026-12-18 (documenter): **P5 umgesetzt** — README (Übersicht zeigt nur Aufgaben, A62-Bulk nur Aufgaben, A63 zurückgenommen), Feature `okf-projekt-manager-spa.md` (A64 umgesetzt/zur Abnahme, A63 verworfen, A62 abgeschlossen), Technische Spec (Listen-API: `/api/overview` generisch, UI filtert auf `type: Task`), Projekt-Log, Entscheidungslog, A63-/A64-Aufgaben und `wissen/aufgaben/index.md` aktualisiert. Status: `task_status: zur Abnahme`, `phase: 7 Dokumentation`, `aktuell: ""`. Doku-/Nahtests: `test_features.py`, `test_static.py`, `test_tagesplan_doku.py`, `test_graphify_doku.py` und `definitions/tools/tests/` → **791 passed, 2 failed** — beide Fehlschläge außerhalb der Doku und durch den geänderten Tagesplan des Masters bedingt (`test_tagesplan_bestand.py::test_t1_blocker_und_parallelitaet_abgebildet`: Schritt A53 P3 fehlt; `test_verteilung.py::test_t10_dev_repo_verify_gruen` folgt daraus, `verify.sh` Abschnitt 4). Offene Punkte: die drei niedrigen Review-Hinweise (nicht blockierend) und der Tagesplan-Test (nicht A64-Scope).
+- 2026-12-18 (Projektleitung, Chat): **abgenommen** — `task_status: abgeschlossen`, `phase: 8 Abgeschlossen`, `aktuell: ""`. Die drei niedrigen Review-Hinweise bleiben als optionale Nacharbeit notiert; sie blockieren die Abnahme nicht.
