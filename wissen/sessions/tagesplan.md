@@ -23,7 +23,7 @@ schreibt diese Datei.
 | 7 | A64 Umsetzung P1–P3 | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | coder | 6 | — | Aufgabe-Freigabe | erledigt | P1 `19b2930` (A63-Rücknahme), P2 `4b2d75d` (`nurAufgaben` + 17 neue Tests), P3 `123c5d3` (UI-Tests angepasst), Verlauf `5f3a44e`; Fokuslauf 609 passed, Nachbartests 431 passed; gepusht |
 | 8 | A64 Review | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | reviewer | 7 | 9 | Review | erledigt | FREIGEGEBEN: keine kritischen/mittleren Befunde; 609 Tests grün; A63-Rücknahme vollständig, Filter/Begleitblöcke/A62-Baseline korrekt; 3 niedrige Hinweise |
 | 9 | A64 Tester (Moli-Szenario) | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | tester | 7 | 8 | — | erledigt | Moli-Szenario BESTANDEN (6/6 Schritte, 0 Produktfehler, 609 Tests grün, Leerfall geprüft); Test-Bundle /tmp/opencode/a64-tester, keine Schreibzugriffe in wissen/ |
-| 10 | A64 Doku, Gate und Push | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | documenter | 8, 9 | — | Abnahme | läuft | P5 Doku/OKF (README, Feature, Spec, Log, Entscheidung, A63/A64-Datei, Index); danach Gate, `task_status: zur Abnahme`, Commit+Push |
+| 10 | A64 Doku, Gate und Push | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | documenter | 8, 9 | — | Abnahme | erledigt | P5 Doku/OKF committet+gepusht (`A64 P5`), Doku-/Nahtests 177 passed, `task_status: zur Abnahme`, A63 abgeschlossen (verworfen); Abnahme durch die Projektleitung ausstehend |
 ## 2026-12-14
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
