@@ -2,15 +2,17 @@
 type: Task
 title: "A63: Bulk-Auswahl auf alle Übersichtseinträge erweitern"
 description: "Die Mehrfachauswahl der Übersicht (A62) umfasst künftig alle lesbaren, nicht schreibgeschützten Einträge — nicht nur Aufgaben."
-task_status: geplant
+task_status: pausiert
 phase: 4 Umsetzung
 priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: TDD-Plan P1–P5 abgeschlossen; P1 und P2 parallel an coder vergeben"
+aktuell: ""
 freigabe: true
 ---
+> **Hinweis (PM, 2026-12-18):** Durch [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) („Übersicht nur Aufgaben") ersetzt und pausiert. Die Projektleitung hat entschieden, dass die Übersicht künftig nur `type: Task` anzeigt; A63 ist damit gegenstandslos. Keine weitere Umsetzung, keine weiteren Commits.
+
 # Ziel
 Die Projektleitung soll in der Übersicht beliebige Einträge gebündelt umstatusieren können — nicht nur Aufgaben. Die von A62 bekannte Auswahl mit Aktionsleiste, Zähler und den drei Statusknöpfen `Klarung`, `Geschlossen`, `Offen` bleibt unverändert; lediglich die Auswahlfähigkeit wird von `typ === "Task"` auf alle lesbaren, nicht schreibgeschützten Einträge erweitert.
 
