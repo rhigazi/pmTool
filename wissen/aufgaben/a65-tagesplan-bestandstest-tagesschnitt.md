@@ -2,13 +2,13 @@
 type: Task
 title: "A65: Tagesplan-Bestandstest an neue Tagesschnitte anpassen"
 description: "Der Bestandstest test_tagesplan_bestand.py bricht, sobald ein neuer Tagesschnitt oben im Tagesplan steht. Er soll die historischen Schritte A53/A58/A60 gezielt im Schnitt 2026-12-14 prüfen, ohne die Prüftiefe zu verlieren."
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: zur Abnahme
+phase: 7 Dokumentation
 priority: niedrig
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: P1 umgesetzt, verify.sh Exit 0; Review läuft"
+aktuell: ""
 freigabe: true
 ---
 # Ziel
@@ -46,3 +46,5 @@ Keine. Festgelegter Default: historischer Prüfschnitt 2026-12-14 (oder dynamisc
 # Verlauf
 - 2026-12-18 planner: Befundanalyse (`pruefe`/`naechster` mit `tag`/`--tag` vorhanden; historischer Schnitt hat keinen offenen Schritt) und Plan P1 erstellt; Status `geplant`, Phase `3 Freigabe`.
 - 2026-12-18 coder: P1 umgesetzt — `test_t1_blocker_und_parallelitaet_abgebildet` bindet `tagesplan.pruefe(bundle, tag="2026-12-14")` und beide `naechster`-CLI-Aufrufe (inkl. `kein offener Schritt`) an `--tag 2026-12-14`; Formatprüfungen bleiben am neuesten Schnitt, Spiegel `tools/tests/test_tagesplan_bestand.py` per `setup.sh --force` nachgezogen. Tests: `definitions/tools/tests/test_tagesplan_bestand.py` 4 passed, `definitions/tools/tests/test_verteilung.py::test_t7` 1 passed, `bash definitions/verify.sh .` Exit 0. Commit `297f4ed` (nicht gepusht).
+- 2026-12-18 reviewer: **FREIGEGEBEN** — keine kritischen/mittleren Befunde; niedriger Hinweis: fester Prüfschnitt `2026-12-14` ist laut Plan gewollt, der `naechster`-Zweig „Kandidat offen/blockiert“ ist in diesem Bestand nicht mehr erreichbar (verhaltensgleich, kein Fehler). AK-1..AK-3 erfüllt, Quelle und Spiegel byte-identisch, 4 passed.
+- 2026-12-18 PM: Abschluss — P1 umgesetzt und geprüft (`297f4ed`), `test_tagesplan_bestand.py` 4 passed, `test_t7` 1 passed, `bash definitions/verify.sh .` Exit 0; `task_status: zur Abnahme`, `phase: 7 Dokumentation`, `aktuell: ""`; Index/Projekt-Log nachgezogen.
