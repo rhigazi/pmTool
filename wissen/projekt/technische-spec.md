@@ -3,7 +3,7 @@ type: Specification
 title: Technische Spec
 description: Architektur, Technologien, Datenmodell, Schnittstellen und Start-/Test-Befehle der OKF-Projekt-Manager-SPA (Colab).
 tags: [projekt, spezifikation, architektur]
-status: aktuell
+status: Geschlossen
 ---
 
 # Überblick
