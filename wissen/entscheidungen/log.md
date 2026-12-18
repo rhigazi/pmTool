@@ -1,6 +1,18 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
+## 2026-12-18: A63 abgeschlossen (verworfen, durch A64 ersetzt)
+- **Aufgabe:** [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) / [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md)
+- **Entscheidung:** Die Projektleitung hat im Chat entschieden, A63 abzuschließen (verworfen). `task_status: abgeschlossen`, `phase: 8 Abgeschlossen`, `aktuell: ""`; A63 steht im [Aufgaben-Index](/aufgaben/index.md) unter „Abgeschlossene Aufgaben".
+- **Begründung:** Mit „Übersicht zeigt nur Aufgaben (`type: Task`)" ist die Erweiterung der Mehrfachauswahl auf alle Einträge gegenstandslos; die Umsetzung wurde in A64 zurückgenommen (`19b2930`, `4b2d75d`, `123c5d3`). Ein pausiertes Duplikat neben A64 ist nicht nötig.
+- **Auswirkung:** A63 bleibt als verworfene Aufgabe dokumentiert; A62 gilt unverändert (Auswahl nur für Aufgaben, Meldungen „Aufgabe/Aufgaben"). Durch den Abschluss ändert sich kein Code.
+
+## 2026-12-18: A64 – Filterung der Übersicht in der UI (Präzisierung)
+- **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md)
+- **Entscheidung:** Die Einschränkung der Übersicht auf Aufgaben (`type: Task`) findet in der UI statt (`definitions/app/static/js/liste.js`, Funktion `nurAufgaben`, positives Kriterium `typ === "Task"`), nicht im Server: `/api/overview` liefert weiterhin alle nicht-reservierten Einträge, `/api/aufgaben` und `/api/wellen` bleiben unverändert. Tabellenfilter, „Zuletzt geändert" und „Offene Rückfragen (Klarung)" zeigen konsistent nur Aufgaben; Wellen-Metadaten für Wellen-Filter und Spalte „Welle" werden vor der Filterung aus derselben `/api/overview`-Antwort gewonnen (kein Zusatz-Request), der Tagesplan-Block/SVG bleibt unabhängig davon.
+- **Begründung:** Eine Server-Filterung würde die Wellen-Metadaten aus `/api/overview` entfernen (die UI müsste `/api/wellen` zusätzlich laden — Bruch des Request-Budgets aus A31) und gültige Server-Vertragstests (`test_overview.py`, `test_api_lesen.py`, `test_e2e.py` u. a.) entwerten. Die UI-Filterung ist minimalinvasiv und hält `/api/overview` als generischen Bestand ehrlich. Es gibt keine zweite Typenliste im JS, nur das eine Kriterium `typ === "Task"`.
+- **Auswirkung:** Dokumentiert in [Technische Spec](/projekt/technische-spec.md), [README.md](/README.md) und [Feature OKF Projekt-Manager](/features/okf-projekt-manager-spa.md); Nebenwirkung: unlesbare Dateien (`typ: "unbekannt"`) erscheinen nicht mehr in der Übersichtstabelle, die Ansicht „Aufgaben" bleibt unverändert. Review FREIGEGEBEN, Moli-Szenario BESTANDEN (6/6 Schritte).
+
 ## 2026-12-18: Statusänderungen W2 und Technische Spec zurückgesetzt
 - **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) (Arbeitsbaum-Hinweis)
 - **Entscheidung:** Die Projektleitung hat im A64-Chat auf erneute Rückfrage entschieden, die zwischenzeitlichen Statusänderungen in `wissen/wellen/w2.md` (`status: Geschlossen`) und `wissen/projekt/technische-spec.md` (`status: Geschlossen`) **zurückzusetzen**: W2 steht wieder auf `Offen`, die Technische Spec wieder auf `status: aktuell`.

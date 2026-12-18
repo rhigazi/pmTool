@@ -2,8 +2,8 @@
 type: Task
 title: "A63: Bulk-Auswahl auf alle Übersichtseinträge erweitern"
 description: "Die Mehrfachauswahl der Übersicht (A62) umfasst künftig alle lesbaren, nicht schreibgeschützten Einträge — nicht nur Aufgaben."
-task_status: pausiert
-phase: 4 Umsetzung
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
@@ -11,7 +11,7 @@ owner: ai
 aktuell: ""
 freigabe: true
 ---
-> **Hinweis (PM, 2026-12-18):** Durch [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) („Übersicht nur Aufgaben") ersetzt und pausiert. Die Projektleitung hat entschieden, dass die Übersicht künftig nur `type: Task` anzeigt; A63 ist damit gegenstandslos. Keine weitere Umsetzung, keine weiteren Commits.
+> **Hinweis (PM, 2026-12-18):** Durch [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) („Übersicht nur Aufgaben") ersetzt und **abgeschlossen (verworfen)**. Die Projektleitung hat entschieden, dass die Übersicht künftig nur `type: Task` anzeigt; A63 ist damit gegenstandslos. Die Umsetzung wurde in A64 zurückgenommen (`19b2930`, `4b2d75d`, `123c5d3`); keine weitere Umsetzung, keine weiteren Commits.
 
 # Ziel
 Die Projektleitung soll in der Übersicht beliebige Einträge gebündelt umstatusieren können — nicht nur Aufgaben. Die von A62 bekannte Auswahl mit Aktionsleiste, Zähler und den drei Statusknöpfen `Klarung`, `Geschlossen`, `Offen` bleibt unverändert; lediglich die Auswahlfähigkeit wird von `typ === "Task"` auf alle lesbaren, nicht schreibgeschützten Einträge erweitert.
@@ -166,3 +166,7 @@ Voraussetzung: eigene Flask-Instanz mit Test-Bundle unter `/tmp/opencode/a63-tes
 ## Offene Fragen und Defaults
 
 Keine offenen Fragen. Übernommene Defaults aus der Aufgaben-Datei: (a) ausgeschlossen sind nur `schreibgeschuetzt: true` und unlesbare Einträge; (b) Wellen sind bulk-fähig, ihr `freigabe`-Feld bleibt unverändert und weiterhin nicht über die App setzbar; (c) Erfolgsmeldungen sagen „Einträge“, nicht „Aufgaben“; (d) Datei-Sperren (409) bleiben die Barriere auch ohne `X-Session-Id`, der Menschen-Kanal der UI bleibt unblockiert.
+
+# Verlauf
+
+- 2026-12-18 (Projektleitung, Chat): A63 durch A64 („Übersicht zeigt nur Aufgaben") ersetzt und gestoppt; die Projektleitung hat im Chat entschieden, **A63 abzuschließen (verworfen)**. Status `abgeschlossen`, `phase: 8 Abgeschlossen`, `aktuell: ""`. Die Umsetzung (P1–P4) wurde in A64 zurückgenommen (`19b2930`, `4b2d75d`, `123c5d3`); A62 gilt unverändert (Auswahl nur für Aufgaben, Meldungen „Aufgabe/Aufgaben"). Keine weitere Umsetzung.

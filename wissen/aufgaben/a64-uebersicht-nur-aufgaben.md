@@ -2,13 +2,13 @@
 type: Task
 title: "A64: Übersicht zeigt nur Aufgaben"
 description: "Die Übersichtstabelle listet ausschließlich Aufgaben (type: Task); Wellen, Tagesplan, Technische Spec, User Stories, Features und Dateien ohne Titel (Session-Logs) erscheinen dort nicht mehr."
-task_status: in Umsetzung
-phase: 4 Umsetzung
+task_status: zur Abnahme
+phase: 7 Dokumentation
 priority: hoch
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: P1–P3 umgesetzt (609 Tests grün), Review und Moli-Test laufen parallel"
+aktuell: ""
 freigabe: true
 ---
 # Ziel
@@ -177,3 +177,7 @@ Keine offenen Fragen. Festgelegte Defaults: (a) Filterung in der UI (`liste.js`)
 - 2026-12-18 (planner): TDD-Plan P1–P5 erstellt — Ansatzentscheidung **UI-Filterung in `liste.js`** (Server/APIs unverändert, Wellen-Metadaten aus Rohantwort, Begleitblöcke konsistent nur Aufgaben), Rücknahme A63 (`0c6c039`, `2fae2d1`, `e52ed16`, Testnachlauf `d17fd0f`: `lesbar` weg, `istAuswahlfaehig`/Meldungen zurück auf A62, `test_lesbar_server.py` löschen, A63-Tests entfernen), neue Tests in `test_uebersicht_nur_aufgaben.py`, Anpassung bestehender UI-Tests, Moli-Szenario und Doku-Paket. `task_status: geplant`, `phase: 3 Freigabe`, `aktuell: ""`; keine Code-/Doku-Änderung außerhalb dieser Aufgabe. Nächster Schritt: Freigabe-/Beauftragungsentscheidung des PM; Umsetzung P1 → P2 → P3 → (P4 ∥ P5).
 - 2026-12-18 (coder): P1–P3 umgesetzt (TDD: neue Tests zuerst rot, danach grün). P1 `19b2930`: A63-Rücknahme — `lesbar` aus `overview.py` entfernt, `liste.js`/`test_mehrfach_status_ui.py`/`test_meta.py` auf A62-Stand `84636b7` zurückgesetzt, `test_lesbar_server.py` gelöscht, Vertrags-/Resttest in `test_overview.py`. P2 `4b2d75d`: `nurAufgaben` in `liste.js`; Übersicht filtert Tabelle/„Zuletzt geändert“/„Offene Rückfragen“ auf `typ === "Task"`, Wellen-Metadaten aus Rohantwort ohne Zusatz-Request; neue `test_uebersicht_nur_aufgaben.py` (17 Tests). P3 `123c5d3`: bestehende UI-/DOM-Tests (`test_suche.py`, `test_welle_spalte.py`, `test_mehrfach_status_ui.py`, `test_arbeitsstand_ui.py`, `test_freigabe_ui.py`, `test_welle_zuordnung.py`) an die neue Übersichtssemantik angepasst. Fokus-Testlauf: 609 passed, 0 failed.
 - 2026-12-18 (PM): Statusänderungen `wissen/wellen/w2.md` (`Offen` → `Geschlossen`) und `wissen/projekt/technische-spec.md` (`aktuell` → `Geschlossen`) wurden zwischenzeitlich als „beibehalten“ notiert; auf erneute Rückfrage im A64-Chat hat die Projektleitung **beide zurückgesetzt** (W2 `Offen`, Technische Spec `status: aktuell`, Commit folgt). P5 übernimmt diesen Stand und dokumentiert ihn. Keine offenen Fragen mehr.
+- 2026-12-18 (reviewer): **FREIGEGEBEN** — keine kritischen oder mittleren Befunde. Drei niedrige Hinweise (nicht blockierend): `istAuswahlfaehig` in `liste.js` nutzt das Literal `"Task"` statt `TYP_AUFGABE`; ungenutzte Testvariable `zuletztTexte` in `test_uebersicht_nur_aufgaben.py`; Hinweis zur entfallenen `test_meta.py`-Regression (planmäßig, durch P1-Rücknahme). Tests: Fokuslauf 609 passed, Nachbartests 431 passed, 0 failed.
+- 2026-12-18 (tester): **Moli-Szenario BESTANDEN** (6/6 Schritte, 0 Produktfehler) — Tabelle/„Zuletzt geändert"/„Offene Rückfragen" nur Aufgaben, Wellen-Spalte/Filter korrekt, Tagesplan-Block/SVG sichtbar, A62-Bulk mit Aufgaben-Meldungen, andere Ansichten unverändert, Leerfall geprüft, keine Schreibzugriffe in `wissen/`. Test-Bundle `/tmp/opencode/a64-tester`. Hinweis: Suche „W2" liefert Tasks mit Welle W2 (bestehende Suchsemantik), keine Nicht-Task-Zeile.
+- 2026-12-18 (Projektleitung, Chat): A62 von der Projektleitung abgenommen und abgeschlossen (`124c74a`); die Statuswerte `wissen/wellen/w2.md` (`Offen`) und `wissen/projekt/technische-spec.md` (`status: aktuell`) sind zurückgesetzt (`5be3b33`, das frühere „beibehalten" ist überholt und im Entscheidungslog vermerkt). A63 wurde im Chat **abgeschlossen (verworfen)** — durch A64 ersetzt, Umsetzung in A64 zurückgenommen.
+- 2026-12-18 (documenter): **P5 umgesetzt** — README (Übersicht zeigt nur Aufgaben, A62-Bulk nur Aufgaben, A63 zurückgenommen), Feature `okf-projekt-manager-spa.md` (A64 umgesetzt/zur Abnahme, A63 verworfen, A62 abgeschlossen), Technische Spec (Listen-API: `/api/overview` generisch, UI filtert auf `type: Task`), Projekt-Log, Entscheidungslog, A63-/A64-Aufgaben und `wissen/aufgaben/index.md` aktualisiert. Status: `task_status: zur Abnahme`, `phase: 7 Dokumentation`, `aktuell: ""`. Doku-/Nahtests grün (siehe Abschlussbericht P5). Offene Punkte: nur die drei niedrigen Review-Hinweise (nicht blockierend).
