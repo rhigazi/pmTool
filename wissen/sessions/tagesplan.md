@@ -15,7 +15,7 @@ schreibt diese Datei.
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
 | 1 | A63 Planung (TDD-Pakete) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | planner | — | — | Aufgabe-Freigabe | erledigt | `6e663fd` angenommen + `freigabe: true`, `d994d48` TDD-Plan P1–P5 und Status `geplant`; keine Blockade |
-| 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | läuft | P1 `0c6c039` (5+105 Tests grün), P2 `2fae2d1` (32+99 Tests grün) committet+pusht; P3 (Meldungen/Schreibflüsse) läuft; P4 → P5 folgen; kein Gesamtlauf-Gate |
+| 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | läuft | P1 `0c6c039` (5+105), P2 `2fae2d1` (32+99), P3 `e52ed16` (40+104) Tests grün, alle committet+pusht; P4 (Regressionen/Servernachweis ohne `meta.py`-Diff) läuft; P5 Doku folgt; kein Gesamtlauf-Gate |
 | 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | 4 | Review | offen | Keine kritischen Befunde; A62-Schreibweg/Meldungen unverändert |
 | 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 3 | — | offen | `Offen`-Filter mit 0 Tasks: Welle + Feature bulk auf `Geschlossen`; Archiv-Log/unlesbar ohne Checkbox; Reload |
 | 5 | A63 Doku, Gate und Push | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | documenter | 3, 4 | — | Abnahme | offen | Doku in A62/README/Feature/Log, Commit+Push je Aufgabe, `task_status: zur Abnahme` |
