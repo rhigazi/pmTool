@@ -1,6 +1,12 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
+## 2026-12-18: A63 – Bulk-Auswahl auf alle Übersichtseinträge erweitern
+- **Aufgabe:** [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md)
+- **Entscheidung:** Die Projektleitung hat auf PM-Rückfrage hin entschieden, die Mehrfachauswahl der Übersicht nicht auf `typ: Task` zu beschränken, sondern auf **alle lesbaren, nicht schreibgeschützten Einträge** (Wellen, Features, Plan, Concept, Playbook, Tagesplan, Logs) zu erweitern. Unlesbare Einträge und `schreibgeschuetzt: true` bleiben ohne Checkbox. Die Aufgabe wird als A63 angelegt und mit `freigabe: true` ausdrücklich im Chat freigegeben; A62s Auswahlregel wird ersetzt (superseded), Schreibweg, Meldungen und Teilfehler-Semantik bleiben unverändert.
+- **Begründung:** Im `Offen`-Filter der laufenden App sind 15 Einträge sichtbar, davon kein Task — die A62-Bulk-Funktion war damit praktisch unsichtbar und die Projektleitung konnte die angezeigten „Tickets" nicht gebündelt schließen. `meta.setzen` akzeptiert bereits jede nicht reservierte `.md`-Datei und schreibt `status` ohne `task_status`; die Server-Schreibregeln müssen nicht geändert werden. Die Auswahlfähigkeit war eine UI-Design-Entscheidung (A62 AK-1/AK-2), keine technische Grenze.
+- **Auswirkung:** Neue Aufgabe A63 mit TDD-Planung und eigenem Gate; additive Lese-Felder `lesbar` in den Listen-APIs, Änderung an `liste.js`/Tests, Doku-Nachzug in A62, README, Feature-Übersicht und Projekt-Log. `freigabe` bleibt Menschen-Recht (403), Datei-Sperren (409) und Schreibschutz (403) bleiben zweite Barriere. Keine neue Abhängigkeit, kein Batch-Endpunkt.
+
 ## 2026-12-17: A62 – Sequenzielle POST /api/meta-Aufrufe statt Batch-Endpunkt
 - **Aufgabe:** [A62](/aufgaben/a62-mehrfach-status-aenderung.md)
 - **Entscheidung:** Der Mehrfach-Statuswechsel in der Übersicht ruft `POST /api/meta` je ausgewählter Datei sequenziell aus `liste.js` auf und sendet nur `{ path, status }` (kein `freigabe`); ein Batch-Endpunkt in `server.py`/`meta.py` wird nicht gebaut. Einzige additive API-Änderung ist das Lese-Signal `schreibgeschuetzt` in den Listeneinträgen (`/api/overview`, `/api/aufgaben`, `/api/wellen`).
