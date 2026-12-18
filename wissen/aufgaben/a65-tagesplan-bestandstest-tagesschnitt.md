@@ -2,13 +2,13 @@
 type: Task
 title: "A65: Tagesplan-Bestandstest an neue Tagesschnitte anpassen"
 description: "Der Bestandstest test_tagesplan_bestand.py bricht, sobald ein neuer Tagesschnitt oben im Tagesplan steht. Er soll die historischen Schritte A53/A58/A60 gezielt im Schnitt 2026-12-14 prüfen, ohne die Prüftiefe zu verlieren."
-task_status: offen
-phase: 2 Planung
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: niedrig
-assigned_to: planner
+assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "PM: Nacharbeit aus rotem Bestandstest angelegt; Planung folgt"
+aktuell: "coder: P1 Testfix Tagesschnitt 2026-12-14"
 freigabe: true
 ---
 # Ziel
@@ -30,3 +30,18 @@ Keine. Festgelegter Default: historischer Prüfschnitt 2026-12-14 (oder dynamisc
 
 # Freigabe
 `freigabe: true` — ausdrücklicher Chat-Auftrag der Projektleitung vom 2026-12-18 (Antwort „A65 anlegen und freigeben“ auf die PM-Rückfrage zum roten Bestandstest). Keine Wellen-Zuordnung.
+
+# Planung
+
+**Ansatz:** Kleinster robuster Fix nur im Bestandstest. `test_t1_blocker_und_parallelitaet_abgebildet` bindet sich explizit an den historischen Schnitt `2026-12-14`: `tagesplan.pruefe(bundle, tag="2026-12-14")` und beide `tagesplan.main(["naechster", ...])`-Aufrufe (inklusive `kein offener Schritt`-Zweig) mit `--tag 2026-12-14`. Formatprüfungen (`frontmatter`, `neun Spalten`, `bestandsplan_pruefung_gruen`) bleiben am neuesten Schnitt. `definitions/tools/tagesplan.py` bleibt unverändert; `tag` und `--tag` existieren bereits. Geprüft: Schnitt `2026-12-14` liefert `OK: 10 Schritte, keine Befunde`, `naechster` dort Exit 1 (`kein offener Schritt`) — deshalb muss der `None`-Zweig den historischen Tag an die CLI geben.
+
+**P1 (hoch, 1 Datei, kein Konflikt): Historischen Schnitt im Bestands-T1 verankern**
+- Datei: `definitions/tools/tests/test_tagesplan_bestand.py`
+- Änderung: In `test_t1_blocker_und_parallelitaet_abgebildet` `bericht = tagesplan.pruefe(bundle, tag="2026-12-14")` setzen und beiden `tagesplan.main(["naechster", ...])`-Aufrufen `"--tag", "2026-12-14"` ergänzen. Prüfungen (Status A53-P3, Blocker, Parallelität A58/A60-P4, `naechster`-Kandidat inkl. Blockergrund) bleiben unverändert.
+- Testfall (Red → Green): `python3 -m pytest definitions/tools/tests/test_tagesplan_bestand.py::test_t1_blocker_und_parallelitaet_abgebildet -q` — vorher rot (`A53 P3 fehlt im Tagesplan`), nachher grün; alle vier Tests der Datei grün. Verifikation: `python3 -m pytest definitions/tools/tests/test_tagesplan_bestand.py -q` und `bash definitions/verify.sh .`.
+- Szenario/Abnahme: Neuer Tagesschnitt oben in `wissen/sessions/tagesplan.md` ändert weder Formatprüfungen (prüfen weiter `abschnitte[0]`) noch den historischen T1-Blocker-Test.
+
+**Risiken:** Das Datum `2026-12-14` ist fest verdrahtet; wird der Schnitt später aus `tagesplan.md` entfernt, schlägt der Test bewusst laut fehl (gewollt, statt still zu überspringen). Kein Eingriff in Tagesplan-Dateien, Log oder Produktcode.
+
+# Verlauf
+- 2026-12-18 planner: Befundanalyse (`pruefe`/`naechster` mit `tag`/`--tag` vorhanden; historischer Schnitt hat keinen offenen Schritt) und Plan P1 erstellt; Status `geplant`, Phase `3 Freigabe`.
