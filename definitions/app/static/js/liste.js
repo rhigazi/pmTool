@@ -15,6 +15,8 @@ const WELLE_SPALTE = "Welle";
 // Top 5 zuletzt geänderte Punkte gemäß US-1-AC4.
 const ZULETZT_ANZAHL = 5;
 const KEINE_ANGABE = "—";
+// A64: API-Typwert für Aufgaben; die Übersicht führt nur diese Einträge.
+const TYP_AUFGABE = "Task";
 // A28: Marke für Aufgaben ohne gültige Kennung (``neu`` aus der Lese-API).
 const MARKE_NEU = "neu";
 // A29: Freigabe-Status der Wellen in der Titel-Zelle (nur Wellen-Ansicht, keine neue Spalte).
@@ -58,6 +60,7 @@ const ANSICHTEN = {
     freigabeMarke: false,
     suche: "suche-uebersicht",
     zuruecksetzen: "filter-zuruecksetzen",
+    nurAufgaben: true,
   },
   wellen: {
     pfad: "/api/wellen",
@@ -136,6 +139,16 @@ function passtZurSuche(eintrag, begriffe) {
 
   const text = normalisiere(SUCHFELDER.map((feld) => eintrag?.[feld]).join("\n"));
   return begriffe.every((begriff) => text.includes(begriff));
+}
+
+/**
+ * A64: Behält nur Aufgaben (``typ === "Task"``); Nichtlisten werden
+ * unverändert durchgereicht, die Eingabe bleibt unberührt.
+ */
+export function nurAufgaben(eintraege) {
+  return Array.isArray(eintraege)
+    ? eintraege.filter((eintrag) => eintrag?.typ === TYP_AUFGABE)
+    : eintraege;
 }
 
 /**
@@ -1190,17 +1203,20 @@ async function ladeListe(basis) {
   if (basis === "uebersicht") montiereAuswahlLeiste();
 
   const daten = await getJson(konfiguration.pfad);
-  // Rohe Antwort pro Ansicht merken: Fehler-/Formatzustand bleibt so auch bei
-  // Filteränderungen erhalten, bis neu geladen wird.
-  datenProAnsicht.set(basis, daten ?? null);
   // A31-H1: Den Titel-Cache unabhängig vom Filterformular füllen — sonst zeigt die
   // Spalte „Welle" Pfade, wenn das Formular fehlt. Bei Fehlern bleibt der Cache.
+  // A64: Wellen-Metadaten stammen aus der Rohantwort, bevor die Übersicht auf
+  // Aufgaben eingeschränkt wird; so bleiben Titel und Filter ohne Zusatz-Request.
   wellenProAnsicht.set(basis, Array.isArray(daten) ? ermittleWellen(basis, daten) : []);
+  const eintraege = konfiguration.nurAufgaben ? nurAufgaben(daten) : daten;
+  // Gefilterte Anzeigeantwort pro Ansicht merken: Fehler-/Formatzustand bleibt
+  // so auch bei Filteränderungen erhalten, bis neu geladen wird.
+  datenProAnsicht.set(basis, eintraege ?? null);
   montiereWellenFilter(basis, daten ?? null);
   wendeFilterAn(basis);
 
   if (basis === "uebersicht") {
-    zeichneUebersichtZusatz(daten ?? null);
+    zeichneUebersichtZusatz(eintraege ?? null);
     await ladeTagesplan();
   }
   return daten;
