@@ -1,11 +1,18 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
-## 2026-12-18: Statusänderungen W2 und Technische Spec beibehalten
+## 2026-12-18: Statusänderungen W2 und Technische Spec zurückgesetzt
+- **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) (Arbeitsbaum-Hinweis)
+- **Entscheidung:** Die Projektleitung hat im A64-Chat auf erneute Rückfrage entschieden, die zwischenzeitlichen Statusänderungen in `wissen/wellen/w2.md` (`status: Geschlossen`) und `wissen/projekt/technische-spec.md` (`status: Geschlossen`) **zurückzusetzen**: W2 steht wieder auf `Offen`, die Technische Spec wieder auf `status: aktuell`.
+- **Begründung:** Es gab zwei widersprüchliche Chat-Antworten („behalten“ in der parallelen A63-Session vs. „Beide zurücksetzen“ im A64-Chat). Die Projektleitung hat auf ausdrückliche Rückfrage zum Widerspruch „Beide zurücksetzen“ bestätigt; frühere Commit `31dc90f` („beibehalten“) ist damit überholt.
+- **Auswirkung:** Der alte Eintrag „Statusänderungen W2 und Technische Spec beibehalten“ ist überholt; A64 P5 dokumentiert den zurückgesetzten Stand, keine weitere Statusänderung an beiden Dateien.
+
+## 2026-12-18: Statusänderungen W2 und Technische Spec beibehalten (überholt)
 - **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) (Arbeitsbaum-Hinweis)
 - **Entscheidung:** Die Projektleitung hat auf PM-Rückfrage entschieden, die im Arbeitsbaum vorliegenden Statusänderungen in `wissen/wellen/w2.md` (`status: Offen` → `Geschlossen`) und `wissen/projekt/technische-spec.md` (`status: aktuell` → `Geschlossen`) **beizubehalten**.
 - **Begründung:** Ausdrückliche Chat-Antwort der Projektleitung („behalten“); die Änderungen sind damit beabsichtigt und keine Altlast aus A63.
 - **Auswirkung:** A64 P5 setzt die beiden Dateien nicht auf den Ausgangswert zurück; sie werden mit der A64-Doku übernommen.
+- **Überholt:** Durch den neueren Eintrag „Statusänderungen W2 und Technische Spec zurückgesetzt“ (Projektleitung im A64-Chat) aufgehoben.
 
 ## 2026-12-18: A64 – Übersicht zeigt nur Aufgaben; A63 gestoppt
 - **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md)
