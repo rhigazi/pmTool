@@ -1,6 +1,12 @@
 # Entscheidungslog
 
 Alle Projektentscheidungen, neueste zuerst. Format: `## YYYY-MM-DD: Titel` mit **Entscheidung**, **Begründung** und **Auswirkung**.
+## 2026-12-18: Statusänderungen W2 und Technische Spec beibehalten
+- **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) (Arbeitsbaum-Hinweis)
+- **Entscheidung:** Die Projektleitung hat auf PM-Rückfrage entschieden, die im Arbeitsbaum vorliegenden Statusänderungen in `wissen/wellen/w2.md` (`status: Offen` → `Geschlossen`) und `wissen/projekt/technische-spec.md` (`status: aktuell` → `Geschlossen`) **beizubehalten**.
+- **Begründung:** Ausdrückliche Chat-Antwort der Projektleitung („behalten“); die Änderungen sind damit beabsichtigt und keine Altlast aus A63.
+- **Auswirkung:** A64 P5 setzt die beiden Dateien nicht auf den Ausgangswert zurück; sie werden mit der A64-Doku übernommen.
+
 ## 2026-12-18: A64 – Übersicht zeigt nur Aufgaben; A63 gestoppt
 - **Aufgabe:** [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md)
 - **Entscheidung:** Die Projektleitung hat auf die PM-Rückfrage zum Screenshot der Übersicht („die Liste zeigt Aufgaben die keine Aufgaben sind“) entschieden: Die Übersicht zeigt künftig **nur Aufgaben** (`type: Task`). Wellen, Tagesplan, Technische Spec, User Stories, Features und Dateien ohne Titel (Session-Logs) erscheinen nicht mehr in der Übersichtstabelle. A63 (Bulk-Auswahl auf alle Übersichtseinträge erweitern) ist damit überholt und wird gestoppt; die bereits gepushten A63-Commits `0c6c039`, `2fae2d1` und `e52ed16` werden in A64 zurückgenommen. A64 wird mit `freigabe: true` ausdrücklich im Chat freigegeben.
