@@ -2,13 +2,13 @@
 type: Task
 title: "A64: Übersicht zeigt nur Aufgaben"
 description: "Die Übersichtstabelle listet ausschließlich Aufgaben (type: Task); Wellen, Tagesplan, Technische Spec, User Stories, Features und Dateien ohne Titel (Session-Logs) erscheinen dort nicht mehr."
-task_status: geplant
-phase: 3 Freigabe
+task_status: in Umsetzung
+phase: 4 Umsetzung
 priority: hoch
-assigned_to: planner
+assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: ""
+aktuell: "coder: P1 A63-Rücknahme, P2 UI-Filter, P3 Testanpassung"
 freigabe: true
 ---
 # Ziel
