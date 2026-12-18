@@ -2,8 +2,8 @@
 type: Task
 title: "A62: Mehrere Aufgaben in der Übersicht auf einmal umstatusieren"
 description: "In der Übersichtsliste mehrere Aufgaben auswählen und ihren Status gebündelt ändern (z. B. Klarung → Geschlossen oder Offen), ohne die Liste zu verlassen."
-task_status: zur Abnahme
-phase: 7 Dokumentation
+task_status: abgeschlossen
+phase: 8 Abgeschlossen
 priority: normal
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
@@ -174,3 +174,4 @@ Keine. Festgelegte Defaults: (a) nur `typ === "Task"` ohne `schreibgeschuetzt: t
 - 2026-12-17 (reviewer): Review P5 **ohne kritische Befunde** (122 fokussierte Tests grün). Kleine, nicht blockierende Hinweise: Kombination von Teilfehler- und Neulade-Fehler-Meldung im Randfall, Truthiness-Annahme bei 204-Antworten, Titel-Fallback „—“ statt „ohne Titel“, Filter während Busy optional sperren, expliziter Pfad-Ausschluss im Test.
 - 2026-12-17 (tester): Moli-Szenario gegen eigene Flask-Instanz mit Test-Bundle unter `/tmp/opencode/a62-tester` **vollständig bestanden** (Screenshots/JSON dort): Checkboxen nur für auswahlfähige Aufgaben, Aktionsleiste/Zähler, zwei Klarung-Aufgaben → Geschlossen (2 sequentielle POST /api/meta), Einzel-Rückweg Offen inkl. Reload, Erhalt von Filter/Suche/Welle, Schutz-/Teilfehlerfall (200/403 mit getrennten Meldungen und Auswahl der fehlgeschlagenen Aufgabe), Regression Detail/Wellen/Aufgaben/Tagesplan. Fokussierte Tests **334 passed**, zuvor fokussiert **209 passed**. Hinweis: Eine reine A50-Session-Sperre blockiert den Menschen-Kanal der UI nicht (kein X-Session-Id-Header, 409 nur mit Session-Header); kein A62-Produktfehler.
 - 2026-12-17 (PM): Aufgaben-Gate erfüllt — P1–P6 umgesetzt, Review P1–P5 ohne kritische Befunde, Moli-Szenario grün, TDD-/Nachbartests grün, Doku/OKF gepflegt, Commits `14dc4ba`, `a18dc9c`, `8bdc2ff` plus Doku-Commit gepusht. `task_status: zur Abnahme`, `phase: 7 Dokumentation`, `aktuell: ""`; Abnahme durch die Projektleitung ausstehend.
+- 2026-12-18 (Projektleitung, Chat): **abgenommen** („A62 Abgenommen"). Status `abgeschlossen`, `phase: 8 Abgeschlossen`, Live-Status geleert. Die Umsetzung bleibt unverändert; A63 (Auswahl auf alle Einträge) wurde durch A64 ersetzt und gestoppt — die A62-Auswahlregel (`typ: Task`) bleibt damit bestehen.
