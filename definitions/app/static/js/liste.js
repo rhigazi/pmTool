@@ -1037,15 +1037,15 @@ function titelListe(pfade, titelProPfad) {
 }
 
 function erfolgsMeldung(anzahl, status) {
-  const aufgaben = anzahl === 1 ? "Aufgabe" : "Aufgaben";
-  return `${anzahl} ${aufgaben} auf „${status}“ gesetzt.`;
+  const eintraege = anzahl === 1 ? "Eintrag" : "Einträge";
+  return `${anzahl} ${eintraege} auf „${status}“ gesetzt.`;
 }
 
 function fehlerMeldung(geaendert, fehlgeschlagen, titelProPfad) {
   const geaendertTeil =
     geaendert.length > 0
       ? `Geändert (${geaendert.length}): ${titelListe(geaendert, titelProPfad)}.`
-      : "Keine Aufgabe geändert.";
+      : "Kein Eintrag geändert.";
   return `${geaendertTeil} Nicht geändert (${fehlgeschlagen.length}): ${titelListe(
     fehlgeschlagen,
     titelProPfad,
@@ -1053,10 +1053,10 @@ function fehlerMeldung(geaendert, fehlgeschlagen, titelProPfad) {
 }
 
 /**
- * Schreibt den Status aller ausgewählten Aufgaben sequenziell über den
- * Menschen-Kanal `POST /api/meta` (nur `path` und `status`, A62). Bei Erfolg
+ * Schreibt den Status aller ausgewählten Einträge sequenziell über den
+ * Menschen-Kanal `POST /api/meta` (nur `path` und `status`, A62/A63). Bei Erfolg
  * wird die Übersicht unter Erhalt der Filter neu geladen; Fehler werden je
- * Aufgabe gesammelt und klar getrennt gemeldet.
+ * Eintrag gesammelt und klar getrennt gemeldet.
  */
 async function setzeStatusFuerAuswahl(status) {
   if (statusAktionAktiv || auswahlUebersicht.size === 0) return;
