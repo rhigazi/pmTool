@@ -8,7 +8,7 @@ priority: niedrig
 assigned_to: coder
 feature: /features/okf-projekt-manager-spa.md
 owner: ai
-aktuell: "coder: P1 Testfix Tagesschnitt 2026-12-14"
+aktuell: "PM: P1 umgesetzt, verify.sh Exit 0; Review läuft"
 freigabe: true
 ---
 # Ziel
@@ -45,3 +45,4 @@ Keine. Festgelegter Default: historischer Prüfschnitt 2026-12-14 (oder dynamisc
 
 # Verlauf
 - 2026-12-18 planner: Befundanalyse (`pruefe`/`naechster` mit `tag`/`--tag` vorhanden; historischer Schnitt hat keinen offenen Schritt) und Plan P1 erstellt; Status `geplant`, Phase `3 Freigabe`.
+- 2026-12-18 coder: P1 umgesetzt — `test_t1_blocker_und_parallelitaet_abgebildet` bindet `tagesplan.pruefe(bundle, tag="2026-12-14")` und beide `naechster`-CLI-Aufrufe (inkl. `kein offener Schritt`) an `--tag 2026-12-14`; Formatprüfungen bleiben am neuesten Schnitt, Spiegel `tools/tests/test_tagesplan_bestand.py` per `setup.sh --force` nachgezogen. Tests: `definitions/tools/tests/test_tagesplan_bestand.py` 4 passed, `definitions/tools/tests/test_verteilung.py::test_t7` 1 passed, `bash definitions/verify.sh .` Exit 0. Commit `297f4ed` (nicht gepusht).

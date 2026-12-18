@@ -25,7 +25,7 @@ schreibt diese Datei.
 | 9 | A64 Tester (Moli-Szenario) | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | tester | 7 | 8 | — | erledigt | Moli-Szenario BESTANDEN (6/6 Schritte, 0 Produktfehler, 609 Tests grün, Leerfall geprüft); Test-Bundle /tmp/opencode/a64-tester, keine Schreibzugriffe in wissen/ |
 | 10 | A64 Doku, Gate und Push | [A64](/aufgaben/a64-uebersicht-nur-aufgaben.md) | documenter | 8, 9 | — | Abnahme | erledigt | P5 Doku/OKF committet+gepusht (`db4617c`, `e0093e1`), Doku-/Nahtests 177 passed, `task_status: zur Abnahme`, A63 abgeschlossen (verworfen); Abnahme durch die Projektleitung ausstehend |
 | 11 | A65 Planung (TDD) | [A65](/aufgaben/a65-tagesplan-bestandstest-tagesschnitt.md) | planner | — | — | Aufgabe-Freigabe | erledigt | Plan P1: `pruefe(..., tag="2026-12-14")` und `naechster --tag 2026-12-14` im historischen Test; `7d46473` Status geplant, Umsetzung beauftragt |
-| 12 | A65 Umsetzung + verify | [A65](/aufgaben/a65-tagesplan-bestandstest-tagesschnitt.md) | coder | 11 | — | Aufgabe-Freigabe | läuft | Testfix nur in `test_tagesplan_bestand.py`; Nachweis `test_tagesplan_bestand.py`, `definitions/tools/tests/`, `verify.sh` |
+| 12 | A65 Umsetzung + verify | [A65](/aufgaben/a65-tagesplan-bestandstest-tagesschnitt.md) | coder | 11 | — | Aufgabe-Freigabe | erledigt | `297f4ed` (Quelle+Spiegel `test_tagesplan_bestand.py`): Bestand 4 passed, `test_t7` 1 passed, `verify.sh` Exit 0 |
 | 13 | A65 Doku/Abschluss | [A65](/aufgaben/a65-tagesplan-bestandstest-tagesschnitt.md) | documenter | 12 | — | Abnahme | offen | Verlauf/Log/Index; danach zur Abnahme, Commit+Push |
 ## 2026-12-14
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
