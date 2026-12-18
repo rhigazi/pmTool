@@ -1,7 +1,7 @@
 ---
 type: Tagesplan
 title: "Tagesplan"
-stand: 2026-12-15
+stand: 2026-12-18
 ---
 # Tagesplan des Masters
 Verbindlicher Tagesablauf des Masters: Schritte in topologischer Reihenfolge,
@@ -11,6 +11,14 @@ verlinkten Aufgaben-Dateien.
 Neuester Tagesschnitt oben. Prüfen mit `python3 tools/tagesplan.py pruefen`,
 nächster Schritt mit `python3 tools/tagesplan.py naechster`. Nur der Master
 schreibt diese Datei.
+## 2026-12-18
+| # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
+|---|---|---|---|---|---|---|---|---|
+| 1 | A63 Planung (TDD-Pakete) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | planner | — | — | Aufgabe-Freigabe | läuft | `6e663fd`: angenommen + `freigabe: true` (Chat-Auftrag), Sperre gehalten; Plan im Abschnitt `# Planung` der Aufgabe |
+| 2 | A63 Umsetzung P1–Pn | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | coder | 1 | — | Aufgabe-Freigabe | offen | Pakete und Testfälle laut Plan; fokussierte TDD-Tests, kein Gesamtlauf-Gate |
+| 3 | A63 Review | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | reviewer | 2 | 4 | Review | offen | Keine kritischen Befunde; A62-Schreibweg/Meldungen unverändert |
+| 4 | A63 Tester (Moli-Szenario) | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | tester | 2 | 3 | — | offen | `Offen`-Filter mit 0 Tasks: Welle + Feature bulk auf `Geschlossen`; Archiv-Log/unlesbar ohne Checkbox; Reload |
+| 5 | A63 Doku, Gate und Push | [A63](/aufgaben/a63-bulk-auswahl-alle-eintraege.md) | documenter | 3, 4 | — | Abnahme | offen | Doku in A62/README/Feature/Log, Commit+Push je Aufgabe, `task_status: zur Abnahme` |
 ## 2026-12-14
 | # | Schritt | Aufgabe | Rolle/Session | Abhängig von | Parallel mit | Gate | Status | Notiz |
 |---|---|---|---|---|---|---|---|---|
