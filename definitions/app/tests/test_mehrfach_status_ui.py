@@ -1913,3 +1913,124 @@ def test_p3_t6_statusmeldungen_ohne_aufgaben_begriffe():
     assert '"Aufgabe"' not in quelle
     assert '"Aufgaben"' not in quelle
     assert "Keine Aufgabe geändert." not in quelle
+
+
+# --- A63 P4-T1: T6-Regressionszusicherung ----------------------------------
+
+
+def test_p4_t1_t6_detail_und_html_senken_unveraendert():
+    detail = lies(DETAIL_JS)
+    assert 'postJson("/api/meta"' in detail
+    assert re.search(
+        r'import\s*\{[^}]*\bSTATUS_KNOEPFE\b[^}]*\}\s*from\s*"\./status_aktionen\.js"',
+        detail,
+    )
+    for datei in (LISTE_JS, APP_JS, DETAIL_JS):
+        quelle = lies(datei)
+        for senke in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "eval("):
+            assert senke not in quelle, f"{datei.name}: {senke}"
+        for modul in re.findall(r'from\s+"([^"]+)"', quelle):
+            assert not re.match(r"^(https?:)?//", modul), f"{datei.name}: externe URL {modul}"
+            assert modul.startswith("."), f"{datei.name}: {modul}"
+
+
+@ohne_node
+def test_p4_t1_t6_nach_reload_klick_navigation_und_bereichsgrenzen():
+    skript = (
+        MINI_DOM
+        + r"""
+Knoten.prototype.closest = function (auswahl) {
+  const selektoren = String(auswahl)
+    .split(",")
+    .map((teil) => teil.trim());
+  let knoten = this;
+  while (knoten) {
+    for (const selektor of selektoren) {
+      if (selektor === "tr[data-path]") {
+        if (knoten.marke === "tr" && knoten.dataset.path) return knoten;
+      } else if (knoten.marke === selektor) {
+        return knoten;
+      }
+    }
+    knoten = knoten._eltern;
+  }
+  return null;
+};
+"""
+        + SEITE.replace(
+            "__ANTWORTEN__",
+            json.dumps(standard_antworten(), ensure_ascii=False),
+        )
+        + P5_STUB
+        + f"\nimport * as liste from {json.dumps(LISTE_JS.as_uri())};\n"
+        + f"const APP_JS_URI = {json.dumps(APP_JS.as_uri())};\n"
+        + "const ergebnis = await (async () => {\n"
+        + r"""
+const klickHoerer = [];
+globalThis.document.addEventListener = (art, hoerer) => {
+  if (art === "click") klickHoerer.push(hoerer);
+};
+await import(APP_JS_URI);
+await warteBis(() => sichtbarePfade().length > 0);
+await waehle("aufgaben/a1.md");
+await statusKnopf("Geschlossen").ausloesen("click");
+await liste.ladeUebersicht();
+const zeile = sammle(bei("tabelle")).find(
+  (k) => k.marke === "tr" && k.dataset.path === "aufgaben/a1.md",
+);
+const titelZelle = zeile.kinder.find((k) => k.marke === "td");
+const box = boxen().find((k) => k.dataset.path === "aufgaben/a2.md");
+const knopf = sammle(bei("uebersicht-auswahl")).find(
+  (k) => k.marke === "button" && k.dataset.status === "Geschlossen",
+);
+const klick = (ziel) => {
+  window.location.hash = "#/uebersicht";
+  for (const hoerer of klickHoerer) hoerer({ target: ziel });
+  return window.location.hash;
+};
+const klickErgebnis = {
+  titel: klick(titelZelle),
+  zeile: klick(zeile),
+  checkbox: klick(box),
+  knopf: klick(knopf),
+};
+const bereich = (id) => sammle(bei(id));
+const bulkIn = (id) =>
+  bereich(id).filter(
+    (k) =>
+      k.classList.contains("auswahl") ||
+      k.classList.contains("auswahl-status") ||
+      k.id === "uebersicht-auswahl",
+  ).length;
+await liste.ladeWellen();
+const wellenBulk = bulkIn("ansicht-wellen");
+await liste.ladeAufgaben();
+const aufgabenBulk = bulkIn("ansicht-aufgaben");
+return {
+  klickErgebnis,
+  posts: posts.length,
+  status: {
+    a1: statusVon("aufgaben/a1.md"),
+    a2: statusVon("aufgaben/a2.md"),
+    w1: statusVon("wellen/w1.md"),
+  },
+  wellenBulk,
+  aufgabenBulk,
+  tagesplanKinder: bei("uebersicht-tagesplan").kinder.length,
+};
+"""
+        + "\n})();\nconsole.log(JSON.stringify(ergebnis));\n"
+    )
+    ergebnis = node_ausfuehren(skript)
+
+    assert ergebnis["klickErgebnis"] == {
+        "titel": "#/detail/aufgaben%2Fa1.md",
+        "zeile": "#/detail/aufgaben%2Fa1.md",
+        "checkbox": "#/uebersicht",
+        "knopf": "#/uebersicht",
+    }
+    assert ergebnis["posts"] == 1
+    assert ergebnis["status"] == {"a1": "Geschlossen", "a2": "Offen", "w1": "Klarung"}
+    assert ergebnis["wellenBulk"] == 0
+    assert ergebnis["aufgabenBulk"] == 0
+    assert ergebnis["tagesplanKinder"] > 0

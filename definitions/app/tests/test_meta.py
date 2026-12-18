@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import meta
 import okf_bundle
+import server
 import status
 from okf_bundle import BundlePfadFehler, FrontmatterFehler
 
@@ -537,3 +538,75 @@ def test_a53_rohe_task_status_werte_bleiben_verboten(bundle, roh):
         meta.setzen(AUFGABE, status=roh)
 
     assert _datei_hash(bundle, AUFGABE) == hash_vorher
+
+
+# --- A63 P4-T3: Server-Schreibregression über POST /api/meta ---------------
+
+OHNE_TASK_STATUS = {
+    WELLE: ("Welle", "Welle 1: Fixture"),
+    "features/f1.md": ("Feature", "F1: Feature"),
+    "projekt/plan.md": ("Plan", "P1: Plan"),
+}
+
+
+@pytest.fixture()
+def client(bundle):
+    return server.create_app(bundle).test_client()
+
+
+def _schreibe_ohne_task_status(bundle, pfad: str, typ: str, titel: str) -> None:
+    ziel = bundle / pfad
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(
+        f"---\ntype: {typ}\ntitle: \"{titel}\"\nstatus: Offen\nowner: ai\n---\n\n"
+        f"# Ziel\n\nFixture-Ziel ({typ}).\n",
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("pfad", sorted(OHNE_TASK_STATUS))
+def test_a63_p4_t3_api_status_geschlossen_auf_welle_feature_und_plan(bundle, client, pfad):
+    typ, titel = OHNE_TASK_STATUS[pfad]
+    _schreibe_ohne_task_status(bundle, pfad, typ, titel)
+    body_vorher = _body(pfad)
+
+    antwort = client.post("/api/meta", json={"path": pfad, "status": "Geschlossen"})
+
+    assert antwort.status_code == 200
+    frontmatter, body_nachher = okf_bundle.lesen(pfad)
+    assert frontmatter["status"] == "Geschlossen"
+    assert "task_status" not in frontmatter
+    assert _hash(body_nachher) == _hash(body_vorher)
+
+
+def test_a63_p4_t3_api_status_geschlossen_auf_task_setzt_task_status(bundle, client):
+    body_vorher = _body(AUFGABE)
+
+    antwort = client.post("/api/meta", json={"path": AUFGABE, "status": "Geschlossen"})
+
+    assert antwort.status_code == 200
+    frontmatter, body_nachher = okf_bundle.lesen(AUFGABE)
+    assert frontmatter["task_status"] == "abgeschlossen"
+    assert "status" not in frontmatter
+    assert _hash(body_nachher) == _hash(body_vorher)
+
+
+@pytest.mark.parametrize("pfad", [AUFGABE, WELLE])
+@pytest.mark.parametrize(
+    "felder",
+    [
+        {"status": "Geschlossen", "freigabe": True},
+        {"status": "Geschlossen", "freigabe": False},
+        {"freigabe": True},
+    ],
+)
+def test_a63_p4_t3_api_freigabe_im_payload_ist_403_und_datei_unveraendert(
+    bundle, client, pfad, felder
+):
+    hash_vorher = _datei_hash(bundle, pfad)
+
+    antwort = client.post("/api/meta", json={"path": pfad, **felder})
+
+    assert antwort.status_code == 403
+    assert antwort.get_json()["error"] == meta.MELDUNG_FREIGABE
+    assert _datei_hash(bundle, pfad) == hash_vorher
